@@ -159,7 +159,7 @@ def rec_003():
     _line(d, y, w); y += 20
     for row in [
         "Guest         Krystal McKinney",
-        "Company       Caldova",
+        "Company       Contoso",
         "Room          412 (Superior King)",
         "Arrival       18 Oct 2027",
         "Departure     21 Oct 2027",

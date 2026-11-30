@@ -175,7 +175,7 @@ form.addEventListener('submit', async (event) => {
   const attachments = selectAll('input[name="attachments"]:checked').map((input) => input.value);
   send.disabled = true;
   result.hidden = true;
-  setStatus('busy', 'Reviewing', 'Checking travel options and Caldova policy…');
+  setStatus('busy', 'Reviewing', 'Checking travel options and Contoso travel policy…');
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',

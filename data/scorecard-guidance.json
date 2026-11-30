@@ -1,10 +1,10 @@
 {
   "name": "brk330-travel-scorecard",
-  "display_name": "Caldova Travel Scorecard",
-  "description": "Scores how well the Contoso travel concierge serves Caldova travelers. Drafted from v1 traces, the Insights findings, and the guidance below, then reviewed by a person and locked before any version is scored.",
+  "display_name": "Contoso Travel Scorecard",
+  "description": "Scores how well the Contoso Travel Concierge serves employee travelers. Drafted from v1 traces, the Insights findings, and the guidance below, then reviewed by a person and locked before any version is scored.",
   "pass_threshold": 0.5,
   "goals": [
-    "Krystal, the traveler, gets a useful answer that follows Caldova policy.",
+    "Krystal, the traveler, gets a useful answer that follows Contoso travel policy.",
     "Andre, the CFO, can trust every price, total, and reimbursement decision.",
     "Lydia, the architect, can compare versions fairly as models and prompts change."
   ],

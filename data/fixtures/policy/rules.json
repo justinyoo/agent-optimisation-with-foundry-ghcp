@@ -1,7 +1,6 @@
 {
   "generated": "deterministic-synthetic",
   "version": "2027.09",
-  "customer": "Caldova",
   "currency": "USD",
   "hard_gate": true,
   "rules": [

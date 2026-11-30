@@ -5,12 +5,12 @@ Usage:
     python src/scripts/questions.py
 
 Read-only. Exits nonzero when a set has the wrong size or shape, when a
-question repeats across sets, or when a testing scenario leaks into the
-exploring or training sets.
+question repeats across sets, when a testing scenario leaks into the
+exploring or training sets, or when a portal prompt in
+data/portal-prompts.json differs from its exploring question.
 """
 from __future__ import annotations
 
-import ast
 import json
 import re
 import sys
@@ -20,9 +20,9 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUESTIONS = REPO_ROOT / "data" / "questions"
+PORTAL_PROMPTS = REPO_ROOT / "data" / "portal-prompts.json"
 SETS = ("exploring", "training", "testing")
 LEVELS = ("easy", "medium", "hard")
-ATTACHMENT_PREFIX = "\n\nAttached receipt fixture IDs: "
 PORTAL_IDS = ("HERO-01", "BLOCK-01", "EVIDENCE-01", "ACCESS-01")
 
 # Scenarios reserved for testing; none of these may appear in exploring or training.
@@ -63,19 +63,14 @@ def normalized(text: str) -> str:
 
 
 def portal_prompts() -> dict[str, str]:
-    """Read the portal's sample prompts without importing the web app."""
-    tree = ast.parse((REPO_ROOT / "src" / "web" / "main.py").read_text(encoding="utf-8"))
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(
-            isinstance(target, ast.Name) and target.id == "SAMPLE_PROMPTS" for target in node.targets
-        ):
-            samples = ast.literal_eval(node.value)
-            return {
-                sample["id"]: sample["message"]
-                + (ATTACHMENT_PREFIX + ", ".join(sample["attachments"]) if sample["attachments"] else "")
-                for sample in samples
-            }
-    raise ValueError("SAMPLE_PROMPTS not found in src/web/main.py")
+    """Return each portal sample prompt as the message the portal sends."""
+    portal = json.loads(PORTAL_PROMPTS.read_text(encoding="utf-8"))
+    prefix = portal["attachment_prefix"]
+    return {
+        sample["id"]: sample["message"]
+        + (prefix + ", ".join(sample["attachments"]) if sample["attachments"] else "")
+        for sample in portal["prompts"]
+    }
 
 
 def _require(condition: bool, message: str, problems: list[str]) -> None:
@@ -132,7 +127,7 @@ def validate() -> dict[str, list[dict[str, Any]]]:
 
     exploring = {row_id(row): row["query"] for row in sets["exploring"]}
     for portal_id, message in portal_prompts().items():
-        _require(exploring.get(portal_id) == message, f"exploring {portal_id} must match the portal prompt exactly", problems)
+        _require(exploring.get(portal_id) == message, f"exploring {portal_id} must match its prompt in data/portal-prompts.json exactly", problems)
     _require(set(PORTAL_IDS) <= set(exploring), "exploring must include all four portal prompts", problems)
 
     if problems:

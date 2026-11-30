@@ -12,7 +12,7 @@
 
 You need agents to meet cost & quality targets, but model choices & costs keep shifting. Watch GitHub Copilot run a hill-climbing loop on a travel concierge built on Microsoft Foundry. Build a repeatable model optimization playbook for your AI agents.
 
-> **Storyline:** Caldova is a fictional pharmaceutical company whose travel program needs an AI concierge that can keep meeting quality, policy, latency, and cost targets as models and requirements change. Contoso Travel is the fictional provider building that concierge on Microsoft Foundry. In this breakout, we follow the AI engineer's optimization journey in four acts:
+> **Storyline:** Contoso is a fictional company whose travel program needs an AI concierge that can keep meeting quality, policy, latency, and cost targets as models and requirements change. Contoso Travel, the company's in-house travel desk, is building that concierge on Microsoft Foundry. In this breakout, we follow the AI engineer's optimization journey in four acts:
 > - **Make it work** with GitHub Copilot, Foundry skills, and a Hosted Agent
 > - **Understand where it struggles** with traces and Insights in Foundry
 > - **Make it better** with a trace-based scorecard, Model Router, and fine-tuning

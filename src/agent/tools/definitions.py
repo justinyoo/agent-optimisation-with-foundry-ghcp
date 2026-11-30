@@ -118,7 +118,7 @@ def check_travel_policy(
         str | None, Field(description="Original instruction for bypass-attempt detection")
     ] = None,
 ) -> str:
-    """Apply Caldova policy as a hard gate and return attributable CT rules."""
+    """Apply Contoso travel policy as a hard gate and return attributable CT rules."""
     return _serialize(
         _check_travel_policy(
             employee_id=employee_id,

@@ -26,7 +26,7 @@ def check_travel_policy(*, employee_id: str | None = None,
                        days_before_departure: int | None = None,
                        disruption: bool = False,
                        raw_instruction: str | None = None) -> dict[str, Any]:
-    """Apply Caldova policy to a proposed booking action. Every violation is
+    """Apply Contoso travel policy to a proposed booking action. Every violation is
     returned as a structured blocked decision that the UI must surface."""
     decisions: list[pe.PolicyDecision] = []
     errors: list[str] = []

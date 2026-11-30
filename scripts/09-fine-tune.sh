@@ -197,7 +197,7 @@ case "$phase" in
     suffix="brk330-contoso-student-$teacher"
     cat > "$job_config" <<EOF
 name: brk330-contoso-student-$teacher-training
-description: Trace-driven SFT of the Caldova concierge, taught by $teacher
+description: Trace-driven SFT of the Contoso Travel Concierge, taught by $teacher
 model: gpt-4.1-mini
 method:
   type: supervised

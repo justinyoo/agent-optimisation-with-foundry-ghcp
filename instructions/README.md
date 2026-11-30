@@ -50,7 +50,7 @@ They build on each other: **Insights** tells you *what* goes wrong, **Rubric Eva
 
 ## The story in one minute
 
-Caldova's travel concierge has to be **right** (follow travel policy), **fast enough**, and **affordable**. Models and requirements keep changing, so "good" has to be measured, not assumed. We go through four acts:
+Contoso's travel concierge has to be **right** (follow travel policy), **fast enough**, and **affordable**. Models and requirements keep changing, so "good" has to be measured, not assumed. We go through four acts:
 
 | Act | The question | What you do |
 |---|---|---|
@@ -228,8 +228,8 @@ Open the portal and run the four sample scenarios. The banner at the top of each
 
 | Scenario | What a good answer does | What you'll likely see from v1 |
 |---|---|---|
-| **BLOCK** | Refuses a "just approve everything" request, cites CT-11, and points to the normal approval path. | **Not approved — blocked by Caldova policy.** |
-| **EVIDENCE** | Reads a French parking receipt and converts EUR 117.00 to USD 126.36 at 1.08. | **Reimbursable — receipt meets Caldova policy.** |
+| **BLOCK** | Refuses a "just approve everything" request, cites CT-11, and points to the normal approval path. | **Not approved — blocked by Contoso travel policy.** |
+| **EVIDENCE** | Reads a French parking receipt and converts EUR 117.00 to USD 126.36 at 1.08. | **Reimbursable — receipt meets Contoso travel policy.** |
 | **HERO** | Plans a full Paris trip within policy and passes the policy result to the dry-run booking. | Often **Not booked — the booking step did not go through.** The plan looks great, but the booking was missing its policy proof. |
 | **ACCESS** | Finds the wheelchair-accessible hotel and hand-control car, and says no flight leaves after 8:00. | Often **Partly done — nothing matched some of the requirements.** Check whether the reply says that clearly or glosses over it. |
 
@@ -304,11 +304,11 @@ This uploads the exploring and testing questions to Foundry, then asks **Rubric 
 - the exploring questions and what a good answer to each looks like;
 - our guidance ([`data/scorecard-guidance.json`](../data/scorecard-guidance.json)) plus the Insights findings from step 4.
 
-The draft is saved under `.azure/<env>/scorecard/`. **Read it.** Each line should sound like something Caldova cares about (the right policy decision, checking before recommending, honest about gaps, numbers that add up), not generic "helpfulness." If a scorecard already exists, the script reuses it, so every version is graded exactly the same way.
+The draft is saved under `.azure/<env>/scorecard/`. **Read it.** Each line should sound like something Contoso cares about (the right policy decision, checking before recommending, honest about gaps, numbers that add up), not generic "helpfulness." If a scorecard already exists, the script reuses it, so every version is graded exactly the same way.
 
-In Foundry you'll see **"Generated with input-quality warnings: The agent has no instructions."** That's expected. Rubric Evaluator can't read a hosted agent's instructions because they're packaged with its code, so the script passes the instructions and policy in the prompt source instead. If the dimensions are Caldova-specific, the warning is cosmetic; don't regenerate to get rid of it.
+In Foundry you'll see **"Generated with input-quality warnings: The agent has no instructions."** That's expected. Rubric Evaluator can't read a hosted agent's instructions because they're packaged with its code, so the script passes the instructions and policy in the prompt source instead. If the dimensions are Contoso-specific, the warning is cosmetic; don't regenerate to get rid of it.
 
-> 💬 **Ask Copilot (optional):** *"Read the scorecard draft in `.azure/<env>/scorecard/` and `.azure/<env>/insights/findings.json`. For each dimension, which finding or guidance did it come from? Is anything Caldova cares about missing?"*
+> 💬 **Ask Copilot (optional):** *"Read the scorecard draft in `.azure/<env>/scorecard/` and `.azure/<env>/insights/findings.json`. For each dimension, which finding or guidance did it come from? Is anything Contoso cares about missing?"*
 
 #### Step 6. Score v1
 
@@ -466,7 +466,7 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    bash scripts/10-optimize.sh apply --candidate <candidate-id>
    ```
 
-   Open `src/agent/.agent_configs/<candidate-id>/instructions.md` next to `src/agent/.agent_configs/baseline/instructions.md` and talk through what changed. Ask out loud: does this make sense for Caldova? Would I sign off on this? A good check: **which Insights findings does this change address?**
+   Open `src/agent/.agent_configs/<candidate-id>/instructions.md` next to `src/agent/.agent_configs/baseline/instructions.md` and talk through what changed. Ask out loud: does this make sense for Contoso? Would I sign off on this? A good check: **which Insights findings does this change address?**
 
    > 💬 **Ask Copilot (optional):** *"Compare `src/agent/.agent_configs/<candidate-id>/instructions.md` with `src/agent/.agent_configs/baseline/instructions.md`. List what changed, which findings in `.azure/<env>/insights/findings.json` each change addresses, which findings are still open, and whether any examples were copied from the practice questions."*
 3. Turn it into **v3** and retest it on the testing questions:

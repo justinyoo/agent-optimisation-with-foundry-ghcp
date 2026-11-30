@@ -77,7 +77,7 @@ services:
             resources:
                 cpu: "0.5"
                 memory: 1Gi
-        description: Deterministic policy-aware travel concierge for fictional Caldova.
+        description: Deterministic policy-aware travel concierge for employees of the fictional company Contoso.
         displayName: Contoso Travel Concierge
         kind: hosted
         metadata:

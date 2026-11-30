@@ -64,7 +64,6 @@ var webTargetPort = webImage == placeholderImage ? 80 : 8080
 var tags = {
   session: 'BRK330'
   product: 'Contoso Travel Concierge'
-  customer: 'Caldova'
 }
 
 resource foundry 'Microsoft.CognitiveServices/accounts@2025-04-01-preview' existing = {

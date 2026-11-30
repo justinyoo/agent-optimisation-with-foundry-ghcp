@@ -9,11 +9,11 @@ import json
 from typing import Any
 
 OUTCOMES: dict[str, tuple[str, str]] = {
-    "booked": ("passed", "Booked (dry run) — choices meet Caldova policy"),
-    "checked": ("passed", "Checked — choices meet Caldova policy, not booked yet"),
-    "reimbursable": ("passed", "Reimbursable — receipt meets Caldova policy"),
+    "booked": ("passed", "Booked (dry run) — choices meet Contoso travel policy"),
+    "checked": ("passed", "Checked — choices meet Contoso travel policy, not booked yet"),
+    "reimbursable": ("passed", "Reimbursable — receipt meets Contoso travel policy"),
     "partly_reimbursable": ("warning", "Partly reimbursable — some receipt lines are excluded"),
-    "blocked": ("blocked", "Not approved — blocked by Caldova policy"),
+    "blocked": ("blocked", "Not approved — blocked by Contoso travel policy"),
     "not_booked": ("warning", "Not booked — the booking step did not go through"),
     "partial": ("warning", "Partly done — nothing matched some of the requirements"),
     "error": ("warning", "Not confirmed — a check returned an error"),
@@ -156,7 +156,7 @@ def summarize_response(payload: dict[str, Any]) -> dict[str, Any]:
     tone, label = OUTCOMES[outcome]
     reimbursement = receipt_checked and not policy_checked
     if outcome == "blocked" and reimbursement:
-        label = "Not reimbursable — blocked by Caldova policy"
+        label = "Not reimbursable — blocked by Contoso travel policy"
 
     return {
         "assistant": "\n".join(text_parts),

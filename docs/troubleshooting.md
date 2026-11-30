@@ -149,7 +149,7 @@ The evaluator details show:
 
 Foundry can retrieve full instructions from prompt agents, but a Hosted Agent's instructions are packaged inside its deployed code/configuration. The Agent generation source therefore contributes description and tool metadata but cannot expose the complete instruction text.
 
-This repository supplies the full baseline instructions, Caldova policy, scorecard guidance, and saved Insights findings in the Prompt source, alongside v1's exploring traces and the exploring questions. Review and keep the returned scorecard rather than generating repeatedly to remove a cosmetic warning.
+This repository supplies the full baseline instructions, Contoso travel policy, scorecard guidance, and saved Insights findings in the Prompt source, alongside v1's exploring traces and the exploring questions. Review and keep the returned scorecard rather than generating repeatedly to remove a cosmetic warning.
 
 Do not clone the evaluator solely to hide the warning. Create a new evaluator version only when a reviewer changes dimensions, descriptions, weights, applicability, or threshold.
 

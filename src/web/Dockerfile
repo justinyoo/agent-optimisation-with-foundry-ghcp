@@ -7,6 +7,7 @@ RUN python -m pip install --no-cache-dir --requirement /tmp/requirements.txt
 
 COPY src/ /app/src/
 COPY data/fixtures/ /app/data/fixtures/
+COPY data/portal-prompts.json /app/data/portal-prompts.json
 
 ENV PYTHONPATH=/app
 ENV PORT=8080

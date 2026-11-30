@@ -22,6 +22,7 @@ After changing endpoint routing, refresh the page and start a new request. The `
 | `FOUNDRY_PROJECT_ENDPOINT` | Foundry project endpoint. `AZURE_AI_PROJECT_ENDPOINT` is accepted as a fallback. |
 | `CONTOSO_AGENT_NAME` | Hosted Agent name; defaults to `contoso-travel`. |
 | `CONTOSO_FIXTURES_DIR` | Optional fixture root override for local/container use. |
+| `CONTOSO_PORTAL_PROMPTS_FILE` | Optional sample-prompt file override; defaults to [`data/portal-prompts.json`](../../data/portal-prompts.json). |
 | `CONTOSO_MODEL_DEPLOYMENT` | Metadata fallback when version tags are unavailable. |
 | `CONTOSO_CONFIGURATION` | Configuration-name fallback. |
 | `CONTOSO_INSTRUCTION_SHA` | Instruction-hash fallback. |

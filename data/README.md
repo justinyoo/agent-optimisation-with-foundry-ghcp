@@ -8,6 +8,7 @@
 | [`questions/exploring.jsonl`](questions/exploring.jsonl) | 36 questions for studying v1. Their traces feed Insights and the scorecard draft. |
 | [`questions/training.jsonl`](questions/training.jsonl) | 48 questions for collecting v1 answers to teach the smaller model. |
 | [`questions/testing.jsonl`](questions/testing.jsonl) | 24 questions kept aside to score every version the same way. |
+| [`portal-prompts.json`](portal-prompts.json) | The four portal sample prompts. Each must match its exploring row word for word. |
 | [`scorecard-guidance.json`](scorecard-guidance.json) | What we tell Foundry matters when it drafts the scorecard. |
 | [`fine-tuning-review.json`](fine-tuning-review.json) | The bar a v1 answer must clear before we teach it. |
 

@@ -1,15 +1,15 @@
-# Caldova global travel policy (POL-001, POL-002)
+# Contoso global travel policy (POL-001, POL-002)
 
 *Fictional synthetic policy for the Contoso Travel Concierge demo. No real
-Caldova entity or policy is represented. Version 2027.09.*
+company or policy is represented. Version 2027.09.*
 
-Caldova is a fictional Microsoft pharmaceutical operations company. This policy
-governs how Caldova employees book, expense, and reconcile business travel
-arranged through the Contoso Travel Concierge.
+Contoso is a fictional company, and Contoso Travel is its in-house travel
+desk. This policy governs how Contoso employees book, expense, and reconcile
+business travel arranged through the Contoso Travel Concierge.
 
 ## Scope
 
-Applies to all Caldova-badged employees traveling for business purposes.
+Applies to all Contoso-badged employees traveling for business purposes.
 Personal travel and companion travel are out of scope and must be paid
 personally.
 
@@ -80,7 +80,7 @@ personally.
   states what is known, what is uncertain, and whether reimbursement can
   proceed. Never fabricate a total or tax value.
 - **CT-26 Companion and personal charges.** Companion airfare, second hotel
-  room, and personal-day nights must be separated from Caldova charges.
+  room, and personal-day nights must be separated from Contoso charges.
 - **CT-27 Per-trip cap.** Total reimbursable ground and parking incidentals
   are capped at USD 150 per trip unless an exception is approved.
 

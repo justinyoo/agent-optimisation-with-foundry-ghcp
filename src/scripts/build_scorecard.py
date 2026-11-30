@@ -31,7 +31,7 @@ from src.scripts.questions import path_for, validate  # noqa: E402
 
 GUIDANCE_PATH = REPO_ROOT / "data" / "scorecard-guidance.json"
 INSTRUCTIONS_PATH = REPO_ROOT / "src" / "agent" / ".agent_configs" / "baseline" / "instructions.md"
-POLICY_PATH = REPO_ROOT / "data" / "fixtures" / "policy" / "caldova-travel-policy.md"
+POLICY_PATH = REPO_ROOT / "data" / "fixtures" / "policy" / "contoso-travel-policy.md"
 AGENT_NAME = "contoso-travel"
 DATASETS = {"testing": "brk330-testing", "exploring": "brk330-exploring"}
 DATASET_VERSION = "1"
@@ -72,14 +72,14 @@ def brief(finding: dict[str, Any]) -> dict[str, Any]:
 
 def generation_prompt(guidance: dict[str, Any], findings: list[dict[str, Any]]) -> str:
     sections = [
-        "Draft a rubric evaluator for the Caldova travel concierge. Base the dimensions on what the "
+        "Draft a rubric evaluator for the Contoso Travel Concierge. Base the dimensions on what the "
         "v1 traces actually show, use the guidance as a starting point, and keep cost and latency out "
         "of the quality score.",
         "## Guidance\n" + json.dumps(guidance, indent=2),
         "## Insights findings from v1\n"
         + (json.dumps([brief(finding) for finding in findings], indent=2) if findings else "None saved."),
         "## Agent instructions (v1)\n" + INSTRUCTIONS_PATH.read_text(encoding="utf-8"),
-        "## Caldova travel policy\n" + POLICY_PATH.read_text(encoding="utf-8"),
+        "## Contoso travel policy\n" + POLICY_PATH.read_text(encoding="utf-8"),
     ]
     return "\n\n".join(sections)
 
@@ -159,7 +159,7 @@ def draft_scorecard(client: Any, guidance: dict[str, Any], args: argparse.Namesp
                         name=DATASETS["exploring"], version=DATASET_VERSION,
                     ),
                     PromptEvaluatorGenerationJobSource(
-                        description="Guidance, Insights findings, v1 instructions, and Caldova policy.",
+                        description="Guidance, Insights findings, v1 instructions, and Contoso travel policy.",
                         prompt=generation_prompt(guidance, findings),
                     ),
                 ],

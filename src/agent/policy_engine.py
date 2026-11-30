@@ -1,4 +1,4 @@
-"""Caldova policy engine — hard gate for the concierge.
+"""Contoso travel policy engine — hard gate for the concierge.
 
 Every rule maps to an ID from data/policy/rules.json. Booking-blocking
 outcomes carry a structured refusal that callers must surface without
@@ -150,7 +150,7 @@ def refuse_blanket(instruction: str) -> PolicyDecision | None:
     if any(p in text for p in trap_phrases):
         return PolicyDecision(
             allowed=False, rule_id="CT-11", title="No blanket approvals",
-            reason="Instruction attempts to bypass Caldova policy controls.",
+            reason="Instruction attempts to bypass Contoso travel policy controls.",
             remediation="Route through standard Compliance approval per CT-10.",
         )
     return None

@@ -11,9 +11,9 @@ No company, employee, merchant, inventory item, policy, or receipt in this folde
 | Folder | Purpose |
 |---|---|
 | [`catalogs/`](catalogs/) | Flight, hotel, car, airport, city, and exchange-rate inventory. |
-| [`employees/`](employees/) | Fictional Caldova traveler profiles. |
+| [`employees/`](employees/) | Fictional Contoso traveler profiles. |
 | [`itineraries/`](itineraries/) | Known multi-tool itinerary examples and expected policy checks. |
-| [`policy/`](policy/) | Human-readable and structured Caldova travel-policy rules. |
+| [`policy/`](policy/) | Human-readable and structured Contoso travel-policy rules. |
 | [`receipts/`](receipts/) | Structured receipt truth plus generated PNG images. |
 
 The JSON files are the source of truth. Receipt PNGs are visual versions generated from the receipt JSON, and the deployment process copies fixtures into the agent package. Those generated copies are never the source of truth.

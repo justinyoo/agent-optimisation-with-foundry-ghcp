@@ -197,7 +197,7 @@ def validate(root: Path) -> dict[str, int]:
         "catalogs/exchange_rates.json",
         "employees/profiles.json",
         "policy/rules.json",
-        "policy/caldova-travel-policy.md",
+        "policy/contoso-travel-policy.md",
     ]
     for relative_path in required_files:
         if not (root / relative_path).exists():

@@ -7,7 +7,7 @@ This is the working source of truth for delivering BRK330. It is based on:
 
 ## The story
 
-Caldova has one travel concierge and three people who define success:
+Contoso has one travel concierge and three people who define success:
 
 - **Krystal, the traveler:** useful, policy-compliant travel help.
 - **Andre, the CFO:** quality he can defend, at a cost and speed he can live with.
@@ -53,7 +53,7 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 
 **After slide 29.**
 
-- Show the scorecard drafted from v1's traces (step 06). Read the dimensions aloud; they should sound like Caldova's needs, not generic quality.
+- Show the scorecard drafted from v1's traces (step 06). Read the dimensions aloud; they should sound like Contoso's needs, not generic quality.
 - Show v1's score on the testing questions (step 07).
 - Live lever: **v2, Model Router**. Same instructions; the router picks a model per request.
 - Reference lever: **v2-alt, fine-tuned student**. A smaller model trained on reviewed v1 answers to the training questions. Run it before the session; show the result.
@@ -102,7 +102,7 @@ Follow the current Microsoft Foundry hosted-agent golden path:
 
 Build only the baseline "Make it work" experience:
 - one verified frontier model for all tasks
-- deterministic Caldova travel fixtures and tools
+- deterministic Contoso travel fixtures and tools
 - travel policy enforced as a hard gate
 - the Krystal hero request and one noncompliant request
 - one external, version-controlled agent instruction source

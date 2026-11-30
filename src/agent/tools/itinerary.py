@@ -76,7 +76,7 @@ def submit_booking(*, itinerary: dict, dry_run: bool = True,
     if blocked:
         return {
             "status": "blocked",
-            "reason": "Caldova policy hard gate; see compliance_summary.blocked_decisions",
+            "reason": "Contoso travel policy hard gate; see compliance_summary.blocked_decisions",
             "compliance_summary": compliance_summary,
             "itinerary": itinerary,
         }
