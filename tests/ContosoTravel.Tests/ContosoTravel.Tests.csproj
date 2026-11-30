@@ -17,6 +17,7 @@
   <!-- The file-based app helpers carry no #: directives (the apps declare them), so they compile here as plain sources. -->
   <ItemGroup>
     <Compile Include="..\..\src\scripts\_common\*.cs" LinkBase="ScriptsCommon" />
+    <Compile Include="..\..\src\training\TraceDataset.cs;..\..\src\training\PythonSemantics.cs" LinkBase="Training" />
   </ItemGroup>
 
 </Project>
