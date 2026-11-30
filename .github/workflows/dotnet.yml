@@ -41,3 +41,11 @@ jobs:
       # global.json selects the Microsoft.Testing.Platform runner for dotnet test.
       - name: Test
         run: dotnet test --solution ContosoTravel.slnx --configuration Release --no-build
+
+      # The question-set and fixture validators are .NET file-based apps, so this step also checks
+      # that file-based apps build and run on every OS. bash stops at the first failing validator.
+      - name: Validate data
+        shell: bash
+        run: |
+          dotnet run --file src/scripts/validate-questions.cs
+          dotnet run --file src/scripts/validate-fixtures.cs
