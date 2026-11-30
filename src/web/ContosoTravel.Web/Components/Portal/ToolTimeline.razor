@@ -1,0 +1,41 @@
+@if (Steps.Count == 0)
+{
+    <p class="empty-evidence">No travel or policy checks were captured.</p>
+}
+else
+{
+    <FluentAccordion ExpandMode="AccordionExpandMode.Multi" Class="timeline">
+        @for (var index = 0; index < Steps.Count; index++)
+        {
+            var step = Steps[index];
+            var number = PortalView.StepNumber(index);
+            @* heading-level: the items sit under an h3. The v5 HeadingLevel parameter did not reach the web component. *@
+            <FluentAccordionItem Class="timeline-step" heading-level="4">
+                <HeaderTemplate>
+                    <span class="step-heading">
+                        <span class="step-number">@number</span>
+                        <span class="step-tool">@step.Tool</span>
+                    </span>
+                </HeaderTemplate>
+                <ChildContent>
+                    <div class="step-payloads">
+                        <div class="step-payload">
+                            <p class="payload-label">Request</p>
+                            <pre class="tool-payload">@PortalView.Json(step.Arguments)</pre>
+                        </div>
+                        <div class="step-payload">
+                            <p class="payload-label">Result</p>
+                            <pre class="tool-payload">@PortalView.Json(step.Result)</pre>
+                        </div>
+                    </div>
+                </ChildContent>
+            </FluentAccordionItem>
+        }
+    </FluentAccordion>
+}
+
+@code {
+    /// <summary>The tool calls in the order the agent made them.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ToolStep> Steps { get; set; } = [];
+}

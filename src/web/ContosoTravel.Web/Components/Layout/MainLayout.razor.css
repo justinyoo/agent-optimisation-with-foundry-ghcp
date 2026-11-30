@@ -1,0 +1,25 @@
+#blazor-error-ui {
+    color-scheme: light only;
+    background: #F5F5F5;
+    border-top: 2px solid #DC2626;
+    bottom: 0;
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.75rem 2.5rem 0.75rem 2rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .reload {
+        color: #000000;
+        font-weight: 600;
+    }
+
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 1rem;
+        top: 0.75rem;
+    }

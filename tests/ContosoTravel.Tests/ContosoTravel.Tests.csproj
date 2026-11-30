@@ -22,4 +22,10 @@
     <Compile Include="..\..\src\training\TraceDataset.cs;..\..\src\training\PythonSemantics.cs" LinkBase="Training" />
   </ItemGroup>
 
+  <!-- The portal's plain logic (BCL and ContosoTravel.Shared only). A reference to the web project would bring
+       ASP.NET Core, Fluent UI and the Azure SDKs into the tests. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\web\ContosoTravel.Web\Core\*.cs" LinkBase="WebCore" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,44 @@
+<ul class="policy">
+    @foreach (var line in PortalView.PolicyLines(Policy))
+    {
+        var blocked = line.Kind == PolicyLineKind.Blocked;
+        <li class="@($"policy-line policy-{line.Kind.ToString().ToLowerInvariant()}")">
+            <span class="policy-marker">
+                @if (line.RuleId is not null)
+                {
+                    <span class="visually-hidden">@(blocked ? "Blocking rule" : "Cited rule")</span>
+                    <FluentBadge Appearance="@(blocked ? BadgeAppearance.Filled : BadgeAppearance.Outline)"
+                                 Color="@(blocked ? BadgeColor.Danger : BadgeColor.Informative)"
+                                 Shape="BadgeShape.Square"
+                                 Class="rule-badge">@line.RuleId</FluentBadge>
+                }
+                else
+                {
+                    <FluentIcon Value="@IconFor(line.Kind)" Width="1.25rem" Color="Color.Custom" CustomColor="currentColor" Class="policy-icon" aria-hidden="true" />
+                    <span class="visually-hidden">@LabelFor(line.Kind)</span>
+                }
+            </span>
+            <span class="policy-text">@line.Text</span>
+        </li>
+    }
+</ul>
+
+@code {
+    /// <summary>The review's policy evidence.</summary>
+    [Parameter, EditorRequired]
+    public PolicyEvidence Policy { get; set; } = default!;
+
+    private static Icon IconFor(PolicyLineKind kind) => kind switch
+    {
+        PolicyLineKind.Blocked => SwissIcons.ShieldError,
+        PolicyLineKind.Gap => SwissIcons.Warning,
+        _ => SwissIcons.CheckmarkCircle,
+    };
+
+    private static string LabelFor(PolicyLineKind kind) => kind switch
+    {
+        PolicyLineKind.Blocked => "Blocked:",
+        PolicyLineKind.Gap => "Evidence gap:",
+        _ => "Passed:",
+    };
+}

@@ -1,0 +1,29 @@
+<div class="result">
+    <DecisionBanner Outcome="Review.Summary.Outcome" />
+
+    <section class="result-section">
+        <h3>Travel recommendation</h3>
+        <div class="response">@(string.IsNullOrEmpty(Review.Summary.Assistant) ? "(No assistant text returned.)" : Review.Summary.Assistant)</div>
+    </section>
+
+    <section class="result-section">
+        <h3>How your request was checked</h3>
+        <ToolTimeline Steps="Review.Summary.ToolTimeline" />
+    </section>
+
+    <section class="result-section">
+        <h3>Policy review</h3>
+        <PolicyReview Policy="Review.Summary.Policy" />
+    </section>
+
+    <section class="result-section">
+        <h3>Service details</h3>
+        <ServiceDetails Review="Review" />
+    </section>
+</div>
+
+@code {
+    /// <summary>The review to show.</summary>
+    [Parameter, EditorRequired]
+    public ConciergeReview Review { get; set; } = default!;
+}

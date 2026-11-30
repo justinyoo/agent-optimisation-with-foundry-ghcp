@@ -454,3 +454,7 @@ src/agent/.agent_configs/cand_opt_*/
 src/agent/.agent_configs/baseline_opt_*/
 src/agent/.agent_configs/cand_opt_*-router/
 src/agent/.agent_configs/cand_opt_*-student/
+
+# Local caches written by browser-automation and design-lint tools
+.playwright-mcp/
+.impeccable/

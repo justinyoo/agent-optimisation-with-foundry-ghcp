@@ -1,0 +1,250 @@
+@page "/"
+@implements IDisposable
+@inject PortalPrompts Prompts
+@inject AgentRuntimeService Runtime
+@inject ConciergeService Concierge
+@inject IJSRuntime JS
+@inject ILogger<Home> Logger
+
+<PageTitle>Travel Concierge Portal</PageTitle>
+
+<Masthead Lookup="runtime" AgentName="@Runtime.AgentName" />
+
+<main class="workspace">
+    <aside class="request-pane" aria-labelledby="request-title">
+        <SectionHeading Number="01" Label="Your trip" Title="Plan your business travel" Id="request-title" />
+
+        <div class="samples" role="group" aria-labelledby="samples-title">
+            <p id="samples-title" class="field-label">Common travel requests</p>
+            <div class="sample-grid">
+                @foreach (var sample in Prompts.Prompts)
+                {
+                    <FluentButton Appearance="ButtonAppearance.Outline"
+                                  Class="sample"
+                                  Disabled="@(!RendererInfo.IsInteractive)"
+                                  OnClick="() => LoadSample(sample)">
+                        <span class="sample-content">
+                            <span class="sample-id">@sample.Id</span>
+                            <span class="sample-label">@sample.Label</span>
+                        </span>
+                    </FluentButton>
+                }
+            </div>
+        </div>
+
+        @* Width sizes the fluent-field wrapper; the control needs the web component's block attribute plus width: 100% (app.css). *@
+        <FluentTextArea Id="request-text"
+                        Label="What do you need?"
+                        @bind-Value="message"
+                        Immediate="true"
+                        Required="true"
+                        Disabled="@(!RendererInfo.IsInteractive)"
+                        Resize="TextAreaResize.Vertical"
+                        Width="100%"
+                        Height="12rem"
+                        block
+                        Placeholder="Choose an example or describe your trip."
+                        Class="request-text" />
+
+        <fieldset class="receipts">
+            <legend class="field-label">Receipt fixtures</legend>
+            <div class="receipt-grid">
+                @foreach (var receipt in receipts)
+                {
+                    <div class="@(receipt.Selected ? "receipt receipt-selected" : "receipt")">
+                        @* A pointer shortcut for the checkbox below, which keyboard and screen reader users operate. *@
+                        <img src="@($"/receipts/{receipt.Id}.png")"
+                             alt="@($"Synthetic receipt {receipt.Id}")"
+                             loading="lazy"
+                             decoding="async"
+                             @onclick="() => ToggleReceipt(receipt)" />
+                        <FluentCheckbox Id="@($"receipt-{receipt.Id}")"
+                                        Label="@receipt.Id"
+                                        @bind-Value="receipt.Selected"
+                                        Disabled="@(!RendererInfo.IsInteractive)"
+                                        data-receipt="@receipt.Id" />
+                    </div>
+                }
+            </div>
+        </fieldset>
+
+        <FluentButton Appearance="ButtonAppearance.Primary"
+                      Class="submit"
+                      Loading="busy"
+                      Disabled="@(busy || !RendererInfo.IsInteractive || string.IsNullOrWhiteSpace(message))"
+                      OnClick="ReviewAsync">
+            Review travel request
+        </FluentButton>
+    </aside>
+
+    <section class="evidence-pane" aria-labelledby="evidence-title">
+        <SectionHeading Number="02" Label="Trip review" Title="Recommendation and policy details" Id="evidence-title" />
+
+        @* fluent-message-bar is itself role="status" aria-live="polite", so nothing around it is a live region. *@
+        <FluentMessageBar Intent="@status.Intent"
+                          AllowDismiss="false"
+                          Shape="MessageBarShape.Square"
+                          Layout="MessageBarLayout.MultiLine"
+                          Title="@status.Title"
+                          Class="@($"status status-{status.Mode}")">
+            @if (busy)
+            {
+                <FluentSpinner Size="SpinnerSize.Tiny" Class="status-spinner" aria-hidden="true" />
+            }
+            <span class="status-detail">@status.Detail</span>
+        </FluentMessageBar>
+
+        @if (review is not null)
+        {
+            <ReviewResult Review="review" />
+        }
+        else if (!busy)
+        {
+            <p class="review-placeholder">
+                The decision, the travel recommendation, every check the concierge ran, the policy rules behind the
+                decision, and the service details appear here.
+            </p>
+        }
+    </section>
+</main>
+
+@code {
+    private static readonly string[] ReceiptIds = ["REC-001", "REC-002", "REC-003", "REC-004"];
+
+    // Cancelled, never disposed, when the circuit goes away: awaits still in flight keep reading its token.
+    private readonly CancellationTokenSource _closed = new();
+    private readonly ReceiptChoice[] receipts = [.. ReceiptIds.Select(id => new ReceiptChoice(id))];
+    private string? message;
+    private bool busy;
+    private ConciergeReview? review;
+    private RuntimeLookup? runtime;
+    private PortalStatus status = PortalStatus.Ready("Choose an example or describe your trip.");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Only on the interactive circuit, never while prerendering, so the agent lookup never delays the first paint.
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            await RestoreDraftAsync();
+
+            // A fresh lookup on every page load, so a version switch shows as soon as the page is reloaded.
+            runtime = await Runtime.TryGetAsync(refresh: true, _closed.Token);
+            if (runtime.Error is { } error)
+            {
+                Logger.LogWarning(error, "Hosted Agent runtime lookup failed");
+            }
+
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) when (_closed.IsCancellationRequested)
+        {
+            // The page went away while the lookup ran.
+        }
+    }
+
+    private async Task RestoreDraftAsync()
+    {
+        try
+        {
+            // The import map (<ImportMap />) resolves this path to the fingerprinted file.
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", _closed.Token, "./Components/Pages/Home.razor.js");
+            if (await module.InvokeAsync<PortalDraft?>("takeDraft", _closed.Token) is not { } draft)
+            {
+                return;
+            }
+
+            message = draft.Message;
+            foreach (var receipt in receipts)
+            {
+                receipt.Selected = draft.Receipts?.Contains(receipt.Id) == true;
+            }
+
+            status = PortalStatus.Ready("Your request was kept while the page reconnected.");
+            StateHasChanged();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit closed; there is no page to restore into.
+        }
+        catch (JSException exception)
+        {
+            Logger.LogWarning(exception, "Could not restore the request draft");
+        }
+    }
+
+    private void LoadSample(PortalPrompt sample)
+    {
+        message = sample.Message;
+        foreach (var receipt in receipts)
+        {
+            receipt.Selected = sample.Attachments.Contains(receipt.Id);
+        }
+
+        review = null;
+        status = PortalStatus.Ready("Travel request loaded.");
+    }
+
+    private void ToggleReceipt(ReceiptChoice receipt)
+    {
+        if (RendererInfo.IsInteractive)
+        {
+            receipt.Selected = !receipt.Selected;
+        }
+    }
+
+    private async Task ReviewAsync()
+    {
+        if (busy || string.IsNullOrWhiteSpace(message))
+        {
+            return;
+        }
+
+        busy = true;
+        review = null;
+        status = new PortalStatus("busy", MessageBarIntent.Info, "Reviewing", "Checking travel options and Contoso travel policy…");
+        try
+        {
+            review = await Concierge.ReviewAsync(message, receipts.Where(receipt => receipt.Selected).Select(receipt => receipt.Id), _closed.Token);
+            runtime = review.Runtime;
+            status = new PortalStatus(
+                "done",
+                MessageBarIntent.Success,
+                "Trip reviewed",
+                $"{review.Summary.Outcome.Label}. Reference {PortalView.Text(review.Summary.ResponseId)}");
+        }
+        catch (OperationCanceledException) when (_closed.IsCancellationRequested)
+        {
+            // The page went away; nobody waits for this review.
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Hosted Agent invocation failed");
+            status = new PortalStatus("error", MessageBarIntent.Error, "Invocation failed", ErrorText.Describe(exception));
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    public void Dispose() => _closed.Cancel();
+
+    private sealed record PortalStatus(string Mode, MessageBarIntent Intent, string Title, string Detail)
+    {
+        public static PortalStatus Ready(string detail) => new("idle", MessageBarIntent.Info, "Ready", detail);
+    }
+
+    private sealed record PortalDraft(string? Message, string[]? Receipts);
+
+    private sealed class ReceiptChoice(string id)
+    {
+        public string Id { get; } = id;
+
+        public bool Selected { get; set; }
+    }
+}

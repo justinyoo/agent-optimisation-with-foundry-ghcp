@@ -7,6 +7,9 @@
   <Folder Name="/src/shared/">
     <Project Path="src/shared/ContosoTravel.Shared/ContosoTravel.Shared.csproj" />
   </Folder>
+  <Folder Name="/src/web/">
+    <Project Path="src/web/ContosoTravel.Web/ContosoTravel.Web.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ContosoTravel.Tests/ContosoTravel.Tests.csproj" />
   </Folder>

@@ -1,0 +1,50 @@
+@* The eyebrow and title, then the hosted agent runtime on a row of its own: the runtime's length never reflows the
+   title, and the loading state renders the same rows with placeholders, so the masthead keeps its height. *@
+<header class="masthead">
+    <div class="masthead-inner">
+        <p class="eyebrow">Contoso Travel · Employee Travel Desk</p>
+        <h1>Travel Concierge Portal</h1>
+
+        <section class="runtime" aria-labelledby="runtime-title">
+            <div class="runtime-head">
+                <h2 id="runtime-title" class="runtime-title">Hosted Agent runtime</h2>
+                <p class="runtime-state" role="status">
+                    @if (Lookup is null)
+                    {
+                        <FluentSpinner Size="SpinnerSize.Tiny" Class="runtime-spinner" aria-hidden="true" />
+                        <span>Checking Hosted Agent…</span>
+                    }
+                    else if (Lookup.Runtime is { } runtime)
+                    {
+                        <span class="tag tag-live">Live</span>
+                        <span class="visually-hidden">@PortalView.RuntimeSummary(runtime)</span>
+                    }
+                    else
+                    {
+                        <span class="tag tag-unavailable">Unavailable</span>
+                        <span class="runtime-problem">@ErrorText.Describe(Lookup.Error!)</span>
+                    }
+                </p>
+            </div>
+            <dl class="runtime-facts">
+                @foreach (var fact in PortalView.RuntimeFacts(Lookup?.Runtime, AgentName, Lookup is null ? "…" : PortalView.Missing))
+                {
+                    <div class="runtime-fact">
+                        <dt>@fact.Label</dt>
+                        <dd>@fact.Value</dd>
+                    </div>
+                }
+            </dl>
+        </section>
+    </div>
+</header>
+
+@code {
+    /// <summary>The runtime lookup; null while the first lookup runs.</summary>
+    [Parameter]
+    public RuntimeLookup? Lookup { get; set; }
+
+    /// <summary>The configured agent name, shown before the runtime is known.</summary>
+    [Parameter, EditorRequired]
+    public string AgentName { get; set; } = "";
+}

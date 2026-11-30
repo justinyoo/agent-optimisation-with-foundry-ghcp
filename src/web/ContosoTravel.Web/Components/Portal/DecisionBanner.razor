@@ -1,0 +1,24 @@
+@{
+    var view = PortalView.Decision(Outcome);
+}
+<div class="@($"decision decision-{view.Tone.ToString().ToLowerInvariant()}")">
+    <h3 class="visually-hidden">Decision</h3>
+    <span class="decision-mark">
+        <FluentIcon Value="@IconFor(view.Tone)" Width="1.5rem" Color="Color.Custom" CustomColor="currentColor" Class="decision-icon" aria-hidden="true" />
+        <span class="decision-tag">@view.Tag</span>
+    </span>
+    <p class="decision-label">@view.Label</p>
+</div>
+
+@code {
+    /// <summary>The review's outcome; null shows the "no outcome" banner.</summary>
+    [Parameter]
+    public EvidenceOutcome? Outcome { get; set; }
+
+    private static Icon IconFor(DecisionTone tone) => tone switch
+    {
+        DecisionTone.Blocked => SwissIcons.ShieldError,
+        DecisionTone.Passed => SwissIcons.CheckmarkCircle,
+        _ => SwissIcons.Warning,
+    };
+}

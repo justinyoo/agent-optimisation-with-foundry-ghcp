@@ -1,0 +1,28 @@
+@page "/Error"
+@using System.Diagnostics
+
+<PageTitle>Error · Travel Concierge Portal</PageTitle>
+
+<main class="page-message">
+    <p class="eyebrow">Contoso Travel · Employee Travel Desk</p>
+    <h1>Error</h1>
+    <p>An error occurred while processing your request.</p>
+    @if (!string.IsNullOrEmpty(RequestId))
+    {
+        <p><strong>Request ID:</strong> <code>@RequestId</code></p>
+    }
+    <p><a href="/">Back to the portal</a></p>
+</main>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [PersistentState]
+    public string? RequestId { get; set; }
+
+    protected override void OnInitialized()
+    {
+        RequestId ??= Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+    }
+}

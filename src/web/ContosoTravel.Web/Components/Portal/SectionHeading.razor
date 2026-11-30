@@ -1,0 +1,25 @@
+<div class="section-heading">
+    <span class="section-number" aria-hidden="true">@Number</span>
+    <div>
+        <p class="section-label">@Label</p>
+        <h2 id="@Id">@Title</h2>
+    </div>
+</div>
+
+@code {
+    /// <summary>The section number, such as <c>01</c>.</summary>
+    [Parameter, EditorRequired]
+    public string Number { get; set; } = "";
+
+    /// <summary>The small label above the title.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>The section title.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>The title's element ID, for <c>aria-labelledby</c>.</summary>
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+}

@@ -1,0 +1,19 @@
+<dl class="metadata">
+    @foreach (var detail in PortalView.ServiceDetails(Review.Summary, Review.LatencyMs, Review.Runtime.Runtime))
+    {
+        <div class="metadata-item">
+            <dt>@detail.Label</dt>
+            <dd>@detail.Value</dd>
+        </div>
+    }
+</dl>
+@if (Review.Runtime.Error is { } error)
+{
+    <p class="runtime-note">Runtime unavailable (@ErrorText.Describe(error)). The review itself completed.</p>
+}
+
+@code {
+    /// <summary>The review to describe.</summary>
+    [Parameter, EditorRequired]
+    public ConciergeReview Review { get; set; } = default!;
+}

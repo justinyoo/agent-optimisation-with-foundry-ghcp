@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="Plan Contoso business travel and see how the Hosted Agent checked it against the travel policy." />
+    <BasePath />
+    <ResourcePreloader />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23DC2626'/%3E%3C/svg%3E" />
+    @* Same URL as the @font-face in app.css (not the fingerprinted one), so the browser uses the preloaded file. *@
+    <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+    @* The scoped CSS bundle @imports Fluent UI's bundle (Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css). *@
+    <link rel="stylesheet" href="@Assets["ContosoTravel.Web.styles.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+@*
+    data-theme="light": keep the Swiss palette when the OS prefers dark (Fluent UI reads it once, then removes it).
+    no-fuib-style: skip Fluent UI's default-fuib.css. Its body rules (height: 100dvh; overflow: hidden) assume FluentLayout
+    and stop this page from scrolling, and its heading rules would beat app.css because it is adopted at run time.
+*@
+<body data-theme="light" no-fuib-style>
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

@@ -1,0 +1,782 @@
+/* Contoso Travel portal: Swiss Modernism 2.0 on Fluent UI Blazor v5.
+   Fluent UI v5 applies its theme as an adopted stylesheet `html { --token: value }`; `:root` has higher specificity
+   (0,1,0 vs 0,0,1), so the overrides below win whatever order the sheets load in. Never set tokens on `html { }`.
+   Fluent UI Blazor's own aliases (--info, --success, --error, spacing) are adopted as `:root { }` after this sheet,
+   so change the Fluent tokens they point to instead of the aliases.
+   Red text only on white (4.83:1); on #F5F5F5 it drops to 4.43:1. */
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("fonts/InterVariable.woff2") format("woff2");
+}
+
+:root {
+    /* Swiss palette (uistyleguide.com Swiss Modernism 2.0) */
+    --swiss-black: #000000;
+    --swiss-white: #FFFFFF;
+    --swiss-gray: #F5F5F5;
+    --swiss-red: #DC2626;
+    --swiss-red-dark: #B91C1C;
+    --swiss-muted: #4B5563;
+    --swiss-rule: #E5E7EB;
+    /* Inter first: Windows maps "Helvetica" to Arial and Linux to Nimbus/Liberation Sans, so a Helvetica-first
+       stack never reaches the self-hosted Inter there. */
+    --swiss-font: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --swiss-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    --swiss-gap: 2rem;
+    --swiss-page: 72rem;
+
+    /* Fluent 2 design tokens read by the v5 web components (names from the components' shadow DOM styles). */
+    --fontFamilyBase: var(--swiss-font);
+    --fontFamilyMonospace: var(--swiss-mono);
+    --borderRadiusSmall: 0;
+    --borderRadiusMedium: 0;
+    --borderRadiusLarge: 0;
+    --borderRadiusXLarge: 0;
+    --borderRadius2XLarge: 0;
+    --borderRadius3XLarge: 0;
+    --borderRadius4XLarge: 0;
+    --borderRadius5XLarge: 0;
+    --borderRadius6XLarge: 0;
+
+    /* fluent-button primary, fluent-badge brand */
+    --colorBrandBackground: var(--swiss-black);
+    --colorBrandBackgroundHover: var(--swiss-red);
+    --colorBrandBackgroundPressed: var(--swiss-red-dark);
+    --colorBrandForeground1: var(--swiss-black);
+    --colorNeutralForegroundOnBrand: var(--swiss-white);
+    /* fluent-spinner arc */
+    --colorBrandStroke1: var(--swiss-black);
+    /* fluent-checkbox checked state, fluent-textarea focus underline */
+    --colorCompoundBrandBackground: var(--swiss-black);
+    --colorCompoundBrandBackgroundHover: var(--swiss-red);
+    --colorCompoundBrandBackgroundPressed: var(--swiss-red-dark);
+    --colorCompoundBrandStroke: var(--swiss-black);
+    --colorCompoundBrandStrokeHover: var(--swiss-red);
+    --colorCompoundBrandStrokePressed: var(--swiss-red-dark);
+
+    --colorNeutralForeground1: var(--swiss-black);
+    --colorNeutralForeground2: var(--swiss-muted);
+    --colorNeutralBackground1: var(--swiss-white);
+    --colorNeutralBackground2: var(--swiss-gray);
+    /* fluent-message-bar background */
+    --colorNeutralBackground3: var(--swiss-gray);
+    /* hairlines: button, textarea sides, message bar border */
+    --colorNeutralStroke1: var(--swiss-rule);
+    /* control boundaries that must reach 3:1 (textarea underline, checkbox box) */
+    --colorNeutralStrokeAccessible: var(--swiss-muted);
+    --colorStrokeFocus2: var(--swiss-red);
+
+    /* Status colours outside the palette: success and warning become grey with a black rule, errors red on white. */
+    --colorPaletteGreenBackground1: var(--swiss-gray);
+    --colorPaletteGreenBorder1: var(--swiss-black);
+    --colorStatusSuccessForeground1: var(--swiss-black);
+    --colorPaletteDarkOrangeBackground1: var(--swiss-gray);
+    --colorPaletteDarkOrangeBorder1: var(--swiss-black);
+    --colorStatusWarningForeground1: var(--swiss-black);
+    --colorPaletteRedBackground1: var(--swiss-white);
+    --colorPaletteRedBorder1: var(--swiss-red);
+    --colorPaletteRedBackground3: var(--swiss-red);
+    --colorPaletteRedForeground1: var(--swiss-red);
+    --colorPaletteRedForeground3: var(--swiss-red);
+}
+
+/* Base */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    color: var(--swiss-black);
+    background: var(--swiss-white);
+    font-family: var(--swiss-font);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+    margin: 0;
+    color: var(--swiss-black);
+    font-family: var(--swiss-font);
+}
+
+h1 {
+    font-size: clamp(2.25rem, 1.25rem + 4vw, 3.75rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+h3 {
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+a {
+    color: var(--swiss-black);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+    a:hover {
+        color: var(--swiss-red);
+    }
+
+:focus-visible {
+    outline: 2px solid var(--swiss-red);
+    outline-offset: 3px;
+}
+
+.visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.eyebrow,
+.section-label {
+    margin: 0 0 0.5rem;
+    color: var(--swiss-red);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.field-label {
+    display: block;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    color: var(--swiss-black);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    padding: 0 0.5rem;
+    color: var(--swiss-white);
+    background: var(--swiss-black);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.tag-unavailable {
+    background: var(--swiss-red);
+}
+
+/* Masthead: eyebrow, title, then the runtime on a row of its own (see Masthead.razor). */
+
+.masthead {
+    border-bottom: 1px solid var(--swiss-black);
+}
+
+.masthead-inner {
+    max-width: var(--swiss-page);
+    margin: 0 auto;
+    padding: 4rem 2rem 0;
+}
+
+.masthead h1 {
+    margin-bottom: 2.5rem;
+}
+
+.runtime {
+    padding: 1rem 0 1.5rem;
+    border-top: 1px solid var(--swiss-black);
+}
+
+.runtime-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    min-height: 1.75rem;
+}
+
+.runtime-title {
+    color: var(--swiss-black);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.runtime-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+    min-height: 1.5rem;
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.runtime-problem {
+    min-width: 0;
+    color: var(--swiss-muted);
+    overflow-wrap: anywhere;
+}
+
+/* Columns sized to their content and spread across the row: the facts stay on one line at desktop widths whatever
+   the values, and long values wrap inside their own column instead of overflowing. */
+.runtime-facts {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    justify-content: space-between;
+    gap: 1rem var(--swiss-gap);
+    margin: 1rem 0 0;
+}
+
+.runtime-fact {
+    min-width: 0;
+}
+
+    .runtime-fact dt,
+    .metadata-item dt {
+        color: var(--swiss-muted);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .runtime-fact dd {
+        margin: 0.25rem 0 0;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+/* 12-column grid: request aside 4, review 8 */
+
+.workspace {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--swiss-gap);
+    max-width: var(--swiss-page);
+    margin: 0 auto;
+    padding: 3rem 2rem 6rem;
+}
+
+.request-pane {
+    grid-column: span 4;
+    min-width: 0;
+}
+
+.evidence-pane {
+    grid-column: span 8;
+    min-width: 0;
+}
+
+.section-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.section-number {
+    flex: none;
+    padding-top: 0.25rem;
+    border-top: 2px solid var(--swiss-black);
+    font-size: 0.875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Request */
+
+.samples {
+    margin-bottom: 1.75rem;
+}
+
+.sample-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+fluent-button.sample {
+    width: 100%;
+    height: auto;
+    min-height: 4.5rem;
+    padding: 0.75rem;
+    justify-content: flex-start;
+    text-align: left;
+    border-color: var(--swiss-black);
+}
+
+    fluent-button.sample:hover {
+        color: var(--swiss-red);
+        border-color: var(--swiss-red);
+    }
+
+.sample-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    white-space: normal;
+}
+
+.sample-id {
+    color: var(--swiss-red);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.sample-label {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.request-text {
+    display: block;
+    width: 100%;
+}
+
+    /* fluent-field puts the label in its light DOM, so it takes the portal's label style. */
+    .request-text label[slot="label"] {
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.4;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .request-text fluent-textarea[block] {
+        width: 100%;
+    }
+
+    /* The textarea's own focus cue is a 2px underline; match the red ring of the other controls. */
+    .request-text fluent-textarea:focus-within {
+        outline: 2px solid var(--swiss-red);
+        outline-offset: 3px;
+    }
+
+.receipts {
+    margin: 1.75rem 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.receipt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.receipt {
+    padding: 0.5rem;
+    border: 1px solid var(--swiss-rule);
+}
+
+.receipt-selected {
+    border-color: var(--swiss-black);
+    box-shadow: inset 0 0 0 1px var(--swiss-black);
+}
+
+.receipt img {
+    display: block;
+    width: 100%;
+    height: 4.5rem;
+    margin-bottom: 0.25rem;
+    object-fit: cover;
+    object-position: top;
+    background: var(--swiss-gray);
+    filter: grayscale(1);
+    cursor: pointer;
+}
+
+.receipt label[slot="label"] {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+fluent-button.submit {
+    width: 100%;
+    min-height: 3rem;
+    margin-top: 1.75rem;
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+}
+
+/* Review */
+
+/* The bar's title and text are light DOM, so they inherit the host's size (Fluent's default is 12px). */
+fluent-message-bar.status {
+    margin-bottom: 2rem;
+    font-size: 0.875rem;
+}
+
+.status-detail {
+    overflow-wrap: anywhere;
+}
+
+.status-spinner {
+    margin-inline-end: 0.5rem;
+    vertical-align: middle;
+}
+
+.review-placeholder {
+    margin: 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--swiss-rule);
+    color: var(--swiss-muted);
+}
+
+.result-section {
+    margin-top: 2.5rem;
+}
+
+    .result-section > h3 {
+        margin-bottom: 0.75rem;
+    }
+
+.decision {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 1.25rem 0;
+    border-top: 4px solid var(--swiss-black);
+    border-bottom: 1px solid var(--swiss-black);
+}
+
+.decision-blocked {
+    border-top-color: var(--swiss-red);
+}
+
+.decision-warning {
+    padding-inline: 1rem;
+    background: var(--swiss-gray);
+}
+
+.decision-mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.decision-blocked .decision-mark {
+    color: var(--swiss-red);
+}
+
+.decision-tag {
+    padding: 0.25rem 0.5rem;
+    color: var(--swiss-white);
+    background: var(--swiss-black);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.decision-blocked .decision-tag {
+    background: var(--swiss-red);
+}
+
+.decision-label {
+    flex: 1 1 18rem;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.3125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.response {
+    max-width: 46rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.empty-evidence {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--swiss-black);
+    background: var(--swiss-gray);
+}
+
+.timeline {
+    display: block;
+    border-top: 1px solid var(--swiss-black);
+}
+
+    .timeline fluent-accordion-item {
+        width: 100%;
+        max-width: none;
+        border-bottom: 1px solid var(--swiss-rule);
+    }
+
+        /* The header button is in the shadow DOM; give it the 2px red ring of the other controls. */
+        .timeline fluent-accordion-item::part(button):focus-visible {
+            outline: 2px solid var(--swiss-red);
+            outline-offset: 2px;
+        }
+
+.step-heading {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+
+.step-number {
+    color: var(--swiss-red);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.step-tool {
+    font-family: var(--swiss-mono);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.step-payloads {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 0 0 1rem;
+}
+
+.payload-label {
+    margin: 0 0 0.375rem;
+    color: var(--swiss-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.tool-payload {
+    max-height: 18rem;
+    margin: 0;
+    padding: 0.75rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--swiss-gray);
+    font: 0.8125rem/1.55 var(--swiss-mono);
+}
+
+.policy {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--swiss-black);
+}
+
+.policy-line {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--swiss-rule);
+}
+
+.policy-marker {
+    display: inline-flex;
+    align-items: center;
+}
+
+.policy-blocked {
+    font-weight: 600;
+}
+
+    .policy-blocked .policy-marker {
+        color: var(--swiss-red);
+    }
+
+.policy-gap {
+    background: var(--swiss-gray);
+}
+
+.policy-text {
+    overflow-wrap: anywhere;
+}
+
+.rule-badge {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.metadata {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--swiss-gap);
+    margin: 0;
+    border-top: 1px solid var(--swiss-black);
+}
+
+.metadata-item {
+    min-width: 0;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid var(--swiss-rule);
+}
+
+    .metadata-item dd {
+        margin: 0.125rem 0 0;
+        font-size: 0.9375rem;
+        overflow-wrap: anywhere;
+    }
+
+.runtime-note {
+    margin: 0.75rem 0 0;
+    color: var(--swiss-muted);
+    font-size: 0.875rem;
+}
+
+/* Error and not-found pages */
+
+.page-message {
+    max-width: var(--swiss-page);
+    margin: 0 auto;
+    padding: 4rem 2rem;
+}
+
+    .page-message h1 {
+        margin-bottom: 1.5rem;
+    }
+
+/* Below 1200px the runtime facts take three per row. From 768px to 1023px the request pane keeps its four columns,
+   so its samples stack and the receipts tighten. Below 768px the panes stack. */
+
+@media (max-width: 1199.98px) {
+    .runtime-facts {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        justify-content: stretch;
+    }
+}
+
+@media (max-width: 1023.98px) {
+    .step-payloads,
+    .sample-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .receipt {
+        padding: 0.375rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .masthead-inner {
+        padding: 2.5rem 1.25rem 0;
+    }
+
+    .masthead h1 {
+        margin-bottom: 1.75rem;
+    }
+
+    /* Title and state on lines of their own, so "Checking Hosted Agent…" and the LIVE tag take the same height. */
+    .runtime-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .runtime-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 1.25rem;
+    }
+
+    /* One column: twelve columns with 2rem gaps would be wider than a phone. */
+    .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 2rem 1.25rem 4rem;
+    }
+
+    .request-pane,
+    .evidence-pane {
+        grid-column: 1 / -1;
+    }
+
+    .evidence-pane {
+        padding-top: 1rem;
+        border-top: 1px solid var(--swiss-black);
+    }
+
+    .sample-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .receipt {
+        padding: 0.5rem;
+    }
+}
+
+@media (max-width: 479.98px) {
+    .sample-grid,
+    .metadata {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .policy-line {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
