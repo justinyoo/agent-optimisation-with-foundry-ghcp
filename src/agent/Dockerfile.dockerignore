@@ -1,5 +1,5 @@
 # The agent image's build context is the repository root. azd remote builds and Docker BuildKit read
-# <Dockerfile>.dockerignore before <context>/.dockerignore, so this allowlist replaces the root file.
+# <Dockerfile>.dockerignore for it, so this allowlist limits the context to what the image needs.
 *
 !global.json
 !Directory.Build.props

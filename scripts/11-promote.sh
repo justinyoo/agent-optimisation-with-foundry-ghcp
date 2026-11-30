@@ -18,9 +18,9 @@ deploy   Creates one new agent version from src/agent/.agent_configs/<ID>/
 router   Optional, after v3. Runs v3's exact instructions on Model Router
          (Balanced) and records it as v3-router. One change from v3: the model.
          Retest it with: bash scripts/07-score.sh run --label v3-router
-tools    After fixing tools or fixtures in src/agent/tools/ or data/fixtures/.
-         Deploys v3's instructions and model with the current tools and records
-         it as v3-tools. One change from v3: the tools.
+tools    After fixing tools or fixtures in src/agent/ContosoTravel.Agent.Tools/
+         or data/fixtures/. Deploys v3's instructions and model with the current
+         tools and records it as v3-tools. One change from v3: the tools.
          Retest it with: bash scripts/07-score.sh run --label v3-tools
 go-live  Points the portal and default endpoint at the chosen version. Only do
          this after comparing scores. Older versions stay available, so you can

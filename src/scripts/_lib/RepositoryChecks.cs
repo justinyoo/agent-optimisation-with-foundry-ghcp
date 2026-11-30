@@ -65,25 +65,19 @@ public static partial class RepositoryChecks
     public const string RequiresLine = "#Requires -Version 7.6";
 
     /// <summary>
-    /// Files that still mention the session code until the documentation, Dev Container, and Python clean-up steps of
-    /// the .NET migration rewrite or delete them. Remove an entry when its file is clean; the list ends empty.
+    /// Files that still mention the session code until the remaining clean-up steps of the .NET migration rewrite
+    /// them. Remove an entry when its file is clean; the list ends empty.
     /// </summary>
     public static IReadOnlySet<string> SessionCodePending { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        ".devcontainer/devcontainer.json",
         ".github/agents/hill-climb-helper.agent.md",
         "docs/session-experiment.md",
         "docs/session-source-of-truth.md",
         "docs/technology-status.md",
         "docs/troubleshooting.md",
         "instructions/README.md",
-        "requirements.txt",
         "scripts/README.md",
         "src/agent/README.md",
-        "src/scripts/build_scorecard.py",
-        "src/scripts/questions.py",
-        "src/scripts/score_version.py",
-        "src/scripts/validate_fixtures.py",
         "tests/ContosoTravel.Tests/Scripts/DeploymentChecksTests.cs",
     };
 

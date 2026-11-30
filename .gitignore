@@ -432,22 +432,15 @@ FodyWeavers.xsd
 # Azure Developer CLI environments
 .azure/
 
-# Python virtual environments
-.venv/
-
 # macOS
 .DS_Store
 
 # Local staging area (never commit)
 .do-not-commit/
 
-# Generated into the Hosted Agent package by the azd prepackage hook
-src/agent/fixtures/
-
-# Local Foundry cache and per-version test configs written by the numbered scripts
+# Local cache of the Microsoft Foundry skill for GitHub Copilot (agent metadata, datasets, evaluators, results)
 src/agent/.foundry/
-src/agent/.eval-*.yaml
-src/agent/.eval-*.jsonl
+# The Agent Optimizer request that src/scripts/optimize-request.cs writes for scripts/10-optimize
 src/agent/.eval-practice/
 # Optimizer candidates and snapshots are named after the job; recreate them with scripts/10-optimize.sh apply
 src/agent/.agent_configs/cand_opt_*/
