@@ -22,10 +22,18 @@ Delete and purge a generated Contoso Travel session environment.
 Usage: pwsh -File scripts/12-teardown.ps1 [-Environment contoso-travel-NNNNNN] [-Yes]
 
 Runs azd down --force --purge for the selected azd environment, or the one
--Environment names. The script refuses environments outside
+-Environment names. azd first runs the predown hook (infra/hooks/predown.ps1),
+which deletes the Foundry model deployments: Azure does not delete an account
+that still has any. The script refuses environments outside
 contoso-travel-NNNNNN and resource groups other than rg-<environment> in the
-rg-contoso-travel-NNNNNN namespace. Unless you pass -Yes, it asks twice: the full
-resource-group name, then an explicit y/N purge approval.
+rg-contoso-travel-NNNNNN namespace. Unless you pass -Yes, it asks twice: the
+full resource-group name, then an explicit y/N purge approval.
+
+Azure can take up to an hour to delete the resource group. If the group is
+still there afterwards, the script lists what is left, keeps the local azd
+environment, and exits 6; run it again later. Azure currently refuses to
+delete a Foundry account with its default project (CannotDeleteDefaultProject),
+which leaves the account and its project behind (see infra/README.md).
 '@
 if ($Help) {
     Write-Host $usage
@@ -81,11 +89,40 @@ try {
         }
     }
 
+    Write-Host "Azure can take up to an hour to delete $resourceGroup."
+    $PSNativeCommandUseErrorActionPreference = $false
     azd down --force --purge --no-prompt
-    if ([string](az group exists --name $resourceGroup --subscription $subscriptionId) -eq 'true') {
-        Exit-Script 6 "Resource group deletion was submitted but $resourceGroup still exists. Verify in Azure."
+    $status = $LASTEXITCODE
+    $exists = [string](az group exists --name $resourceGroup --subscription $subscriptionId) -eq 'true'
+    if (-not $exists) {
+        if ($status -ne 0) {
+            Exit-Script $status "azd down failed (exit code $status) after deleting $resourceGroup. Fix the error above, then run this script again."
+        }
+        Write-Host "Deleted and purged $resourceGroup."
+        exit 0
     }
-    Write-Host "Deleted and purged $resourceGroup."
+
+    # The group survived: list what is left and explain the known platform issue.
+    $remaining = @(az resource list --resource-group $resourceGroup --subscription $subscriptionId --query '[].type' -o tsv 2>$null |
+            ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+    [Console]::Error.WriteLine("$resourceGroup is not fully torn down (azd down exit code $status). Remaining resources:")
+    foreach ($type in $remaining) {
+        [Console]::Error.WriteLine("  $type")
+    }
+    if (-not $remaining) {
+        [Console]::Error.WriteLine('  (none listed; Azure may still be deleting the group)')
+    }
+    $foundryTypes = @('Microsoft.CognitiveServices/accounts', 'Microsoft.CognitiveServices/accounts/projects')
+    if ($remaining -and -not ($remaining | Where-Object { $foundryTypes -notcontains $_ })) {
+        [Console]::Error.WriteLine('Azure is refusing to delete the Foundry account with its default project (CannotDeleteDefaultProject). This is an Azure platform issue outside this repository.')
+        [Console]::Error.WriteLine('The remaining account has no model deployments and incurs no charge.')
+        [Console]::Error.WriteLine("Run this script again later, or delete $resourceGroup in the Azure portal once Azure resolves it.")
+        [Console]::Error.WriteLine("The local azd environment $environmentName is kept so that the rerun works.")
+    }
+    else {
+        [Console]::Error.WriteLine("Fix the problem above, then run this script again. The local azd environment $environmentName is kept.")
+    }
+    exit 6
 }
 finally {
     Pop-Location

@@ -407,9 +407,9 @@ public static partial class RepositoryChecks
             problems.Add("azure.yaml: remove services.web.env; Bicep owns the portal's settings, and azd deploy would overwrite them.");
         }
 
-        // The session needs these four hooks; every hook, these and any other, runs a bash script on POSIX and its
+        // The session needs these five hooks; every hook, these and any other, runs a bash script on POSIX and its
         // PowerShell twin on Windows.
-        foreach (var required in (string[])["hooks.preprovision", "hooks.postprovision", "hooks.postup", "services.contoso-travel.hooks.postdeploy"])
+        foreach (var required in (string[])["hooks.preprovision", "hooks.postprovision", "hooks.postup", "hooks.predown", "services.contoso-travel.hooks.postdeploy"])
         {
             if (Get(manifest, required.Split('.')) is null)
             {

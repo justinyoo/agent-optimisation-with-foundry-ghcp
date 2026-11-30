@@ -18,10 +18,11 @@
 // revision [web-revision, 12], the web identity's four roles by name at their scopes [web-identity, 4], the registry's
 // ARM-audience token policy and permissions mode [registry, 11], the Foundry project identity's Foundry User
 // [project-foundry-user, 5] and Monitoring Reader [project-monitoring-reader, 6], the presenter's Foundry Project
-// Manager [presenter-project-manager, 7] and Monitoring Reader [presenter-monitoring-reader, 8], and the trace query of
-// the last 24 hours [traces, 13]. The catalog is DeploymentChecks.Checks. --skip leaves checks out (never the naming
-// guard); the postup hook skips traces, because a deployment that has just finished has none yet. Creates, changes,
-// and deletes nothing.
+// Manager [presenter-project-manager, 7] and Monitoring Reader [presenter-monitoring-reader, 8], and the trace counts of
+// the last 24 hours [traces], which are informational as in the original 03-check: shown, never a failure (a query that
+// fails is a warning). The catalog is DeploymentChecks.Checks. --skip leaves checks out (never the naming guard); the
+// postup hook skips traces, because a deployment that has just finished has none yet. Creates, changes, and deletes
+// nothing.
 //
 //   dotnet run --file src/scripts/check-deployment.cs [-- --verbose] [--skip traces] [--query ready,retryable]
 //
@@ -83,8 +84,14 @@ internal sealed record Check(CheckInfo Info, IReadOnlyList<string> Problems, str
     public static Check Pass(CheckInfo info, string summary, JsonObject? details = null, IReadOnlyList<string>? warnings = null) =>
         new(info, [], summary, null, details ?? [], warnings ?? []);
 
-    public static Check Fail(CheckInfo info, IReadOnlyList<string> problems, string? fix, JsonObject? details = null) =>
-        new(info, problems, null, fix, details ?? [], []);
+    // An informational check never fails: its problems become warnings (DeploymentChecks.Outcome).
+    public static Check Fail(CheckInfo info, IReadOnlyList<string> problems, string? fix, JsonObject? details = null)
+    {
+        var (failures, warnings) = DeploymentChecks.Outcome(info, problems, fix);
+        return info.Informational
+            ? new(info, failures, "not available; see the warning.", null, details ?? [], warnings)
+            : new(info, failures, null, fix, details ?? [], warnings);
+    }
 }
 
 /// <summary>A check that cannot continue: a missing azd value or a failed Azure call.</summary>

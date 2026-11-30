@@ -134,6 +134,21 @@ public class DeploymentChecksTests
         Assert.False(DeploymentChecks.CanSettle([]));
     }
 
+    [Fact]
+    public void Outcome_TurnsTraceProblemsIntoWarnings_SoTracesNeverFailTheCheck()
+    {
+        var (problems, warnings) = DeploymentChecks.Outcome(
+            DeploymentChecks.Check("traces"), ["could not query Application Insights: HTTP 403 Forbidden."], "The presenter needs Monitoring Reader.");
+
+        Assert.Empty(problems);
+        Assert.Equal(["could not query Application Insights: HTTP 403 Forbidden. The presenter needs Monitoring Reader"], warnings);
+
+        (problems, warnings) = DeploymentChecks.Outcome(DeploymentChecks.Check("agent"), ["live version 1 is failed"], "Check it.");
+
+        Assert.Equal(["live version 1 is failed"], problems);
+        Assert.Empty(warnings);
+    }
+
     private static JsonObject Deployment(string name, string state) =>
         new() { ["name"] = name, ["properties"] = new JsonObject { ["provisioningState"] = state } };
 }

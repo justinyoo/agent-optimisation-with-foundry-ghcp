@@ -135,7 +135,8 @@ if [[ -n "$stored_location" && -n "$location" && "$(lower "$location")" != "$(lo
 fi
 subscription="${subscription:-$stored_subscription}"
 location="${location:-$stored_location}"
-[[ -n "$subscription" ]] || subscription="$(az account show --query name -o tsv)"
+# The active subscription's ID, not its name: several subscriptions can share a name.
+[[ -n "$subscription" ]] || subscription="$(az account show --query id -o tsv)"
 [[ -n "$location" ]] || location=eastus2
 
 if [[ "$assume_yes" != true ]]; then

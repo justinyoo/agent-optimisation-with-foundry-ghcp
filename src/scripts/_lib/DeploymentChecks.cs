@@ -17,12 +17,16 @@ public sealed record RoleGrant(string Role, string Scope);
 /// <summary>One check of <c>check-deployment.cs</c>.</summary>
 /// <param name="Name">The name in the result and in <c>--skip</c>.</param>
 /// <param name="Title">The title in messages for people.</param>
-/// <param name="ExitCode">The exit code when this is the first check that fails.</param>
+/// <param name="ExitCode">The exit code when this is the first check that fails; 0 for an informational check.</param>
 /// <param name="Settles">
 /// True when the check can fail for a few minutes right after a deploy and then pass without any change: the new agent
 /// version activating, the new web revision starting, and the portal's health while both settle.
 /// </param>
-public sealed record CheckDefinition(string Name, string Title, int ExitCode, bool Settles = false);
+/// <param name="Informational">
+/// True when the check only shows what it finds and never fails, like the trace counts the original 03-check displayed:
+/// its problems are warnings (<see cref="DeploymentChecks.Outcome"/>).
+/// </param>
+public sealed record CheckDefinition(string Name, string Title, int ExitCode, bool Settles = false, bool Informational = false);
 
 /// <summary>
 /// The pure parts of <c>check-deployment.cs</c> (the port of <c>scripts/03-check.sh</c>): the checks and their exit
@@ -72,7 +76,7 @@ public static partial class DeploymentChecks
         new("project-monitoring-reader", "Foundry project identity", 6),
         new("presenter-project-manager", "Presenter", 7),
         new("presenter-monitoring-reader", "Presenter", 8),
-        new("traces", "Traces", 13),
+        new("traces", "Traces", 0, Informational: true),
     ];
 
     /// <summary>The check named <paramref name="name"/> in <see cref="Checks"/>.</summary>
@@ -100,6 +104,16 @@ public static partial class DeploymentChecks
 
     /// <summary>True when checks failed and every one of them can still pass by waiting (<see cref="CheckDefinition.Settles"/>).</summary>
     public static bool CanSettle(IReadOnlyCollection<CheckDefinition> failed) => failed.Count > 0 && failed.All(check => check.Settles);
+
+    /// <summary>
+    /// The problems that fail <paramref name="check"/> and the warnings it shows instead. An informational check never
+    /// fails: each problem, followed by the fix, becomes a warning.
+    /// </summary>
+    public static (IReadOnlyList<string> Problems, IReadOnlyList<string> Warnings) Outcome(
+        CheckDefinition check, IReadOnlyList<string> problems, string? fix) =>
+        check.Informational
+            ? ([], [.. problems.Select(problem => fix is null ? problem : $"{problem.TrimEnd('.')}. {fix.TrimEnd('.')}")])
+            : (problems, []);
 
     /// <summary>True for an environment name setup generates: <c>contoso-travel-NNNNNN</c>.</summary>
     public static bool IsSessionEnvironment(string name) => EnvironmentPattern().IsMatch(name);

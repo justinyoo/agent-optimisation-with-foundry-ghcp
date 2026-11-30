@@ -17,7 +17,7 @@
 | `modules/fetch-container-image.bicep` | app | Returns the existing web app's containers so re-provisioning keeps the deployed image. |
 | `modules/web-lookups.bicep` | app | Reads the Application Insights connection string (secure output) and the registry permissions mode. |
 | `modules/web-roles.bicep` | app | Web identity roles. |
-| `hooks/*.sh`, `hooks/*.ps1` | app | azd hooks from `azure.yaml`, one bash and one PowerShell file each: `preprovision` (environment name, preflight, instruction SHA), `postprovision` (Foundry data plane ready), `agent-postdeploy` (record v1, the Hosted Agent identity's Monitoring Reader), and `postup` (deployment check). |
+| `hooks/*.sh`, `hooks/*.ps1` | app | azd hooks from `azure.yaml`, one bash and one PowerShell file each: `preprovision` (environment name, preflight, instruction SHA), `postprovision` (Foundry data plane ready), `agent-postdeploy` (record v1, the Hosted Agent identity's Monitoring Reader), `postup` (deployment check), and `predown` (delete the Foundry model deployments before azd down deletes the resource group; see [Teardown](#teardown)). |
 
 Call chain (only `resources.bicep` calls app modules; app modules do not call each other):
 
@@ -151,7 +151,7 @@ The assignments follow the current [Microsoft Foundry RBAC guidance](https://lea
 ### Validation
 
 - `scripts/preflight.sh` checks sign-in, the subscription, the model catalog, and quota before anything is created.
-- `scripts/03-check.sh` checks the five model deployments, the agent, web health, the web identity's assignments, and trace ingestion.
+- `scripts/03-check.sh` checks the five model deployments, the agent, web health, and the web identity's assignments, and shows recent trace counts (informational; they never fail the check).
 - Fine-tuning and evaluation commands use the presenter's identity and the roles above; preflight stops when required access is unavailable.
 
 Do not copy role GUIDs into app modules.
@@ -168,6 +168,14 @@ Do not copy role GUIDs into app modules.
 - **`FetchingKeyVaultSecretFailed ... ACR token exchange endpoint returned error status: 401`** in the web app's system logs. The identity cannot pull: its pull role is missing or still propagating, `registries` was set before the role existed (what the bootstrap prevents), or the registry rejects ARM-audience tokens (`az acr config authentication-as-arm show -r <registry>` must report `enabled`). Container Apps retries for about 20 minutes, then leaves the app `Failed`; recover as above.
 - **`azd provision --preview` shows no web app changes and no role assignments.** What-if cannot evaluate nested deployments whose parameters are only known during deployment, and azd's summary leaves out role assignments. The preview also does not refresh `SERVICE_WEB_RESOURCE_EXISTS`; it uses the stored value, which is still `false` after the first provision.
 - **Deploying this template outside azd** against an existing app with `webExists=false` runs the bootstrap and resets the image to the placeholder.
+
+## Teardown
+
+`scripts/12-teardown` runs `azd down --force --purge`. Before azd deletes anything, the `predown` hook ([`hooks/predown.sh`](hooks/predown.sh), [`hooks/predown.ps1`](hooks/predown.ps1)) deletes the model deployments of every Foundry account in the resource group. Azure does not delete an account that still has model deployments (`CannotDeleteAccountWithDeployments`), not even as part of its resource group; azd's own Foundry provider (`microsoft.foundry`) deletes them first for the same reason, and the core Bicep provider doesn't, hence the hook. The hook refuses environments outside `contoso-travel-NNNNNN` and groups other than `rg-<environment>`, lists the accounts in the group (so it also works when a first provision failed before it recorded outputs), waits for each deletion, and treats a missing account or group as nothing left to delete, so it is safe to run again. azd then deletes the group: the web app, Container Apps environment, registry, monitoring, and role assignments go, and `--purge` force-deletes the Log Analytics workspace and purges soft-deleted accounts.
+
+**Known platform issue (November 2026): the Foundry account and its default project stay behind.** Azure deletes a default project only together with its account (`CannotDeleteDefaultProject: Could not delete project because it is the default project for the account. The default project can only be deleted as part of deleting the account.`), and refuses to delete the account while the project exists (`CannotDeleteResource: Cannot delete resource while nested resources exist`). The resource group deletion therefore retries for about an hour, fails with `ResourceGroupDeletionTimeout`, and rolls back with only `Microsoft.CognitiveServices/accounts` and `Microsoft.CognitiveServices/accounts/projects` left. Deleting the deployments, the hosted agent, or the account directly, unsetting `defaultProject`, and other API versions don't help; it reproduces with a minimal account. The leftover account has no model deployments and incurs no charge.
+
+`scripts/12-teardown` says up front that the deletion can take up to an hour. When the group is still there afterwards, it lists the remaining resource types; when only the account and its project remain, it explains this issue, keeps the local azd environment, and exits 6 (not torn down). Run it again later, or delete the resource group in the Azure portal once Azure resolves the issue.
 
 ## Eject record
 

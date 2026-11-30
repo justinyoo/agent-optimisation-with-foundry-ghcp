@@ -41,6 +41,16 @@ hooks:
             shell: pwsh
             run: ./infra/hooks/postup.ps1
             interactive: false
+    # Deletes the Foundry model deployments first: Azure does not delete an account that still has any.
+    predown:
+        posix:
+            shell: sh
+            run: ./infra/hooks/predown.sh
+            interactive: false
+        windows:
+            shell: pwsh
+            run: ./infra/hooks/predown.ps1
+            interactive: false
 services:
     # Model deployments are declared only in infra/main.parameters.json; with infra.provider bicep a deployments
     # list here is not applied. The service stays because the agent's uses and azd ai agent add look it up.

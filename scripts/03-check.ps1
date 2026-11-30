@@ -22,12 +22,14 @@ Usage: pwsh -File scripts/03-check.ps1 [-Verbose] [-Environment contoso-travel-N
 
 Checks the environment and resource-group names, the five model deployments, the
 Hosted Agent's live version, the portal's health and latest revision, the portal
-identity's roles and the registry it pulls from, the roles Agent Insights needs,
-and the Application Insights trace query. It creates, updates, and deletes
-nothing. By default it prints the failed checks and READY or NOT READY; -Verbose
-also shows the passing checks and their details. -Environment selects that azd
-environment first. The checks live in src/scripts/check-deployment.cs, which the
-azd postup hook also runs (without the trace query).
+identity's roles and the registry it pulls from, and the roles Agent Insights
+needs. It also shows the Application Insights trace counts of the last 24 hours,
+which never fail the check. It creates, updates, and deletes nothing. By default
+it prints the failed checks, warnings, and READY or NOT READY; -Verbose also
+shows the passing checks, their details, and the trace counts. -Environment
+selects that azd environment first. The checks live in
+src/scripts/check-deployment.cs, which the azd postup hook also runs (without the
+trace counts).
 '@
 if ($Help) {
     Write-Host $usage

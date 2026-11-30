@@ -8,10 +8,18 @@ Delete and purge a generated Contoso Travel session environment.
 Usage: bash scripts/12-teardown.sh [--environment contoso-travel-NNNNNN] [--yes]
 
 Runs azd down --force --purge for the selected azd environment, or the one
---environment names. The script refuses environments outside
+--environment names. azd first runs the predown hook (infra/hooks/predown.sh),
+which deletes the Foundry model deployments: Azure does not delete an account
+that still has any. The script refuses environments outside
 contoso-travel-NNNNNN and resource groups other than rg-<environment> in the
-rg-contoso-travel-NNNNNN namespace. Unless you pass --yes, it asks twice: the full
-resource-group name, then an explicit y/N purge approval.
+rg-contoso-travel-NNNNNN namespace. Unless you pass --yes, it asks twice: the
+full resource-group name, then an explicit y/N purge approval.
+
+Azure can take up to an hour to delete the resource group. If the group is
+still there afterwards, the script lists what is left, keeps the local azd
+environment, and exits 6; run it again later. Azure currently refuses to
+delete a Foundry account with its default project (CannotDeleteDefaultProject),
+which leaves the account and its project behind (see infra/README.md).
 EOF
 }
 
@@ -56,8 +64,40 @@ if [[ "$assume_yes" != true ]]; then
   [[ "$purge_confirmation" =~ ^[Yy]$ ]] || fail 5 'Purge was not approved; nothing deleted.'
 fi
 
-azd down --force --purge --no-prompt
-if [[ "$(az group exists --name "$resource_group" --subscription "$subscription_id")" == "true" ]]; then
-  fail 6 "Resource group deletion was submitted but $resource_group still exists. Verify in Azure."
+printf 'Azure can take up to an hour to delete %s.\n' "$resource_group"
+status=0
+azd down --force --purge --no-prompt || status=$?
+if [[ "$(az group exists --name "$resource_group" --subscription "$subscription_id")" != "true" ]]; then
+  (( status == 0 )) \
+    || fail "$status" "azd down failed (exit code $status) after deleting $resource_group. Fix the error above, then run this script again."
+  printf 'Deleted and purged %s.\n' "$resource_group"
+  exit 0
 fi
-printf 'Deleted and purged %s.\n' "$resource_group"
+
+# The group survived: list what is left and explain the known platform issue.
+remaining="$(az resource list --resource-group "$resource_group" --subscription "$subscription_id" \
+  --query '[].type' -o tsv)" || remaining=""
+remaining="${remaining//$'\r'/}"
+printf '%s is not fully torn down (azd down exit code %d). Remaining resources:\n' "$resource_group" "$status" >&2
+foundry_only=false
+if [[ -n "$remaining" ]]; then
+  foundry_only=true
+fi
+while IFS= read -r type; do
+  [[ -n "$type" ]] || continue
+  printf '  %s\n' "$type" >&2
+  case "$(printf '%s' "$type" | tr '[:upper:]' '[:lower:]')" in
+    microsoft.cognitiveservices/accounts | microsoft.cognitiveservices/accounts/projects) ;;
+    *) foundry_only=false ;;
+  esac
+done <<<"$remaining"
+[[ -n "$remaining" ]] || printf '  (none listed; Azure may still be deleting the group)\n' >&2
+if [[ "$foundry_only" == true ]]; then
+  printf 'Azure is refusing to delete the Foundry account with its default project (CannotDeleteDefaultProject). This is an Azure platform issue outside this repository.\n' >&2
+  printf 'The remaining account has no model deployments and incurs no charge.\n' >&2
+  printf 'Run this script again later, or delete %s in the Azure portal once Azure resolves it.\n' "$resource_group" >&2
+  printf 'The local azd environment %s is kept so that the rerun works.\n' "$environment_name" >&2
+else
+  printf 'Fix the problem above, then run this script again. The local azd environment %s is kept.\n' "$environment_name" >&2
+fi
+exit 6

@@ -164,7 +164,8 @@ try {
         $Location = $storedLocation
     }
     if (-not $Subscription) {
-        $Subscription = [string](az account show --query name -o tsv)
+        # The active subscription's ID, not its name: several subscriptions can share a name.
+        $Subscription = [string](az account show --query id -o tsv)
     }
     if (-not $Location) {
         $Location = 'eastus2'
