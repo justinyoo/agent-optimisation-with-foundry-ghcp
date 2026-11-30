@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/" />
+  <Folder Name="/src/agent/">
+    <Project Path="src/agent/ContosoTravel.Agent.Tools/ContosoTravel.Agent.Tools.csproj" />
+  </Folder>
   <Folder Name="/src/shared/">
     <Project Path="src/shared/ContosoTravel.Shared/ContosoTravel.Shared.csproj" />
   </Folder>

@@ -10,6 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\agent\ContosoTravel.Agent.Tools\ContosoTravel.Agent.Tools.csproj" />
     <ProjectReference Include="..\..\src\shared\ContosoTravel.Shared\ContosoTravel.Shared.csproj" />
   </ItemGroup>
 

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Deterministic domain layer of the Contoso Travel Concierge: fixture loading, the travel policy
+    engine, and the tools the hosted agent exposes to the model. Lives under src/agent because the
+    agent's Docker build context is src/agent, so it must not reference src/shared.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" />
+  </ItemGroup>
+
+</Project>
