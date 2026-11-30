@@ -1,0 +1,43 @@
+name: .NET
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore ContosoTravel.slnx
+
+      # Package versions float within a major version (Directory.Packages.props),
+      # so record what this run resolved.
+      - name: List resolved packages
+        run: dotnet package list --project ContosoTravel.slnx --include-transitive --no-restore
+
+      - name: Build
+        run: dotnet build ContosoTravel.slnx --configuration Release --no-restore
+
+      # global.json selects the Microsoft.Testing.Platform runner for dotnet test.
+      - name: Test
+        run: dotnet test --solution ContosoTravel.slnx --configuration Release --no-build

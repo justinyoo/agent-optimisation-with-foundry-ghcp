@@ -1,0 +1,47 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Required for floating versions under central package management; restore fails with NU1011 otherwise. -->
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+    <!--
+      Versions float within a major version. Keep CentralPackageTransitivePinningEnabled and
+      the NuGet minimum publish age off: transitive pinning can resolve different versions per
+      project, and a minimum publish age makes floating versions fail with NU1020.
+    -->
+  </PropertyGroup>
+
+  <!-- Stable today: N.* resolves to the latest stable release of major N. -->
+  <ItemGroup>
+    <PackageVersion Include="Azure.AI.Extensions.OpenAI" Version="3.*" />
+    <PackageVersion Include="Azure.AI.Projects" Version="3.*" />
+    <PackageVersion Include="Azure.AI.Projects.Agents" Version="3.*" />
+    <PackageVersion Include="Azure.Identity" Version="1.*" />
+    <PackageVersion Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.*" />
+    <PackageVersion Include="Microsoft.Agents.AI" Version="1.*" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.*" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.*" />
+    <PackageVersion Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.*" />
+    <PackageVersion Include="Microsoft.FluentUI.AspNetCore.Components.Icons" Version="5.*" />
+    <PackageVersion Include="OpenAI" Version="2.*" />
+    <PackageVersion Include="SkiaSharp" Version="4.*" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.*" />
+    <PackageVersion Include="System.CommandLine" Version="3.*" />
+    <PackageVersion Include="xunit.v3" Version="4.*" />
+    <PackageVersion Include="YamlDotNet" Version="18.*" />
+  </ItemGroup>
+
+  <!--
+    Preview or beta today: N.*-* resolves to the latest release of major N, prereleases included.
+    Switch an entry to N.* once its stable release ships; otherwise the next preview keeps coming in.
+  -->
+  <ItemGroup>
+    <PackageVersion Include="Azure.AI.AgentServer.Core" Version="1.*-*" />
+    <PackageVersion Include="Azure.AI.AgentServer.Invocations" Version="1.*-*" />
+    <PackageVersion Include="Azure.AI.AgentServer.Optimization" Version="1.*-*" />
+    <PackageVersion Include="Azure.AI.AgentServer.Responses" Version="1.*-*" />
+    <PackageVersion Include="Microsoft.Agents.AI.Foundry" Version="1.*-*" />
+    <PackageVersion Include="Microsoft.Agents.AI.Foundry.Hosting" Version="1.*-*" />
+  </ItemGroup>
+
+</Project>

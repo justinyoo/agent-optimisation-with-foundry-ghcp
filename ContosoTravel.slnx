@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/shared/">
+    <Project Path="src/shared/ContosoTravel.Shared/ContosoTravel.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ContosoTravel.Tests/ContosoTravel.Tests.csproj" />
+  </Folder>
+</Solution>
