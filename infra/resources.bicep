@@ -236,6 +236,48 @@ var webScaleSettings = {
   minReplicas: 1
   maxReplicas: 1
 }
+// HTTP probes on the dependency-free /healthz endpoint, which both the placeholder image and the
+// portal serve. Never probe /api/health: it calls Foundry. Limits: failureThreshold 1-10,
+// initialDelaySeconds 1-60, successThreshold 1 for startup and liveness.
+var webProbes = [
+  {
+    type: 'Startup'
+    httpGet: {
+      path: '/healthz'
+      port: webTargetPort
+      scheme: 'HTTP'
+    }
+    initialDelaySeconds: 1
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 10
+  }
+  {
+    type: 'Readiness'
+    httpGet: {
+      path: '/healthz'
+      port: webTargetPort
+      scheme: 'HTTP'
+    }
+    initialDelaySeconds: 1
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+    successThreshold: 1
+  }
+  {
+    type: 'Liveness'
+    httpGet: {
+      path: '/healthz'
+      port: webTargetPort
+      scheme: 'HTTP'
+    }
+    initialDelaySeconds: 10
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+  }
+]
 var webAppInsightsSecretName = 'appinsights-connection-string'
 
 // Portal settings. The connection string is a Container App secret: the AVM module declares
@@ -354,6 +396,7 @@ module webBootstrap 'br/public:avm/res/app/container-app:0.23.1' = if (!webExist
         name: webName
         image: webPlaceholderImage
         resources: webContainerResources
+        probes: webProbes
       }
     ]
   }
@@ -412,8 +455,6 @@ module web 'br/public:avm/res/app/container-app:0.23.1' = {
     // Blazor Server keeps a circuit per browser session on one replica.
     stickySessionsAffinity: 'sticky'
     scaleSettings: webScaleSettings
-    // No explicit probes: with ingress on, Container Apps adds TCP probes on the target port,
-    // which suit both the placeholder and the portal.
     containers: [
       {
         name: webName
@@ -421,6 +462,7 @@ module web 'br/public:avm/res/app/container-app:0.23.1' = {
         image: webFetchLatestImage.outputs.?containers[?0].?image ?? webPlaceholderImage
         resources: webContainerResources
         env: webEnv
+        probes: webProbes
       }
     ]
   }

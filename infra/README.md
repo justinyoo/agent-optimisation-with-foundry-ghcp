@@ -107,7 +107,7 @@ The portal runs as Container App `web` in the Consumption workload profile with 
 - The portal image must put the fixtures and the sample prompts at these two paths.
 - The connection string is not an output: `web-lookups.bicep` returns it as a secure output, and the AVM module declares `secrets[].value` secure, so it stays out of deployment history, outputs, and the azd environment.
 - `azd deploy web` merges any `env` that `azure.yaml` declares for the service into the container, overriding same-named values, so keep `env` out of the `web` service in `azure.yaml`.
-- No probes are declared. With ingress on, Container Apps adds TCP probes on the target port (startup: every second, up to 240 failures), which suit both the placeholder and the portal; an HTTP probe would fail on the placeholder.
+- Startup, readiness, and liveness probes call `GET /healthz` on port 8080. The portal serves it without calling Foundry, and the placeholder image `mcr.microsoft.com/dotnet/samples:aspnetapp` answers it with `200 Healthy`, so the probes work before the first `azd deploy web`. Never probe `/api/health`; it calls Foundry.
 
 ## Models and capacity
 
