@@ -71,6 +71,10 @@ jobs:
             os: windows-latest
             shell: pwsh
             run: pwsh -NoProfile -File scripts/01-validate.ps1 -Quick -SkipTools
+    # A step's shell cannot be an expression, but the job default can.
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
 
     steps:
       - name: Check out
@@ -93,5 +97,4 @@ jobs:
           az bicep version
 
       - name: Validate
-        shell: ${{ matrix.shell }}
         run: ${{ matrix.run }}
