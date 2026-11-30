@@ -8,6 +8,7 @@
 [CmdletBinding(PositionalBinding = $false)]
 param(
     [switch] $Quick,
+    [switch] $SkipTools,
     [switch] $Help,
     [Parameter(ValueFromRemainingArguments)] [string[]] $UnknownArguments
 )
@@ -18,7 +19,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Run every local check of the Contoso Travel repository. Nothing touches Azure.
 
-Usage: pwsh -File scripts/01-validate.ps1 [-Quick] [-Verbose]
+Usage: pwsh -File scripts/01-validate.ps1 [-Quick] [-SkipTools] [-Verbose]
 
 Checks, in order: the tools (the .NET SDK that global.json asks for, Azure CLI
 2.93.0 or later, azd and the extensions azure.yaml requires, and PowerShell 7.6
@@ -30,7 +31,9 @@ and src/training (into the ignored artifacts/validate/ folder), the syntax of
 every bash and PowerShell script, and infra/main.bicep. The checks that need
 more than a shell live in src/scripts/validate-repo.cs.
 
--Quick skips the solution build, the tests, and the app builds. Each check
+-Quick skips the solution build, the tests, and the app builds. -SkipTools
+skips the Azure CLI, azd, extension, and PowerShell version checks (CI runners
+install those separately); the .NET SDK is still required. Each check
 prints one line; -Verbose also shows its output, and a failed check always
 does. The command reads files and runs local tools only: it creates no Azure
 resources and does not sign in. Setup runs it first. Exit codes: 0 READY,
@@ -109,6 +112,10 @@ try {
         if (-not $hasSdk) {
             'The .NET SDK that global.json asks for is not installed. Install it from https://dotnet.microsoft.com/download, or rebuild the dev container.'
             $global:LASTEXITCODE = 2
+            return
+        }
+        if ($SkipTools) {
+            'Skipped the Azure CLI, azd, extension, and PowerShell version checks (-SkipTools).'
             return
         }
         Invoke-ContosoApp validate-repo @('tools')

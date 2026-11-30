@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Run every local check of the Contoso Travel repository. Nothing touches Azure.
 
-Usage: bash scripts/01-validate.sh [--quick] [--verbose]
+Usage: bash scripts/01-validate.sh [--quick] [--skip-tools] [--verbose]
 
 Checks, in order: the tools (the .NET SDK that global.json asks for, Azure CLI
 2.93.0 or later, azd and the extensions azure.yaml requires, and PowerShell 7.6
@@ -17,7 +17,9 @@ and src/training (into the ignored artifacts/validate/ folder), the syntax of
 every bash and PowerShell script, and infra/main.bicep. The checks that need
 more than a shell live in src/scripts/validate-repo.cs.
 
---quick skips the solution build, the tests, and the app builds. Each check
+--quick skips the solution build, the tests, and the app builds. --skip-tools
+skips the Azure CLI, azd, extension, and PowerShell version checks (CI runners
+install those separately); the .NET SDK is still required. Each check
 prints one line; --verbose also shows its output, and a failed check always
 does. The command reads files and runs local tools only: it creates no Azure
 resources and does not sign in. Setup runs it first. Exit codes: 0 READY,
@@ -29,10 +31,12 @@ EOF
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 quick=false
+skip_tools=false
 verbose=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --quick) quick=true; shift ;;
+    --skip-tools) skip_tools=true; shift ;;
     --verbose) verbose=true; shift ;;
     --help|-h) usage; exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
@@ -61,6 +65,10 @@ check_tools() {
   if ! command -v dotnet >/dev/null 2>&1 || ! dotnet --version >/dev/null 2>&1; then
     printf 'The .NET SDK that global.json asks for is not installed. Install it from https://dotnet.microsoft.com/download, or rebuild the dev container.\n'
     return 2
+  fi
+  if [[ "$skip_tools" == true ]]; then
+    printf 'Skipped the Azure CLI, azd, extension, and PowerShell version checks (--skip-tools).\n'
+    return 0
   fi
   contoso_app validate-repo tools
 }
