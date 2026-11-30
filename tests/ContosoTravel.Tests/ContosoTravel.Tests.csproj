@@ -3,8 +3,6 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- MTP exits with code 8 when no test runs. Remove this once the first tests land. -->
-    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,6 +11,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\shared\ContosoTravel.Shared\ContosoTravel.Shared.csproj" />
+  </ItemGroup>
+
+  <!-- The file-based app helpers carry no #: directives (the apps declare them), so they compile here as plain sources. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\scripts\_common\*.cs" LinkBase="ScriptsCommon" />
   </ItemGroup>
 
 </Project>
