@@ -14,9 +14,11 @@
     <ProjectReference Include="..\..\src\shared\ContosoTravel.Shared\ContosoTravel.Shared.csproj" />
   </ItemGroup>
 
-  <!-- The file-based app helpers carry no #: directives (the apps declare them), so they compile here as plain sources. -->
+  <!-- The file-based app helpers carry no #: directives (the apps declare them), so they compile here as plain sources.
+       Foundry.cs is left out: it is Azure SDK glue that only the Foundry apps compile. -->
   <ItemGroup>
-    <Compile Include="..\..\src\scripts\_common\*.cs" LinkBase="ScriptsCommon" />
+    <Compile Include="..\..\src\scripts\_common\*.cs" Exclude="..\..\src\scripts\_common\Foundry.cs" LinkBase="ScriptsCommon" />
+    <Compile Include="..\..\src\scripts\_lib\*.cs" LinkBase="ScriptsLib" />
     <Compile Include="..\..\src\training\TraceDataset.cs;..\..\src\training\PythonSemantics.cs" LinkBase="Training" />
   </ItemGroup>
 
