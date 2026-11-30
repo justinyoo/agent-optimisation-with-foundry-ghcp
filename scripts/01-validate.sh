@@ -114,7 +114,7 @@ assert candidate_selector == "${CONTOSO_CONFIGURATION}"
 eval_config = yaml.safe_load(Path("src/agent/eval.yaml").read_text(encoding="utf-8"))
 assert eval_config["dataset"]["name"] == "brk330-testing"
 assert eval_config["dataset"]["local_uri"] == "../../data/questions/testing.jsonl"
-assert eval_config["evaluators"] == [{"name": "brk330-travel-scorecard", "version": "1"}]
+assert eval_config["evaluators"] == [{"name": "brk330-travel-scorecard", "version": "2"}]
 assert eval_config["options"]["max_samples"] == 24
 assert eval_config["options"]["max_candidates"] == 3
 PY
