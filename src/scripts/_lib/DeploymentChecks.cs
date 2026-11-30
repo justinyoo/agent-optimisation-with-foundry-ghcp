@@ -1,5 +1,5 @@
 // Deployment checks for the file-based apps in src/scripts: `#:include _lib/DeploymentChecks.cs` next to
-// _lib/Preflight.cs (the five deployment names).
+// _common/ConsoleOutput.cs and _lib/Preflight.cs (the five deployment names).
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -14,9 +14,20 @@ public sealed record RoleExpectation(string Role, string Scope);
 /// <summary>One role assignment of a principal, with its role definition resolved to a name.</summary>
 public sealed record RoleGrant(string Role, string Scope);
 
+/// <summary>One check of <c>check-deployment.cs</c>.</summary>
+/// <param name="Name">The name in the result and in <c>--skip</c>.</param>
+/// <param name="Title">The title in messages for people.</param>
+/// <param name="ExitCode">The exit code when this is the first check that fails.</param>
+/// <param name="Settles">
+/// True when the check can fail for a few minutes right after a deploy and then pass without any change: the new agent
+/// version activating, the new web revision starting, and the portal's health while both settle.
+/// </param>
+public sealed record CheckDefinition(string Name, string Title, int ExitCode, bool Settles = false);
+
 /// <summary>
-/// The pure parts of <c>check-deployment.cs</c> (the port of <c>scripts/03-check.sh</c>): naming guards, model
-/// deployments, the portal's <c>/api/health</c> schema, the web revision, registry settings, and role coverage.
+/// The pure parts of <c>check-deployment.cs</c> (the port of <c>scripts/03-check.sh</c>): the checks and their exit
+/// codes, naming guards, model deployments, the portal's <c>/api/health</c> schema, the web revision, registry
+/// settings, and role coverage.
 /// </summary>
 public static partial class DeploymentChecks
 {
@@ -44,6 +55,51 @@ public static partial class DeploymentChecks
     /// <summary>The portal's <c>/api/health</c> fields besides <c>status</c> (the Python portal's schema, kept by the .NET portal).</summary>
     public static IReadOnlyList<string> HealthFields { get; } =
         ["agent", "state", "active_version", "latest_version", "version_status", "model", "configuration", "instruction_sha"];
+
+    /// <summary>The naming guard. It runs before every other check and cannot be skipped.</summary>
+    public static CheckDefinition EnvironmentCheck { get; } = new("environment", "Environment", 2);
+
+    /// <summary>The checks after the naming guard, in report order.</summary>
+    public static IReadOnlyList<CheckDefinition> Checks { get; } =
+    [
+        new("model-deployments", "Model deployments", 9),
+        new("agent", "Hosted agent", 10, Settles: true),
+        new("web-health", "Web health", 3, Settles: true),
+        new("web-revision", "Web revision", 12, Settles: true),
+        new("web-identity", "Web identity", 4),
+        new("registry", "Container registry", 11),
+        new("project-foundry-user", "Foundry project identity", 5),
+        new("project-monitoring-reader", "Foundry project identity", 6),
+        new("presenter-project-manager", "Presenter", 7),
+        new("presenter-monitoring-reader", "Presenter", 8),
+        new("traces", "Traces", 13),
+    ];
+
+    /// <summary>The check named <paramref name="name"/> in <see cref="Checks"/>.</summary>
+    public static CheckDefinition Check(string name) =>
+        Checks.FirstOrDefault(check => check.Name == name) ?? throw new ArgumentException($"There is no check named {name}.", nameof(name));
+
+    /// <summary>
+    /// The names <c>--skip</c> lists, comma-separated or repeated. The postup hook skips <c>traces</c>: a deployment
+    /// that has just finished has served no requests yet, and the presenter's new Monitoring Reader role may still be
+    /// propagating.
+    /// </summary>
+    /// <exception cref="ScriptException">A name is not one of <see cref="Checks"/> (exit code 2), including the naming guard.</exception>
+    public static IReadOnlySet<string> SkippedChecks(IEnumerable<string>? values)
+    {
+        var names = (values ?? [])
+            .SelectMany(value => value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            .ToHashSet(StringComparer.Ordinal);
+        var unknown = names.Where(name => !Checks.Any(check => check.Name == name)).ToList();
+        return unknown.Count == 0
+            ? names
+            : throw new ScriptException(
+                $"Cannot skip {string.Join(", ", unknown)}. Skip any of {string.Join(", ", Checks.Select(check => check.Name))}.",
+                exitCode: 2);
+    }
+
+    /// <summary>True when checks failed and every one of them can still pass by waiting (<see cref="CheckDefinition.Settles"/>).</summary>
+    public static bool CanSettle(IReadOnlyCollection<CheckDefinition> failed) => failed.Count > 0 && failed.All(check => check.Settles);
 
     /// <summary>True for an environment name setup generates: <c>contoso-travel-NNNNNN</c>.</summary>
     public static bool IsSessionEnvironment(string name) => EnvironmentPattern().IsMatch(name);

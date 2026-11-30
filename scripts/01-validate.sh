@@ -92,18 +92,35 @@ done
 # -----------------------------------------------------------------------------
 # Verify model deployments and the shared test config together.
 "$python_bin" - <<'PY'
+import json
 import yaml
 from pathlib import Path
 manifest = yaml.safe_load(Path("azure.yaml").read_text(encoding="utf-8"))
-assert manifest["infra"]["provider"] == "microsoft.foundry"
+assert manifest["name"] == "contoso-travel"
+assert manifest["infra"] == {"provider": "bicep", "path": "infra"}, manifest["infra"]
+assert "workflows" not in manifest
 assert set(manifest["services"]) == {"ai-project", "contoso-travel", "web"}
+assert manifest["services"]["ai-project"] == {"host": "azure.ai.project"}
 agent_service = manifest["services"]["contoso-travel"]
+assert agent_service["host"] == "azure.ai.agent"
 assert agent_service["language"] == "docker"
-assert agent_service["docker"]["context"] == "../.."
-assert agent_service["docker"]["path"] == "Dockerfile"
+assert agent_service["docker"] == {"path": "Dockerfile", "context": "../..", "remoteBuild": True}
+web_service = manifest["services"]["web"]
+assert web_service["project"] == "src/web/ContosoTravel.Web"
+assert web_service["host"] == "containerapp"
+assert web_service["language"] == "docker"
+assert web_service["docker"] == {"path": "Dockerfile", "context": "../../..", "remoteBuild": True}
+assert "env" not in web_service
+hooks = [(Path("."), manifest["hooks"][name]) for name in ("preprovision", "postprovision", "postup")]
+hooks.append((Path(agent_service["project"]), agent_service["hooks"]["postdeploy"]))
+for folder, hook in hooks:
+  for platform, shell, extension in (("posix", "sh", ".sh"), ("windows", "pwsh", ".ps1")):
+    assert hook[platform]["shell"] == shell and hook[platform]["run"].endswith(extension), hook
+    assert (folder / hook[platform]["run"]).resolve().is_file(), hook[platform]["run"]
+parameters = json.loads(Path("infra/main.parameters.json").read_text(encoding="utf-8"))["parameters"]
 capacity = {
   deployment["name"]: deployment["sku"]["capacity"]
-  for deployment in manifest["services"]["ai-project"]["deployments"]
+  for deployment in parameters["deployments"]["value"]
 }
 assert capacity == {
   "gpt-5.4": 300,

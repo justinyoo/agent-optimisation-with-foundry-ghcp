@@ -20,13 +20,13 @@ The deployment follows [Use Insights in Foundry (preview)](https://learn.microso
 
 | Principal or dependency | Required configuration | Repository automation |
 |---|---|---|
-| Interactive presenter using a Hosted Agent | **Foundry Project Manager** on the parent Foundry account | `infra/supplemental.bicep` |
-| Interactive presenter | **Monitoring Reader** on the connected Application Insights resource | `infra/supplemental.bicep` |
-| Foundry project managed identity | **Foundry User** on the parent Foundry account | `infra/supplemental.bicep` |
-| Foundry project managed identity | **Monitoring Reader** on the connected Application Insights resource | `infra/supplemental.bicep` |
-| Judge model | GPT-5 or newer deployment that the Insights backend supports | `azure.yaml` deploys `insights-judge` (`gpt-5.6-sol`, GlobalStandard capacity 500) during `scripts/02-setup.sh`; `scripts/05-insights.sh` selects it |
+| Interactive presenter using a Hosted Agent | **Foundry Project Manager** on the parent Foundry account | `infra/modules/platform-roles.bicep` |
+| Interactive presenter | **Monitoring Reader** on the connected Application Insights resource | `infra/modules/platform-roles.bicep` |
+| Foundry project managed identity | **Foundry User** on the parent Foundry account | `infra/modules/platform-roles.bicep` |
+| Foundry project managed identity | **Monitoring Reader** on the connected Application Insights resource | `infra/modules/platform-roles.bicep` |
+| Judge model | GPT-5 or newer deployment that the Insights backend supports | `infra/main.parameters.json` deploys `insights-judge` (`gpt-5.6-sol`, GlobalStandard capacity 500) during `scripts/02-setup.sh`; `scripts/05-insights.sh` selects it |
 | Telemetry | Recent representative traces for the exact agent | `scripts/04-run-questions.sh` (exploring set, 3 repeats) |
-| Project connection | Shared `ApplicationInsights` connection targeting the session component | `infra/supplemental.bicep` |
+| Project connection | Shared `ApplicationInsights` connection targeting the session component | `infra/modules/monitoring.bicep` (ejected) |
 
 The presenter might also inherit **Foundry User** from a broader scope. That does not replace the documented **Foundry Project Manager** requirement for Hosted Agent Insights.
 
@@ -34,10 +34,10 @@ If `AppGenAIContent` is configured as a protected table, every identity that rea
 
 ### Recovery procedure
 
-1. Reapply the idempotent supplemental deployment:
+1. Reapply the idempotent role assignments:
 
    ```bash
-   bash scripts/deploy-supplemental.sh
+   azd provision
    ```
 
 2. Validate the deployment and telemetry:
@@ -298,7 +298,7 @@ The first supplemental deployment fails before Hosted Agent v1 exists:
 
 ### Fix and recovery
 
-`scripts/deploy-supplemental.sh` now reads the complete azd environment map and returns an empty principal ID when the Hosted Agent identity has not been created. Bicep skips agent-specific monitoring roles on the first pass. After v1 deploys, the second idempotent supplemental pass receives the real GUID and creates those assignments.
+Setup now provisions with `azd up`. Bicep assigns no Hosted Agent role; the agent's postdeploy hook (`infra/hooks/agent-postdeploy.*`) assigns the Hosted Agent identity's Monitoring Reader role after the first deploy creates the identity, so no deployment reads a missing principal ID.
 
 Resume the same environment through `scripts/02-setup.sh --suffix NNNNNN`; do not run the failed Bicep deployment manually.
 
@@ -314,7 +314,7 @@ Resume the same environment through `scripts/02-setup.sh --suffix NNNNNN`; do no
 
 ### Cause
 
-The readiness check lists agents as the signed-in presenter. Subscription **Owner** does not include Foundry data-plane actions; the presenter needs **Foundry Project Manager** on the Foundry account. Setup previously checked readiness before `deploy-supplemental.sh --agent-only` assigned that role.
+The readiness check lists agents as the signed-in presenter. Subscription **Owner** does not include Foundry data-plane actions; the presenter needs **Foundry Project Manager** on the Foundry account. Setup previously checked readiness before the supplemental deployment's agent-only pass assigned that role.
 
 ### Fix and recovery
 
@@ -326,7 +326,7 @@ Setup now assigns the presenter's Foundry access first, then waits up to 10 minu
 
 ### Symptom
 
-`scripts/deploy-supplemental.sh` fails with:
+The former supplemental deployment script failed with:
 
 > `Multiple connection with same category (AppInsights) created, we only allow to have 1 connection for category (AppInsights)`
 

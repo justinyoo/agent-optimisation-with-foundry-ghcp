@@ -112,6 +112,28 @@ public class DeploymentChecksTests
         Assert.Equal(("3", null), AgentEndpoint.LiveVersion(JsonNode.Parse("""{"versions": {"latest": {"version": "3"}}}""")!.AsObject()));
     }
 
+    [Fact]
+    public void SkippedChecks_AcceptCommaSeparatedOrRepeatedNames_AndRejectTheNamingGuardOrTypos()
+    {
+        Assert.Empty(DeploymentChecks.SkippedChecks(null));
+        Assert.Equal(["agent", "traces", "web-health"], DeploymentChecks.SkippedChecks(["traces, web-health", "agent", "traces"]).Order(StringComparer.Ordinal));
+
+        var guard = Assert.Throws<ScriptException>(() => DeploymentChecks.SkippedChecks(["traces,environment"]));
+        Assert.Equal(2, guard.ExitCode);
+        Assert.StartsWith("Cannot skip environment. Skip any of model-deployments, agent, web-health,", guard.Message);
+        Assert.Equal(2, Assert.Throws<ScriptException>(() => DeploymentChecks.SkippedChecks(["trace"])).ExitCode);
+    }
+
+    [Fact]
+    public void CanSettle_OnlyWhenEveryFailedCheckClearsUpAfterADeploy()
+    {
+        Assert.True(DeploymentChecks.CanSettle([DeploymentChecks.Check("agent"), DeploymentChecks.Check("web-health"), DeploymentChecks.Check("web-revision")]));
+        Assert.False(DeploymentChecks.CanSettle([DeploymentChecks.Check("web-health"), DeploymentChecks.Check("web-identity")]));
+        Assert.False(DeploymentChecks.CanSettle([DeploymentChecks.Check("model-deployments")]));
+        Assert.False(DeploymentChecks.CanSettle([DeploymentChecks.EnvironmentCheck]));
+        Assert.False(DeploymentChecks.CanSettle([]));
+    }
+
     private static JsonObject Deployment(string name, string state) =>
         new() { ["name"] = name, ["properties"] = new JsonObject { ["provisioningState"] = state } };
 }

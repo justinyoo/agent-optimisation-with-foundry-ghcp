@@ -9,21 +9,28 @@
 #:include _lib/AgentEndpoint.cs
 #:include _lib/Preflight.cs
 #:include _lib/DeploymentChecks.cs
+#:include _lib/ResultQuery.cs
 
 // Read-only checks of the selected session environment after `azd up`: the port of scripts/03-check.sh for the azd up
-// infrastructure. scripts/03-check and the postup hook run it. Checks, in this order (exit code in brackets):
-// resource-group and environment naming guards [2], the five model deployments [9], the hosted agent's live version
-// [10], the portal's /api/health and its schema [3], the latest web revision [12], the web identity's four roles by
-// name at their scopes [4], the registry's ARM-audience token policy and permissions mode [11], the Foundry project
-// identity's Foundry User [5] and Monitoring Reader [6], the presenter's Foundry Project Manager [7] and Monitoring
-// Reader [8], and the trace query of the last 24 hours [13]. Creates, changes, and deletes nothing.
+// infrastructure. scripts/03-check and the postup hook run it. Checks, in this order (name and exit code in brackets):
+// resource-group and environment naming guards [environment, 2], the five model deployments [model-deployments, 9],
+// the hosted agent's live version [agent, 10], the portal's /api/health and its schema [web-health, 3], the latest web
+// revision [web-revision, 12], the web identity's four roles by name at their scopes [web-identity, 4], the registry's
+// ARM-audience token policy and permissions mode [registry, 11], the Foundry project identity's Foundry User
+// [project-foundry-user, 5] and Monitoring Reader [project-monitoring-reader, 6], the presenter's Foundry Project
+// Manager [presenter-project-manager, 7] and Monitoring Reader [presenter-monitoring-reader, 8], and the trace query of
+// the last 24 hours [traces, 13]. The catalog is DeploymentChecks.Checks. --skip leaves checks out (never the naming
+// guard); the postup hook skips traces, because a deployment that has just finished has none yet. Creates, changes,
+// and deletes nothing.
 //
-//   dotnet run --file src/scripts/check-deployment.cs [-- --verbose]
+//   dotnet run --file src/scripts/check-deployment.cs [-- --verbose] [--skip traces] [--query ready,retryable]
 //
 // stderr: failed checks with their fix, then "Deployment validation: READY for <group>." or "... NOT READY."; --verbose
-// also shows passing checks and their details. stdout: one JSON line {"ready", "environment", "resource_group",
-// "exit_code", "failed", "checks"}. The exit code is the code of the first failed check above, 0 when READY, and 1 for
-// sign-in or other failures.
+// also shows passing and skipped checks and their details. stdout: one JSON line {"ready", "environment",
+// "resource_group", "exit_code", "failed", "retryable", "skipped", "checks"}, or with --query the named fields as text
+// lines. "retryable" is true when every failed check can still pass by waiting a few minutes after a deploy (agent,
+// web-health, web-revision); the postup hook retries only then. The exit code is the code of the first failed check
+// above, 0 when READY, 2 for an unknown --skip name, and 1 for sign-in or other failures.
 using System.Collections.Concurrent;
 using System.CommandLine;
 using System.CommandLine.Invocation;
@@ -31,15 +38,26 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ContosoTravel.Scripts;
 using ContosoTravel.Shared;
+using CheckInfo = ContosoTravel.Scripts.CheckDefinition;
 
-var verboseOption = new Option<bool>("--verbose") { Description = "Also show passing checks and their details." };
+var verboseOption = new Option<bool>("--verbose") { Description = "Also show passing and skipped checks and their details." };
+var skipOption = new Option<string[]>("--skip")
+{
+    Description = "Leave out these checks (comma-separated or repeated): "
+        + string.Join(", ", DeploymentChecks.Checks.Select(check => check.Name)) + ".",
+    HelpName = "checks",
+};
+var queryOption = new Option<string>("--query") { Description = ResultQuery.Description, HelpName = "fields" };
 var command = new RootCommand(
     "Checks the selected session environment: model deployments, the hosted agent, the portal, its identity and "
     + "registry, the roles Agent Insights needs, and recent traces. Read-only. Prints READY or NOT READY.")
 {
     verboseOption,
+    skipOption,
+    queryOption,
 };
-command.SetAction((parseResult, cancellationToken) => DeploymentCheck.RunAsync(parseResult.GetValue(verboseOption), cancellationToken));
+command.SetAction((parseResult, cancellationToken) => DeploymentCheck.RunAsync(
+    parseResult.GetValue(verboseOption), parseResult.GetValue(skipOption), parseResult.GetValue(queryOption), cancellationToken));
 
 var parsed = command.Parse(args);
 if (parsed.Action is ParseErrorAction)
@@ -56,9 +74,6 @@ if (parsed.Action is ParseErrorAction)
 return await ConsoleOutput.RunAsync(cancellationToken => parsed.InvokeAsync(
     new InvocationConfiguration { EnableDefaultExceptionHandler = false, ProcessTerminationTimeout = null },
     cancellationToken));
-
-/// <summary>A check's name in the result, its title for people, and the exit code when it fails.</summary>
-internal sealed record CheckInfo(string Name, string Title, int ExitCode);
 
 /// <summary>The outcome of one check.</summary>
 internal sealed record Check(CheckInfo Info, IReadOnlyList<string> Problems, string? Summary, string? Fix, JsonObject Details, IReadOnlyList<string> Warnings)
@@ -85,15 +100,16 @@ internal static class DeploymentCheck
     private const string TraceQuery =
         "union traces, requests, dependencies | where timestamp > ago(24h) | summarize count() by itemType | order by itemType asc";
 
-    public static async Task<int> RunAsync(bool verbose, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(bool verbose, string[]? skip, string? query, CancellationToken cancellationToken)
     {
+        var skipped = DeploymentChecks.SkippedChecks(skip);
         var environment = AzdEnv.Current;
         var resourceGroup = environment.Require("AZURE_RESOURCE_GROUP");
         var environmentName = environment.Name ?? environment.TryGet("AZURE_ENV_NAME");
         var naming = NamingCheck(environmentName, resourceGroup);
         if (!naming.Ok)
         {
-            return Report([naming], environmentName, resourceGroup, verbose);
+            return Report([naming], skipped, environmentName, resourceGroup, verbose, query);
         }
 
         var account = await AzureLogin.ShowAsync(environment.Require("AZURE_SUBSCRIPTION_ID"), exitCode: 1, cancellationToken);
@@ -104,33 +120,41 @@ internal static class DeploymentCheck
 
         (CheckInfo Info, Func<Context, CheckInfo, Task<Check>> Run)[] checks =
         [
-            (new("model-deployments", "Model deployments", 9), ModelDeploymentsAsync),
-            (new("agent", "Hosted agent", 10), AgentAsync),
-            (new("web-health", "Web health", 3), WebHealthAsync),
-            (new("web-revision", "Web revision", 12), WebRevisionAsync),
-            (new("web-identity", "Web identity", 4), WebIdentityAsync),
-            (new("registry", "Container registry", 11), RegistryAsync),
-            (new("project-foundry-user", "Foundry project identity", 5), (context, info) => RoleCheckAsync(
+            (DeploymentChecks.Check("model-deployments"), ModelDeploymentsAsync),
+            (DeploymentChecks.Check("agent"), AgentAsync),
+            (DeploymentChecks.Check("web-health"), WebHealthAsync),
+            (DeploymentChecks.Check("web-revision"), WebRevisionAsync),
+            (DeploymentChecks.Check("web-identity"), WebIdentityAsync),
+            (DeploymentChecks.Check("registry"), RegistryAsync),
+            (DeploymentChecks.Check("project-foundry-user"), (context, info) => RoleCheckAsync(
                 context, info, context.ProjectPrincipal, DeploymentChecks.FoundryUserRole, context.AccountId, "AZURE_AI_PROJECT_ID",
                 "Foundry project identity is missing Foundry User at account scope; Agent Insights cannot run reliably")),
-            (new("project-monitoring-reader", "Foundry project identity", 6), (context, info) => RoleCheckAsync(
+            (DeploymentChecks.Check("project-monitoring-reader"), (context, info) => RoleCheckAsync(
                 context, info, context.ProjectPrincipal, DeploymentChecks.MonitoringReaderRole, context.ApplicationInsightsId, "AZURE_APPLICATION_INSIGHTS_RESOURCE_ID",
                 "Foundry project identity is missing Monitoring Reader on Application Insights")),
-            (new("presenter-project-manager", "Presenter", 7), (context, info) => RoleCheckAsync(
+            (DeploymentChecks.Check("presenter-project-manager"), (context, info) => RoleCheckAsync(
                 context, info, Task.FromResult(context.Presenter), DeploymentChecks.ProjectManagerRole, context.AccountId, "AZURE_AI_PROJECT_ID",
                 "Presenter is missing Foundry Project Manager at account scope, which Hosted Agent Insights requires")),
-            (new("presenter-monitoring-reader", "Presenter", 8), (context, info) => RoleCheckAsync(
+            (DeploymentChecks.Check("presenter-monitoring-reader"), (context, info) => RoleCheckAsync(
                 context, info, Task.FromResult(context.Presenter), DeploymentChecks.MonitoringReaderRole, context.ApplicationInsightsId, "AZURE_APPLICATION_INSIGHTS_RESOURCE_ID",
                 "Presenter is missing Monitoring Reader on Application Insights")),
-            (new("traces", "Traces", 13), TracesAsync),
+            (DeploymentChecks.Check("traces"), TracesAsync),
         ];
-        var results = await Task.WhenAll(checks.Select(check => GuardAsync(check.Info, check.Run, context)));
-        return Report([naming, .. results], environmentName, resourceGroup, verbose);
+        if (skipped.Contains("agent"))
+        {
+            // The portal check compares its active version with the agent's live version; without the agent check there is none.
+            context.LiveVersion.TrySetResult(null);
+        }
+
+        var results = await Task.WhenAll(checks
+            .Where(check => !skipped.Contains(check.Info.Name))
+            .Select(check => GuardAsync(check.Info, check.Run, context)));
+        return Report([naming, .. results], skipped, environmentName, resourceGroup, verbose, query);
     }
 
     private static Check NamingCheck(string? environmentName, string resourceGroup)
     {
-        var info = new CheckInfo("environment", "Environment", 2);
+        var info = DeploymentChecks.EnvironmentCheck;
         List<string> problems = [];
         if (!DeploymentChecks.IsSessionResourceGroup(resourceGroup))
         {
@@ -372,8 +396,9 @@ internal static class DeploymentCheck
         return Check.Pass(info, summary, new JsonObject { ["last_24_hours"] = counts }, warnings);
     }
 
-    private static int Report(IReadOnlyList<Check> checks, string? environmentName, string resourceGroup, bool verbose)
+    private static int Report(IReadOnlyList<Check> checks, IReadOnlySet<string> skipped, string? environmentName, string resourceGroup, bool verbose, string? query)
     {
+        var skippedChecks = DeploymentChecks.Checks.Where(check => skipped.Contains(check.Name)).ToList();
         foreach (var check in checks)
         {
             if (!check.Ok)
@@ -396,29 +421,42 @@ internal static class DeploymentCheck
             }
         }
 
+        if (verbose)
+        {
+            foreach (var check in skippedChecks)
+            {
+                Console.Error.WriteLine($"  SKIP  {check.Title} ({check.Name}).");
+            }
+        }
+
         var failed = checks.Where(check => !check.Ok).ToList();
         var exitCode = failed.Count == 0 ? 0 : failed[0].Info.ExitCode;
-        ConsoleOutput.Result(new JsonObject
-        {
-            ["ready"] = failed.Count == 0,
-            ["environment"] = environmentName,
-            ["resource_group"] = resourceGroup,
-            ["exit_code"] = exitCode,
-            ["failed"] = new JsonArray([.. failed.Select(check => (JsonNode?)check.Info.Name)]),
-            ["checks"] = new JsonArray([.. checks.Select(check => (JsonNode?)new JsonObject
+        ResultQuery.Write(
+            new JsonObject
             {
-                ["name"] = check.Info.Name,
-                ["ok"] = check.Ok,
-                ["exit_code"] = check.Info.ExitCode,
-                ["summary"] = check.Summary,
-                ["problems"] = new JsonArray([.. check.Problems.Select(problem => (JsonNode?)problem)]),
-                ["fix"] = check.Fix,
-                ["warnings"] = new JsonArray([.. check.Warnings.Select(warning => (JsonNode?)warning)]),
-                ["details"] = check.Details.DeepClone(),
-            })]),
-        });
+                ["ready"] = failed.Count == 0,
+                ["environment"] = environmentName,
+                ["resource_group"] = resourceGroup,
+                ["exit_code"] = exitCode,
+                ["failed"] = new JsonArray([.. failed.Select(check => (JsonNode?)check.Info.Name)]),
+                ["retryable"] = DeploymentChecks.CanSettle([.. failed.Select(check => check.Info)]),
+                ["skipped"] = new JsonArray([.. skippedChecks.Select(check => (JsonNode?)check.Name)]),
+                ["checks"] = new JsonArray([.. checks.Select(check => (JsonNode?)new JsonObject
+                {
+                    ["name"] = check.Info.Name,
+                    ["ok"] = check.Ok,
+                    ["exit_code"] = check.Info.ExitCode,
+                    ["summary"] = check.Summary,
+                    ["problems"] = new JsonArray([.. check.Problems.Select(problem => (JsonNode?)problem)]),
+                    ["fix"] = check.Fix,
+                    ["warnings"] = new JsonArray([.. check.Warnings.Select(warning => (JsonNode?)warning)]),
+                    ["details"] = check.Details.DeepClone(),
+                })]),
+            },
+            query);
 
-        Console.Error.WriteLine(failed.Count == 0 ? $"Deployment validation: READY for {resourceGroup}." : "Deployment validation: NOT READY.");
+        var skippedNote = skippedChecks.Count == 0 ? "" : $" Skipped: {string.Join(", ", skippedChecks.Select(check => check.Name))}.";
+        Console.Error.WriteLine(failed.Count == 0 ? $"Deployment validation: READY for {resourceGroup}.{skippedNote}" : "Deployment validation: NOT READY.");
         return exitCode;
     }
 

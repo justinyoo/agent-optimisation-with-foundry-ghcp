@@ -1,4 +1,5 @@
-# Shared setup for the numbered BRK330 scripts. Source this file; do not run it.
+# Shared setup for the numbered session scripts. Source this file; do not run it.
+# scripts/_common.ps1 is its PowerShell twin with the same helpers.
 #
 # Version labels used across the session:
 #   v1      gpt-5.4 baseline (bash scripts/02-setup.sh)
@@ -11,11 +12,17 @@
 #   v3-tools  v3's instructions and model with the fixed tools and data (bash scripts/11-promote.sh tools)
 #   v3-tools-student  v3-tools on a model fine-tuned from v3-tools' answers (bash scripts/09-fine-tune.sh --teacher-label v3-tools)
 # Each label maps to an immutable Hosted Agent version stored in the azd
-# environment as BRK330_VERSION_<LABEL>, with its model and config alongside.
+# environment as CONTOSO_VERSION_<LABEL>, with CONTOSO_MODEL_<LABEL> and
+# CONTOSO_CONFIG_<LABEL> alongside. The agent's postdeploy hook records v1.
+#
+# The logic lives in the .NET file-based apps under src/scripts; contoso_app runs
+# one, and the helpers below only call them in order.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 export AZURE_DEV_USER_AGENT=microsoft_foundry_skill
+# The apps' stdout carries their results, so keep the SDK's first-run banner out of it.
+export DOTNET_NOLOGO=1
 smoke_prompt='For employee EMP-001, state the applicable booking lead-time policy and cite the rule ID. Do not prepare or submit an itinerary.'
 
 fail() {
@@ -25,100 +32,121 @@ fail() {
   exit "$status"
 }
 
+# In an argument loop, stop with exit code 2 when an option has no value: require_value "$@"
+require_value() {
+  [[ $# -ge 2 && "$2" != --* ]] || fail 2 "Missing value for $1. Run with --help to see the options."
+}
+
+# Run src/scripts/<name>.cs. It prints one JSON line on stdout, or with --query the
+# named fields one per line, and explains itself on stderr.
+contoso_app() {
+  local name="$1"
+  shift
+  dotnet run --file "$repo_root/src/scripts/$name.cs" -- "$@"
+}
+
 # azd prints "key not found" on stdout, so keep the output only when the lookup succeeds.
+# Pass an environment name as the second argument to read that environment instead of the selected one.
 env_value() {
   local value
-  value="$(azd env get-value "$1" 2>/dev/null)" || return 0
+  if [[ $# -ge 2 ]]; then
+    value="$(azd env get-value "$1" --environment "$2" --no-prompt 2>/dev/null)" || return 0
+  else
+    value="$(azd env get-value "$1" --no-prompt 2>/dev/null)" || return 0
+  fi
   printf '%s' "$value"
 }
 
+# Setup generates contoso-travel-NNNNNN environments, and main.bicep names their
+# resource groups rg-<environment>. Every other name is refused.
+is_session_environment() {
+  [[ "$1" =~ ^contoso-travel-[0-9]{6}$ ]]
+}
+
+is_session_resource_group() {
+  [[ "$1" =~ ^rg-contoso-travel-[0-9]{6}$ ]]
+}
+
 # Select the session environment and stop early if anything looks unsafe.
+# Sets environment_name, resource_group, subscription_id, project_endpoint, and state_root.
 use_environment() {
-  local requested="${1:-}"
-  local command_name
-  for command_name in az azd jq python3 sha256sum; do
+  local requested="${1:-}" command_name
+  for command_name in az azd dotnet; do
     command -v "$command_name" >/dev/null 2>&1 || fail 4 "Missing command $command_name. Rebuild the dev container."
   done
-  [[ -x .venv/bin/python ]] || fail 5 'Python environment not found at .venv/bin/python. Rebuild the dev container.'
   az account show >/dev/null 2>&1 || fail 4 'Sign in first: az login --use-device-code'
   azd auth login --check-status >/dev/null 2>&1 || fail 4 'Sign in first: azd auth login'
   if [[ -n "$requested" ]]; then
-    [[ "$requested" =~ ^brk330-[0-9]{6}$ ]] || fail 3 'Environment must match brk330-NNNNNN.'
+    is_session_environment "$requested" || fail 3 'Environment must match contoso-travel-NNNNNN.'
     azd env select "$requested" >/dev/null
   fi
-  environment_name="$(azd env get-value AZURE_ENV_NAME)"
-  resource_group="$(azd env get-value AZURE_RESOURCE_GROUP)"
-  subscription_id="$(azd env get-value AZURE_SUBSCRIPTION_ID)"
-  [[ "$resource_group" != "rg-brk330-concierge" ]] || fail 7 'Refusing the protected prototype resource group.'
-  [[ "$resource_group" =~ ^rg-aitour-brk330-[0-9]{6}$ ]] || fail 8 "Resource group $resource_group is not a generated BRK330 group."
+  environment_name="$(env_value AZURE_ENV_NAME)"
+  is_session_environment "$environment_name" \
+    || fail 3 "The selected azd environment (${environment_name:-none}) is not a session environment. Run bash scripts/02-setup.sh or pass --environment contoso-travel-NNNNNN."
+  resource_group="$(env_value AZURE_RESOURCE_GROUP)"
+  is_session_resource_group "$resource_group" \
+    || fail 8 "Resource group ${resource_group:-(not provisioned yet)} is not a generated rg-contoso-travel-NNNNNN group."
+  subscription_id="$(env_value AZURE_SUBSCRIPTION_ID)"
+  [[ -n "$subscription_id" ]] || fail 3 "AZURE_SUBSCRIPTION_ID is not set in $environment_name."
   az account set --subscription "$subscription_id"
   project_endpoint="$(env_value FOUNDRY_PROJECT_ENDPOINT)"
-  [[ -n "$project_endpoint" ]] || project_endpoint="$(env_value AZURE_AI_PROJECT_ENDPOINT)"
   state_root=".azure/$environment_name"
   mkdir -p "$state_root"
 }
 
+# The environment-value key of a label (v3-tools is V3_TOOLS); unknown labels stop the script with exit code 2.
 label_key() {
-  case "$1" in
-    v1) printf 'V1' ;;
-    v2) printf 'V2' ;;
-    v2-quality) printf 'V2_QUALITY' ;;
-    v2-alt) printf 'V2_ALT' ;;
-    v3) printf 'V3' ;;
-    v3-router) printf 'V3_ROUTER' ;;
-    v3-student) printf 'V3_STUDENT' ;;
-    v3-tools) printf 'V3_TOOLS' ;;
-    v3-tools-student) printf 'V3_TOOLS_STUDENT' ;;
-    *) fail 2 "Unknown label $1. Use v1, v2, v2-quality, v2-alt, v3, v3-router, v3-student, v3-tools, or v3-tools-student." ;;
-  esac
+  contoso_app config-info label "$1" --query key
 }
 
 # Print the agent version recorded for a label, or nothing if it is not built yet.
 version_for() {
-  env_value "BRK330_VERSION_$(label_key "$1")"
+  contoso_app config-info label "$1" --query version
 }
 
 remember_version() {
   local key
-  key="$(label_key "$1")"
-  azd env set "BRK330_VERSION_$key" "$2" >/dev/null
-  azd env set "BRK330_MODEL_$key" "$3" >/dev/null
-  azd env set "BRK330_CONFIG_$key" "$4" >/dev/null
+  key="$(label_key "$1")" || exit
+  azd env set "CONTOSO_VERSION_$key" "$2" >/dev/null
+  azd env set "CONTOSO_MODEL_$key" "$3" >/dev/null
+  azd env set "CONTOSO_CONFIG_$key" "$4" >/dev/null
   printf 'Recorded %s as contoso-travel version %s (%s, config %s).\n' "$1" "$2" "$3" "$4"
 }
 
 # Print the version currently answering the portal and the default endpoint.
 live_version() {
   local value
-  value="$(.venv/bin/python scripts/switch-agent-version.py \
-    --version "$(version_for v1)" --project-endpoint "$project_endpoint" | jq -r '.previous_version')"
+  value="$(contoso_app agent-status --query live_version)" || exit
   [[ "$value" =~ ^[0-9]+$ ]] || value="$(version_for v1)"
   printf '%s' "$value"
 }
 
 go_live() {
-  .venv/bin/python scripts/switch-agent-version.py \
-    --version "$1" --project-endpoint "$project_endpoint" --apply >/dev/null
+  contoso_app switch-agent-version --version "$1" --apply >/dev/null || exit
   printf 'The portal now uses contoso-travel version %s.\n' "$1"
 }
 
-# Deploy one new immutable version with the given model and config.
+# Deploy one new immutable version with the given model and config, and set new_version to it.
+# The instruction SHA comes from the config folder, so a third argument (the instruction file) is ignored.
 # Leaves the live version unchanged unless the caller activates it afterwards.
 deploy_new_version() {
-  local model="$1" config="$2" instruction_file="$3"
-  local previous_model previous_config previous_sha
-  previous_model="$(azd env get-value AZURE_AI_MODEL_DEPLOYMENT_NAME)"
-  previous_config="$(azd env get-value CONTOSO_CONFIGURATION)"
-  previous_sha="$(azd env get-value CONTOSO_INSTRUCTION_SHA)"
+  local model="$1" config="$2"
+  local instruction_sha previous_model previous_config previous_sha status=0
+  instruction_sha="$(contoso_app config-info config "$config" --query instruction_sha)" || exit
+  [[ -n "$instruction_sha" ]] || fail 6 "src/agent/.agent_configs/$config does not exist."
+  previous_model="$(env_value AZURE_AI_MODEL_DEPLOYMENT_NAME)"
+  previous_config="$(env_value CONTOSO_CONFIGURATION)"
+  previous_sha="$(env_value CONTOSO_INSTRUCTION_SHA)"
   azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME "$model" >/dev/null
   azd env set CONTOSO_CONFIGURATION "$config" >/dev/null
-  azd env set CONTOSO_INSTRUCTION_SHA "$(sha256sum "$instruction_file" | cut -d' ' -f1)" >/dev/null
-  azd deploy contoso-travel --no-prompt
-  new_version="$(azd env get-value AGENT_CONTOSO_TRAVEL_VERSION)"
+  azd env set CONTOSO_INSTRUCTION_SHA "$instruction_sha" >/dev/null
+  azd deploy contoso-travel --no-prompt || status=$?
+  new_version="$(env_value AGENT_CONTOSO_TRAVEL_VERSION)"
   azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME "$previous_model" >/dev/null
   azd env set CONTOSO_CONFIGURATION "$previous_config" >/dev/null
   azd env set CONTOSO_INSTRUCTION_SHA "$previous_sha" >/dev/null
-  bash scripts/deploy-supplemental.sh
+  (( status == 0 )) || fail "$status" 'Deploying contoso-travel failed; the azd environment keeps its previous model and configuration.'
+  [[ -n "$new_version" ]] || fail 1 'azd deploy did not record AGENT_CONTOSO_TRAVEL_VERSION.'
 }
 
 smoke_test() {

@@ -17,7 +17,7 @@
 | `modules/fetch-container-image.bicep` | app | Returns the existing web app's containers so re-provisioning keeps the deployed image. |
 | `modules/web-lookups.bicep` | app | Reads the Application Insights connection string (secure output) and the registry permissions mode. |
 | `modules/web-roles.bicep` | app | Web identity roles. |
-| `supplemental.bicep` | legacy | Template of the previous setup, still used by `scripts/deploy-supplemental.sh`. Not part of `azd provision`; it goes away when setup moves to `azd up`. |
+| `hooks/*.sh`, `hooks/*.ps1` | app | azd hooks from `azure.yaml`, one bash and one PowerShell file each: `preprovision` (environment name, preflight, instruction SHA), `postprovision` (Foundry data plane ready), `agent-postdeploy` (record v1, the Hosted Agent identity's Monitoring Reader), and `postup` (deployment check). |
 
 Call chain (only `resources.bicep` calls app modules; app modules do not call each other):
 

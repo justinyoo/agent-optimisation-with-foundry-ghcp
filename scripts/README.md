@@ -37,7 +37,7 @@ Helpers you do not run directly:
 
 - [`_common.sh`](_common.sh) holds the shared sign-in check, safety checks, and version labels.
 - [`preflight.sh`](preflight.sh) checks the region, model versions, and quota. Setup calls it.
-- [`deploy-supplemental.sh`](deploy-supplemental.sh) and [`supplemental.bicep`](../infra/supplemental.bicep) add the portal and the permissions the provider does not create.
+- The azd hooks in [`infra/hooks/`](../infra/hooks/) run during `azd up`: preflight before provisioning, the Foundry readiness wait after it, recording v1 and the Hosted Agent identity's role after the agent deploy, and the deployment check at the end. [`infra/README.md`](../infra/README.md) describes the Bicep they run around.
 - [`switch-agent-version.py`](switch-agent-version.py) shows or changes which version the portal uses.
 
 ## Version labels
