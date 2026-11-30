@@ -65,30 +65,13 @@ public static partial class RepositoryChecks
     public const string RequiresLine = "#Requires -Version 7.6";
 
     /// <summary>
-    /// Files that still mention the session code until the remaining clean-up steps of the .NET migration rewrite
-    /// them. Remove an entry when its file is clean; the list ends empty.
-    /// </summary>
-    public static IReadOnlySet<string> SessionCodePending { get; } = new HashSet<string>(StringComparer.Ordinal)
-    {
-        ".github/agents/hill-climb-helper.agent.md",
-        "docs/session-experiment.md",
-        "docs/session-source-of-truth.md",
-        "docs/technology-status.md",
-        "docs/troubleshooting.md",
-        "instructions/README.md",
-        "scripts/README.md",
-        "src/agent/README.md",
-        "tests/ContosoTravel.Tests/Scripts/DeploymentChecksTests.cs",
-    };
-
-    /// <summary>
     /// The naming rules: the session code stays only in the session introduction of the root README.md and in
     /// delivery-resources/, and the old customer name and the old script paths only in delivery-resources/. The
     /// patterns are built from parts so that this file does not match them.
     /// </summary>
     public static IReadOnlyList<NameRule> NameRules { get; } =
     [
-        new("the session code", "brk" + "330", IgnoreCase: true, ["README.md", "delivery-resources/"], SessionCodePending),
+        new("the session code", "brk" + "330", IgnoreCase: true, ["README.md", "delivery-resources/"], new HashSet<string>()),
         new("the old customer name", "cal" + "dova", IgnoreCase: true, ["delivery-resources/"], new HashSet<string>()),
         new(
             "an old script path",

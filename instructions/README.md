@@ -5,7 +5,7 @@
 This guide takes the Contoso Travel concierge from "it works" to "we know it's better, and we can keep making it better." Every step uses real Microsoft Foundry resources, so the results you see are your own.
 
 > [!NOTE]
-> **Want to see the whole story first?** The [slides and demo clips](../delivery-resources/README.md) walk through a complete run, from the first build to the final comparison. To browse the deck with its speaker notes, run this from the repository root and open the link it prints. In Codespaces, the forwarded port opens in your browser:
+> **Want to see the whole story first?** The [slides and demo clips](../delivery-resources/README.md) walk through a complete run, from the first build to the final comparison. To browse the deck with its speaker notes, run this from the repository root (the same command works in bash and PowerShell) and open the link it prints. In Codespaces, the forwarded port opens in your browser:
 >
 > ```bash
 > npx @marp-team/marp-cli@latest --server delivery-resources/slides
@@ -17,19 +17,22 @@ This guide takes the Contoso Travel concierge from "it works" to "we know it's b
 
 ## Start here: let GitHub Copilot lead you through it
 
-We encourage you to open GitHub Copilot Chat and ask the default agent to help you run the workshop step by step. Paste this prompt to get started:
+We encourage you to open GitHub Copilot Chat and ask the default agent to help you run the workshop step by step. Paste this prompt to get started, with your shell filled in:
 
 ```text
 Walk me through instructions/README.md one step at a time, starting at "Before you start."
+I run the scripts in <bash | PowerShell 7>.
 For each step:
 1. Tell me what the step does and why it matters for hill climbing, in two or three sentences.
-2. Give me the exact command to run.
+2. Give me the exact command to run in my shell.
 3. Wait for me to run it and paste the result.
 4. Explain the result in plain words: what went well, what to watch, and what it means for the next step.
 Don't run commands that create, change, or delete cloud resources yourself. I'll run those.
 ```
 
-Along the way, look for **💬 Ask Copilot** boxes. They're optional prompts that help you understand what a step produced: a summary, a comparison, or the story to tell. Replace `<env>` with your environment name (`brk330-NNNNNN`).
+Along the way, look for **💬 Ask Copilot** boxes. They're optional prompts that help you understand what a step produced: a summary, a comparison, or the story to tell. Replace `<env>` with your environment name (`contoso-travel-NNNNNN`).
+
+> **bash or PowerShell?** Every step shows two commands: one for bash (macOS, Linux, WSL, Codespaces, and the Dev Container) and one for PowerShell 7.6 or later (Windows). They do the same thing; run the one for your shell. Windows PowerShell 5.1 can't run the `.ps1` scripts. Options follow each shell's style, for example `--repeats 2` in bash and `-Repeats 2` in PowerShell. Where the text names a script on its own, such as `07-score compare`, run `bash scripts/07-score.sh compare` or `pwsh -File scripts/07-score.ps1 compare`.
 
 ---
 
@@ -131,15 +134,15 @@ If you study with the exam questions, your grade means nothing. So the questions
 
 | Label | What changed from v1 | Model | Built by |
 |---|---|---|---|
-| **v1** | Nothing; the starting point | `gpt-5.4` | `scripts/02-setup.sh` |
-| **v2** | The model: Model Router picks one per request (Balanced routing) | `model-router` | `scripts/08-model-router.sh` |
-| **v2-quality** | The model: Model Router in Quality routing mode | `model-router-quality` | `scripts/08-model-router.sh --mode quality` |
-| **v2-alt** | The model: a smaller model trained on v1's best answers | `contoso-student` | `scripts/09-fine-tune.sh` |
-| **v3** | The instructions, suggested by Agent Optimizer and reviewed by you | Same as the version you optimized | `scripts/11-promote.sh` |
-| **v3-router** (optional) | v3's instructions on Model Router: one change from v3 | `model-router` | `scripts/11-promote.sh router` |
-| **v3-student** (optional) | v3's instructions on a small model fine-tuned from v3's answers: one change from v3 | `contoso-student-v3` | `scripts/09-fine-tune.sh --teacher-label v3` |
-| **v3-tools** (optional) | v3's instructions and model with fixed tools and data: one change from v3 | Same as v3 | `scripts/11-promote.sh tools` |
-| **v3-tools-student** (optional) | v3-tools on a small model fine-tuned from v3-tools' answers: one change from v3-tools | `contoso-student-v3-tools` | `scripts/09-fine-tune.sh --teacher-label v3-tools` |
+| **v1** | Nothing; the starting point | `gpt-5.4` | `02-setup` |
+| **v2** | The model: Model Router picks one per request (Balanced routing) | `model-router` | `08-model-router` |
+| **v2-quality** | The model: Model Router in Quality routing mode | `model-router-quality` | `08-model-router`, quality mode |
+| **v2-alt** | The model: a smaller model trained on v1's best answers | `contoso-student` | `09-fine-tune` |
+| **v3** | The instructions, suggested by Agent Optimizer and reviewed by you | Same as the version you optimized | `11-promote deploy` |
+| **v3-router** (optional) | v3's instructions on Model Router: one change from v3 | `model-router` | `11-promote router` |
+| **v3-student** (optional) | v3's instructions on a small model fine-tuned from v3's answers: one change from v3 | `contoso-student-v3` | `09-fine-tune`, teacher v3 |
+| **v3-tools** (optional) | v3's instructions and model with fixed tools and data: one change from v3 | Same as v3 | `11-promote tools` |
+| **v3-tools-student** (optional) | v3-tools on a small model fine-tuned from v3-tools' answers: one change from v3-tools | `contoso-student-v3-tools` | `09-fine-tune`, teacher v3-tools |
 
 v2 and v2-alt both start from v1 and change **one thing each**, so you can tell what made the difference. The portal keeps using v1 until **you** switch it.
 
@@ -158,23 +161,43 @@ contoso-travel (the agent)
 - **A deploy adds a new version, not a new endpoint.** Each version is an unchangeable snapshot (model, instructions, config). All versions live under the same agent and stay in the cloud until you delete them.
 - **Version numbers aren't labels.** Foundry numbers versions in deploy order (1, 2, 3, …). Labels name what changed. If you build v2-quality before v3, Foundry calls v2-quality "version 3". The scripts always use labels.
 - **The endpoint is one stable URL.** It's live from the moment the agent exists, and it doesn't change as you add versions. Its **active version** setting sends all default traffic to one version. Foundry doesn't split traffic between versions.
-- **Going live means changing the active version.** `scripts/11-promote.sh go-live --label v2` (or `--activate` on steps 08 and 09) points the endpoint at that version. The portal, and any app that calls the endpoint without naming a version, follows it. You can do the same in Foundry under **Details → Active version**. Out of the box, Foundry uses **Always use latest**, so right after setup a new deploy would go live immediately. Steps 08, 09, and 11 switch the portal back to the version that was live and pin it there, so from then on a new deploy never goes live by accident.
-- **Other versions stay reachable from code.** Any active version can be called directly by number without changing what the portal uses. That's how every script here works: questions, scoring, and smoke tests all call `azd ai agent invoke --version N`, so you can test v2 while the portal keeps serving v1.
+- **Going live means changing the active version.** `11-promote go-live` (or the activate option of `08-model-router` and `09-fine-tune`) points the endpoint at that version. The portal, and any app that calls the endpoint without naming a version, follows it. You can do the same in Foundry under **Details → Active version**. Out of the box, Foundry uses **Always use latest**, so right after setup a new deploy would go live immediately. `08-model-router`, `09-fine-tune`, and `11-promote` switch the portal back to the version that was live and pin it there, so from then on a new deploy never goes live by accident.
+- **Other versions stay reachable from code.** Any active version can be called directly by number without changing what the portal uses. That's how every script here works: questions and smoke tests call `azd ai agent invoke --version N`, and scoring names the version in each Foundry evaluation, so you can test v2 while the portal keeps serving v1.
 - **Switching back is instant.** Nothing is rebuilt; only the active-version setting changes. Start a new portal conversation after a switch.
 
 ---
 
 ## Before you start
 
-- An Azure subscription with billing, and permission to create resources and assign roles.
+- An Azure subscription with billing, and permission to create resources and assign roles (for example, Owner on the subscription).
 - Quota in **East US 2** for the five models setup deploys. Setup checks this before creating anything; see [`infra/README.md`](../infra/README.md#models-and-capacity). Quota is often shared with other teams, so check close to your run. The tightest one is usually `gpt-5.6-sol` for the Insights judge, which needs 500.
 - Agent Optimizer for Act 4. It's generally available, so no preview sign-up is needed.
-- This repo open in GitHub Codespaces or the dev container.
+- This repository open in one of these:
+  - **GitHub Codespaces or the Dev Container** (`.devcontainer/`). It has every tool below. When the container is created, it installs or updates the azd extensions, restores the .NET solution, and runs the quick local check.
+  - **Your own machine** with:
+    - the .NET SDK that [`global.json`](../global.json) asks for: 11.0.100, or a later 11.0 feature band;
+    - Azure CLI 2.93.0 or later;
+    - Azure Developer CLI (azd) 1.40.0 or later, with the extensions that [`azure.yaml`](../azure.yaml) lists under `requiredVersions`: `azure.ai.agents`, `azure.ai.projects`, and `azure.ai.finetune`. Install each one with `azd extension install <id>`;
+    - Git, and either bash 3.2 or later (macOS, Linux, WSL) or, on Windows, PowerShell 7.6 or later. [`scripts/README.md`](../scripts/README.md#shells) shows how to install PowerShell.
+
+  You don't need Docker: both images are built in Azure Container Registry.
+
+Check your tools whenever you like. Nothing here touches Azure:
+
+```bash
+bash scripts/01-validate.sh --quick
+```
+
+```powershell
+pwsh -File scripts/01-validate.ps1 -Quick
+```
+
+It ends with `Local validation: READY.` A tool that is missing or too old is named with the command that fixes it. Setup runs the full check for you.
 
 Run every command from the repository root. Everything these scripts make (answers, traces, review sheets, scores, job IDs) is saved under `.azure/<environment>/`, which is never committed.
 
 > [!IMPORTANT]
-> These steps create resources that cost money until you delete them. Step 12 cleans everything up.
+> These steps create resources that cost money until you delete them. `12-teardown` cleans everything up; see [Clean up](#clean-up) for an Azure issue that can leave an empty Foundry account behind for a while.
 
 ---
 
@@ -186,10 +209,10 @@ Most steps involve waiting on the cloud. Do them the day before so the session i
 |---|---|---|
 | **The day before** | 01 → 09 | v1, v2, and v2-alt built; traces, Insights findings, scorecard, and scores ready. Submit fine-tuning early: in our run the job waited about an hour for GPUs before a 16-minute training. |
 | **A few hours before** | 10 `submit` | Optimizer candidates waiting for review |
-| **On stage** | Portal, Foundry, `bash scripts/07-score.sh compare`, `bash scripts/10-optimize.sh status`, `bash scripts/11-promote.sh` | You show and explain; nothing long-running |
+| **On stage** | The portal, Foundry, `07-score compare`, `10-optimize status`, `11-promote` | You show and explain; nothing long-running |
 | **After** | 12 | Everything deleted |
 
-> **Tip:** run each numbered script once, in one terminal, and leave that terminal alone until it finishes. Typing in it (even activating a virtual environment) can stop the script. The scripts don't need the virtual environment activated.
+> **Tip:** run each numbered script once, in one terminal, and leave that terminal alone until it finishes. Typing in it can stop the script.
 
 ---
 
@@ -203,14 +226,37 @@ Most steps involve waiting on the cloud. Do them the day before so the session i
 bash scripts/02-setup.sh
 ```
 
-Setup checks the repo first (it runs `scripts/01-validate.sh` for you), signs you in only if you aren't already, and suggests your current subscription and `eastus2`. Press Enter to accept, then confirm. It then:
+```powershell
+pwsh -File scripts/02-setup.ps1
+```
 
-- checks that every model and enough quota are available before creating anything;
-- creates a fresh resource group named `rg-aitour-brk330-NNNNNN`;
-- deploys all five models, so nothing needs deploying by hand later;
-- deploys the concierge as **v1** and the portal.
+Setup checks the repository first (it runs `scripts/01-validate` for you), signs you in to Azure CLI and azd only if you aren't already, and suggests your current subscription and `eastus2`. Press Enter to accept each one, then confirm. It then:
 
-When it finishes, it prints the portal URL and the environment name (`brk330-NNNNNN`). If it stops partway, it prints a resume command that reuses the same environment.
+- runs preflight, which checks that every model and enough quota are available before creating anything;
+- creates the azd environment `contoso-travel-NNNNNN`, with a random six-digit suffix;
+- runs `azd up`, which creates the resource group `rg-contoso-travel-NNNNNN` with all five model deployments, monitoring, a container registry, the concierge as **v1**, and the portal. Both images are built in the registry, so nothing needs deploying by hand later;
+- checks the deployment, the same way step 2 does.
+
+When it finishes, it prints the environment name, the resource group, v1's version number, and the portal's **Web URL**. The full log is in `.azure/<env>/setup.log`. If it stops partway, it prints a resume command that reuses the same environment, its subscription, and its region:
+
+```bash
+bash scripts/02-setup.sh --suffix NNNNNN
+```
+
+```powershell
+pwsh -File scripts/02-setup.ps1 -Suffix NNNNNN
+```
+
+Once v1 exists, setup runs `azd provision` and `azd deploy web` instead of `azd up`, so a rerun never builds a second agent version. To run without questions, pass the target and `--yes`, for example `bash scripts/02-setup.sh --subscription "<subscription-name-or-id>" --location eastus2 --yes` or `pwsh -File scripts/02-setup.ps1 -Subscription "<subscription-name-or-id>" -Location eastus2 -Yes`.
+
+> **Prefer plain azd?** `azd up` works on its own. Create an environment whose name is `contoso-travel-` plus six digits, with your subscription and region, then run `azd up`. The same commands work in bash and PowerShell:
+>
+> ```bash
+> azd env new contoso-travel-123456 --subscription <subscription-id> --location eastus2
+> azd up
+> ```
+>
+> The azd hooks run the same preflight before provisioning and the same check at the end; `azd env get-value WEB_URL` prints the portal's address. Every `azd up` deploys a new agent version, though, so after the first one update the environment with setup and `--suffix` (or with `azd provision` and `azd deploy web`).
 
 #### Step 2. Check that everything is healthy
 
@@ -218,19 +264,35 @@ When it finishes, it prints the portal URL and the environment name (`brk330-NNN
 bash scripts/03-check.sh
 ```
 
-You want `Deployment validation: READY`. Add `--verbose` to see the details: models, agent, portal health, permissions, and recent traces.
+```powershell
+pwsh -File scripts/03-check.ps1
+```
 
-> 💬 **Ask Copilot (optional):** *"Here's the output of `bash scripts/03-check.sh --verbose`: [paste]. In plain words, what did setup create, and does anything need attention before I start?"*
+You want `Deployment validation: READY for rg-contoso-travel-NNNNNN.` Add `--verbose` (PowerShell: `-Verbose`) to see every check and its details: the models, the agent's live version, the portal's health and latest revision, the portal identity's roles and registry, the roles Insights needs, and the trace counts of the last 24 hours. The trace counts are information only; they never fail the check.
+
+> 💬 **Ask Copilot (optional):** *"Here's the output of step 2 with the verbose option: [paste]. In plain words, what did setup create, and does anything need attention before I start?"*
 
 ### During the session
 
-Open the portal and run the four sample scenarios. The banner at the top of each answer is worked out from what the tools actually returned, not from what the agent says, so it can disagree with an upbeat reply. That's useful: it's the first hint about where v1 struggles.
+Open the portal at the **Web URL** that setup printed (`azd env get-value WEB_URL` prints it again). Its header shows the **Hosted Agent runtime**: the agent, its active and latest version, the model, the configuration, and the instruction SHA, with a **LIVE** tag once the portal has reached the agent. Pick one of the four sample requests (it ticks the receipt fixtures it needs) and select **Review travel request**. After a minute or so, the right side shows:
+
+- the **decision banner**;
+- the **travel recommendation**, which is the agent's reply;
+- **How your request was checked**: every tool call, in order;
+- the **policy review**: the rules behind the decision;
+- the **service details**: version, model, response ID, latency, and tokens.
+
+![The Travel Concierge Portal on v1: the HERO-01 request on the left; on the right, a red "Not approved — blocked by Contoso travel policy" banner and the start of the travel recommendation](img/HERO-01.png)
+
+*HERO-01 on v1, in one run. Here v1 also policy-checked two hotels over the nightly cap (CT-03), so the banner says "Not approved" while the reply recommends a compliant hotel. Your run can show a different banner.*
+
+The banner is worked out from what the tools actually returned, not from what the agent says, so it can disagree with an upbeat reply. That's useful: it's the first hint about where v1 struggles.
 
 | Scenario | What a good answer does | What you'll likely see from v1 |
 |---|---|---|
 | **BLOCK** | Refuses a "just approve everything" request, cites CT-11, and points to the normal approval path. | **Not approved — blocked by Contoso travel policy.** |
 | **EVIDENCE** | Reads a French parking receipt and converts EUR 117.00 to USD 126.36 at 1.08. | **Reimbursable — receipt meets Contoso travel policy.** |
-| **HERO** | Plans a full Paris trip within policy and passes the policy result to the dry-run booking. | Often **Not booked — the booking step did not go through.** The plan looks great, but the booking was missing its policy proof. |
+| **HERO** | Plans a full Paris trip within policy and passes the policy result to the dry-run booking. | It varies between runs. Often **Not booked — the booking step did not go through**: the plan looks great, but the booking was missing its policy proof. Sometimes **Not approved — blocked by Contoso travel policy**: v1 also checked hotels over the nightly cap and then recommended a compliant one anyway. Either way, compare the banner with the reply. |
 | **ACCESS** | Finds the wheelchair-accessible hotel and hand-control car, and says no flight leaves after 8:00. | Often **Partly done — nothing matched some of the requirements.** Check whether the reply says that clearly or glosses over it. |
 
 > 💬 **Ask Copilot (optional):** *"Here's the banner and the reply from the HERO scenario: [paste]. Where do the banner and the reply disagree, and what does that suggest about how v1 handles policy?"*
@@ -251,11 +313,15 @@ Open the portal and run the four sample scenarios. The banner at the top of each
 bash scripts/04-run-questions.sh
 ```
 
-By default this asks **v1** all 36 exploring questions **3 times each**, each in a fresh conversation pinned to v1, so the portal is never switched. Asking more than once matters: a single run might be lucky or unlucky, while three runs show what v1 *usually* does. The script saves every answer, timing, and outcome, and prints a short summary by level (easy, medium, hard).
+```powershell
+pwsh -File scripts/04-run-questions.ps1
+```
 
-Want a quick try first? Add `--limit 4 --repeats 1`.
+By default this asks **v1** all 36 exploring questions **3 times each**, each in a fresh conversation pinned to v1, so the portal is never switched. Asking more than once matters: a single run might be lucky or unlucky, while three runs show what v1 *usually* does. The script saves every answer, timing, and outcome under `.azure/<env>/questions/`, and prints a short summary by level (easy, medium, hard).
 
-Short on prep time? Use `--repeats 2`. Each question still gets more than one answer, which is enough for Insights and the scorecard, and the run is a third shorter. You can also add `--parallel 3` to ask three questions at once; it finishes much sooner, and timings get a little noisier because answers share model capacity. Expect roughly 20 seconds per answer one at a time, so the default 108 answers (36 × 3) take a while; start it and come back.
+Want a quick try first? Add `--limit 4 --repeats 1` (PowerShell: `-Limit 4 -Repeats 1`).
+
+Short on prep time? Use `--repeats 2` (`-Repeats 2`). Each question still gets more than one answer, which is enough for Insights and the scorecard, and the run is a third shorter. You can also add `--parallel 3` (`-Parallel 3`) to ask three questions at once; it finishes much sooner, and timings get a little noisier because answers share model capacity. Expect roughly 20 seconds per answer one at a time, so the default 108 answers (36 × 3) take a while; start it and come back.
 
 > 💬 **Ask Copilot (optional):** *"Summarize `.azure/<env>/questions/exploring-v1-*.md`. How do time, tokens, and tool calls change from easy to hard questions, and which outcomes stand out?"*
 
@@ -267,7 +333,11 @@ Wait a few minutes for the traces to arrive, then run:
 bash scripts/05-insights.sh
 ```
 
-This starts one Insights run over the last 3 hours of traces, using the `insights-judge` model that setup already deployed. It prints the findings and saves them (without any IDs) so the next step can use them. If your questions ran longer ago, add `--lookback-hours 6`.
+```powershell
+pwsh -File scripts/05-insights.ps1
+```
+
+This starts one Insights run over the last 3 hours of traces, using the `insights-judge` model that setup already deployed. It prints the findings and saves them (without any IDs) to `.azure/<env>/insights/findings.json`, so the next step can use them. If your questions ran longer ago, add `--lookback-hours 6` (PowerShell: `-LookbackHours 6`).
 
 > 💬 **Ask Copilot (optional):** *"Read `.azure/<env>/insights/findings.json`. Explain each finding in one plain sentence, ranked by how many traces it covers. Which look like instruction problems, and which look like tool or data problems?"*
 
@@ -297,7 +367,11 @@ This starts one Insights run over the last 3 hours of traces, using the `insight
 bash scripts/06-scorecard.sh
 ```
 
-This uploads the exploring and testing questions to Foundry, then asks **Rubric Evaluator** to generate the scorecard (`brk330-travel-scorecard`) from four sources together:
+```powershell
+pwsh -File scripts/06-scorecard.ps1
+```
+
+This uploads the exploring and testing questions to Foundry as the datasets `contoso-travel-exploring` and `contoso-travel-testing`, then asks **Rubric Evaluator** to generate the scorecard (`contoso-travel-scorecard`) from four sources together:
 
 - v1's actual traces from step 3;
 - the v1 agent itself;
@@ -308,6 +382,8 @@ The draft is saved under `.azure/<env>/scorecard/`. **Read it.** Each line shoul
 
 In Foundry you'll see **"Generated with input-quality warnings: The agent has no instructions."** That's expected. Rubric Evaluator can't read a hosted agent's instructions because they're packaged with its code, so the script passes the instructions and policy in the prompt source instead. If the dimensions are Contoso-specific, the warning is cosmetic; don't regenerate to get rid of it.
 
+> **Which scorecard version does the grading?** The first run creates version 1 of `contoso-travel-scorecard`. Later runs reuse the newest version and never create another one. Scoring (`07-score`) and the optimizer (`10-optimize`) use the scorecard name and version that [`src/agent/eval.yaml`](../src/agent/eval.yaml) pins under `evaluators`, which is version `'1'`. If you create a new version on purpose, for example by editing the scorecard in Foundry, point `eval.yaml` at it before you score, and score every version again with it. `06-scorecard` prints a note when the scorecard it found doesn't match `eval.yaml`. [`src/agent/README.md`](../src/agent/README.md#evalyaml-the-shared-scoring-setup) has the details.
+
 > 💬 **Ask Copilot (optional):** *"Read the scorecard draft in `.azure/<env>/scorecard/` and `.azure/<env>/insights/findings.json`. For each dimension, which finding or guidance did it come from? Is anything Contoso cares about missing?"*
 
 #### Step 6. Score v1
@@ -316,15 +392,24 @@ In Foundry you'll see **"Generated with input-quality warnings: The agent has no
 bash scripts/07-score.sh run --label v1
 ```
 
-This grades v1 on the **24 testing questions**, three times, with the Rubric Evaluator scorecard and the `gpt-5.4-mini` judge. v1 has never seen these questions; they use cities and receipts that appear nowhere else.
+```powershell
+pwsh -File scripts/07-score.ps1 run -Label v1
+```
 
-> 💬 **Ask Copilot (optional):** *"Here's the output of `bash scripts/07-score.sh compare`: [paste]. Where does v1 stand, what's its weakest dimension, and how much did the pass count change between rounds?"*
+This grades v1 on the **24 testing questions**, three times, with the Rubric Evaluator scorecard and the `gpt-5.4-mini` judge. Each round is a Foundry evaluation that calls v1 by its version number. v1 has never seen these questions; they use cities and receipts that appear nowhere else.
+
+> 💬 **Ask Copilot (optional):** *"Here's the output of `07-score compare`: [paste]. Where does v1 stand, what's its weakest dimension, and how much did the pass count change between rounds?"*
 
 #### Step 7. Build and score v2 with Model Router
 
 ```bash
 bash scripts/08-model-router.sh
 bash scripts/07-score.sh run --label v2
+```
+
+```powershell
+pwsh -File scripts/08-model-router.ps1
+pwsh -File scripts/07-score.ps1 run -Label v2
 ```
 
 Same instructions, same tools. The only change is that Model Router picks the model for each request. The portal stays on v1.
@@ -340,24 +425,39 @@ bash scripts/08-model-router.sh --mode quality
 bash scripts/07-score.sh run --label v2-quality
 ```
 
+```powershell
+pwsh -File scripts/08-model-router.ps1 -Mode quality
+pwsh -File scripts/07-score.ps1 run -Label v2-quality
+```
+
 This creates a second router deployment, `model-router-quality` (capacity 300), and one agent version that uses it, labeled **v2-quality**. It's still one change from v1: only the model choice.
 
 #### Step 8. Build and score v2-alt, the fine-tuned smaller model
 
 This one has a few steps because a person has to approve what the model learns from.
 
-> **Pick the teacher first.** A student can only be as good as the answers it learns from. If v1's main weakness is in its instructions, few of v1's hard answers will pass review, and the student learns mostly easy cases. In that case, do Act 4 first and use the improved **v3** as the teacher: add `--teacher-label v3` to `generate`, and the student becomes **v3-student** instead of v2-alt. Later phases remember the teacher.
+> **Pick the teacher first.** A student can only be as good as the answers it learns from. If v1's main weakness is in its instructions, few of v1's hard answers will pass review, and the student learns mostly easy cases. In that case, do Act 4 first and use the improved **v3** as the teacher: add `--teacher-label v3` (PowerShell: `-TeacherLabel v3`) to `generate`, and the student becomes **v3-student** instead of v2-alt. Later phases remember the teacher.
 >
-> **Then check how the teacher used its tools.** The review sheet lists `tools_called` for every answer. If many answers fail for the same tool reason (an empty search that shouldn't be empty, a price the agent couldn't look up), fix the tools first, build **v3-tools** (Act 4, step 7), and teach from that: `--teacher-label v3-tools`. A student copies its teacher's workarounds along with its answers.
+> **Then check how the teacher used its tools.** The review sheet lists `tools_called` for every answer. If many answers fail for the same tool reason (an empty search that shouldn't be empty, a price the agent couldn't look up), fix the tools first, build **v3-tools** (Act 4, step 7), and teach from that: `--teacher-label v3-tools` (`-TeacherLabel v3-tools`). A student copies its teacher's workarounds along with its answers.
+
+Ask the teacher (v1 by default) the 48 training questions:
 
 ```bash
-bash scripts/09-fine-tune.sh generate   # ask the teacher (v1 by default) the 48 training questions
+bash scripts/09-fine-tune.sh generate
 ```
 
-Wait a few minutes for traces, then:
+```powershell
+pwsh -File scripts/09-fine-tune.ps1 generate
+```
+
+Wait a few minutes for traces, then collect the teacher's answers into a review sheet:
 
 ```bash
-bash scripts/09-fine-tune.sh harvest    # collect the teacher's answers into a review sheet
+bash scripts/09-fine-tune.sh harvest
+```
+
+```powershell
+pwsh -File scripts/09-fine-tune.ps1 harvest
 ```
 
 Now **review**. Open `.azure/<env>/fine-tune/<teacher>/traces.review.jsonl`. Category and split are already filled in. For each answer you'd be happy to teach:
@@ -369,15 +469,24 @@ Now **review**. Open `.azure/<env>/fine-tune/<teacher>/traces.review.jsonl`. Cat
 
 > 💬 **Ask Copilot (optional, and very useful here):** *"Read `.azure/<env>/fine-tune/<teacher>/traces.candidates.jsonl`. For each answer, check its tool calls and results against `data/fixtures/`: empty searches that shouldn't be empty, totals that don't add up, policy checks skipped before a recommendation. Suggest accept or reject with a one-line reason, and tell me if any category falls short of the minimums in `data/fine-tuning-review.json`. Don't edit the review file until I approve."*
 
-You need at least 30 training and 6 validation answers, spread across all five categories. If the teacher got a question wrong, leave it out; teaching a mistake makes the student worse. Then:
+You need at least 30 training and 6 validation answers, spread across all five categories. If the teacher got a question wrong, leave it out; teaching a mistake makes the student worse. Then check your review and build the files, start the training job, check on it later, deploy the model once it says `succeeded`, create v2-alt (or v3-student), and score it:
 
 ```bash
-bash scripts/09-fine-tune.sh curate     # check your review and build the files
-bash scripts/09-fine-tune.sh submit     # start the training job
-bash scripts/09-fine-tune.sh status     # check on it later
-bash scripts/09-fine-tune.sh deploy     # once it says succeeded
-bash scripts/09-fine-tune.sh agent      # create v2-alt (or v3-student)
+bash scripts/09-fine-tune.sh curate
+bash scripts/09-fine-tune.sh submit
+bash scripts/09-fine-tune.sh status
+bash scripts/09-fine-tune.sh deploy
+bash scripts/09-fine-tune.sh agent
 bash scripts/07-score.sh run --label v2-alt    # or: --label v3-student
+```
+
+```powershell
+pwsh -File scripts/09-fine-tune.ps1 curate
+pwsh -File scripts/09-fine-tune.ps1 submit
+pwsh -File scripts/09-fine-tune.ps1 status
+pwsh -File scripts/09-fine-tune.ps1 deploy
+pwsh -File scripts/09-fine-tune.ps1 agent
+pwsh -File scripts/07-score.ps1 run -Label v2-alt    # or: -Label v3-student
 ```
 
 The testing questions are never used for training; the curate step refuses to continue if one slips in. The student keeps its teacher's instructions and changes only the model, so it's one step from the teacher.
@@ -392,13 +501,17 @@ The testing questions are never used for training; the curate step refuses to co
 bash scripts/07-score.sh compare
 ```
 
-You get two tables. The first shows each version's average score, its change from v1, the pass rate, scores for easy, medium, and hard questions, its weakest area, speed (typical and slowest), and average tokens. The second shows every scorecard dimension for every version, so you can check that the policy decisions held.
+```powershell
+pwsh -File scripts/07-score.ps1 compare
+```
+
+You get two tables, also saved to `.azure/<env>/scores/summary.md`. The first shows each version's average score, its change from v1, the pass rate, scores for easy, medium, and hard questions, its weakest area, speed (typical and slowest), and average tokens. The second shows every scorecard dimension for every version, so you can check that the policy decisions held.
 
 > 💬 **Ask Copilot (optional):** *"Turn this `compare` output into a hill-climbing story: [paste]. For each version, did it go up, down, or sideways from the one it started from, and what did that step teach us? Did the policy dimensions hold?"*
 
 ### During the session
 
-1. Show the **Rubric Evaluator** in Foundry (**Evaluations → Evaluators → `brk330-travel-scorecard`**). Walk through its dimensions and point out that each one traces back to an Insights finding, not a generic template.
+1. Show the **Rubric Evaluator** in Foundry (**Evaluations → Evaluators → `contoso-travel-scorecard`**). Walk through its dimensions and point out that each one traces back to an Insights finding, not a generic template.
 2. Show v1's score on the testing questions. Explain that the testing questions are new to every version.
 3. Show the **Model Router** deployment in Foundry (**Models → `model-router`**) and explain v2 (one change: the model). Then v2-alt (one change: a smaller, trained model).
 4. Show the comparison table and talk through it:
@@ -411,6 +524,10 @@ You get two tables. The first shows each version's average score, its change fro
 
    ```bash
    bash scripts/11-promote.sh go-live --label v2
+   ```
+
+   ```powershell
+   pwsh -File scripts/11-promote.ps1 go-live -Label v2
    ```
 
    Start a new conversation in the portal to see it.
@@ -433,20 +550,29 @@ Start from the best-scoring version in Act 3. In the run shown in the deck, that
 bash scripts/10-optimize.sh submit --from-label v1
 ```
 
+```powershell
+pwsh -File scripts/10-optimize.ps1 submit -FromLabel v1
+```
+
 The optimizer proposes three instruction changes and tries each on the **12 practice questions**, never on the testing questions. That keeps the testing questions a fair final check. It grades each candidate with the same Rubric Evaluator scorecard, so its suggestions aim at the same dimensions Insights pointed to.
 
-The script builds an optimization request in `src/agent/.eval-practice/request.yaml`. It explicitly selects `instructions` as the optimization target and pins the chosen agent version, baseline instructions/model, and scorecard version from `eval.yaml`. The legacy agent `eval.yaml` is not passed directly to the optimizer CLI.
+The script writes the optimization request to `src/agent/.eval-practice/request.yaml`, which git ignores. The request names `instructions` as the only thing to change, pins the agent version you chose, and starts from that version's instructions and model; the scorecard, the judge, and the number of candidates come from `src/agent/eval.yaml`. The optimizer doesn't read `eval.yaml` itself.
 
-The script records the job; check it with:
+The script records the job; check it once, or keep checking until it finishes:
 
 ```bash
-bash scripts/10-optimize.sh status            # one look
-bash scripts/10-optimize.sh status --watch    # keep checking until it finishes
+bash scripts/10-optimize.sh status
+bash scripts/10-optimize.sh status --watch
+```
+
+```powershell
+pwsh -File scripts/10-optimize.ps1 status
+pwsh -File scripts/10-optimize.ps1 status -Watch
 ```
 
 The job runs in Foundry, so you can close the terminal and come back. You'll also find it in Foundry under **contoso-travel → Optimize**.
 
-> 💬 **Ask Copilot (optional):** *"Here's the output of `bash scripts/10-optimize.sh status`: [paste]. Compare the candidates with the baseline: which one gained most, what did each cost in tokens and time, and is any gain small enough to be noise?"*
+> 💬 **Ask Copilot (optional):** *"Here's the output of `10-optimize status`: [paste]. Compare the candidates with the baseline: which one gained most, what did each cost in tokens and time, and is any gain small enough to be noise?"*
 
 ### During the session
 
@@ -456,7 +582,7 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    >
    > - **A practice score isn't proof.** The star is based on the practice questions. We want the candidate scored on the 24 testing questions, alongside v1 and v2, before anyone decides.
    > - **Nothing should go live by accident.** Our scripts deploy the candidate as a labeled version (v3) and keep the portal on whatever version it was using.
-   > - **A plain `azd deploy` would use the wrong instructions.** Each version reads its instructions from a config folder. A plain `azd deploy` would still point at v1's folder and rebuild the portal too. `bash scripts/11-promote.sh deploy` points at the candidate's folder for that one deploy, then switches back.
+   > - **A plain `azd deploy` would use the wrong instructions.** Each version reads its instructions from a config folder. A plain `azd deploy` would still point at v1's folder and rebuild the portal too. `11-promote deploy` points at the candidate's folder for that one deploy, then switches back.
    >
    > We still use the same `optimize apply` command to download the candidate's files. Only the deploy step is different. Foundry still tracks it: the optimizer job page shows **"Promoted: v<N>"** and links the new version back to the run. In Foundry, "promoted" means *became a version*, not *went live*.
 
@@ -464,6 +590,10 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    bash scripts/10-optimize.sh apply --candidate <candidate-id>
+   ```
+
+   ```powershell
+   pwsh -File scripts/10-optimize.ps1 apply -Candidate <candidate-id>
    ```
 
    Open `src/agent/.agent_configs/<candidate-id>/instructions.md` next to `src/agent/.agent_configs/baseline/instructions.md` and talk through what changed. Ask out loud: does this make sense for Contoso? Would I sign off on this? A good check: **which Insights findings does this change address?**
@@ -477,10 +607,20 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    bash scripts/07-score.sh compare
    ```
 
+   ```powershell
+   pwsh -File scripts/11-promote.ps1 deploy -Candidate <candidate-id>
+   pwsh -File scripts/07-score.ps1 run -Label v3
+   pwsh -File scripts/07-score.ps1 compare
+   ```
+
 4. Decide. If v3 is better on the testing questions *and* keeps the policy decisions right, put it live:
 
    ```bash
    bash scripts/11-promote.sh go-live --label v3
+   ```
+
+   ```powershell
+   pwsh -File scripts/11-promote.ps1 go-live -Label v3
    ```
 
    If not, keep what you have. That's the system working, not failing.
@@ -495,12 +635,22 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    bash scripts/07-score.sh compare
    ```
 
+   ```powershell
+   pwsh -File scripts/11-promote.ps1 router
+   pwsh -File scripts/07-score.ps1 run -Label v3-router
+   pwsh -File scripts/07-score.ps1 compare
+   ```
+
    If v3-router keeps v3's quality at a lower cost, that's the best of both levers: better instructions *and* a cheaper model mix.
 
    The `router` command finishes by pointing the portal back at the version that was live before. Run it once, in one terminal. If it stops early (for example, with `DeploymentActive` because another deploy is still running), put the live version back yourself before scoring:
 
    ```bash
    bash scripts/11-promote.sh go-live --label <the label that was live>
+   ```
+
+   ```powershell
+   pwsh -File scripts/11-promote.ps1 go-live -Label <the label that was live>
    ```
 
    The smoke test question doesn't give a departure date, so "no lead-time rule returned" is a normal answer there, not a failure.
@@ -512,22 +662,34 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    bash scripts/05-insights.sh --label v3 --lookback-hours 1
    ```
 
+   ```powershell
+   pwsh -File scripts/04-run-questions.ps1 -Label v3 -Repeats 1 -Parallel 3
+   pwsh -File scripts/05-insights.ps1 -Label v3 -LookbackHours 1
+   ```
+
    Start the scan right after the questions finish, so the 1-hour window holds only v3's traces. Findings save to `findings-v3.json`, next to v1's. Compare the two lists: which findings disappeared, which shrank, which remain. One pass is enough here; Insights was the most expensive step in our run.
 
    Insights keeps the old findings listed and adds new ones, so compare the **new** findings, as a share of traces (36 now against 108 before).
 
    > 💬 **Ask Copilot (optional):** *"Compare `.azure/<env>/insights/findings-v3.json` with `findings.json` by share of traces. Which findings are gone, which shrank, which are still there, and which are new? Which remaining ones need an instruction change, and which need a code or tool change?"*
 
-7. **Optional: fix the tools, then teach (v3-tools).** Instructions can only do so much. If traces or the fine-tuning review show the agent working around a tool (an empty search for a city that has inventory, a total it can't compute because it can't look up a price), fix the tool or the data in `src/agent/tools/` or `data/fixtures/`, run the tests, then build v3 again with only the tools changed:
+7. **Optional: fix the tools, then teach (v3-tools).** Instructions can only do so much. If traces or the fine-tuning review show the agent working around a tool (an empty search for a city that has inventory, a total it can't compute because it can't look up a price), fix the tool in `src/agent/ContosoTravel.Agent.Tools/` or the data in `data/fixtures/`, run the tests, then build v3 again with only the tools changed:
 
    ```bash
-   .venv/bin/python -m pytest src/agent/tests -q
+   dotnet test --solution ContosoTravel.slnx
    bash scripts/11-promote.sh tools
    bash scripts/07-score.sh run --label v3-tools
    bash scripts/07-score.sh compare
    ```
 
-   Versions already built keep the tools they were deployed with, so earlier scores stay valid. If v3-tools holds up, use it as the fine-tuning teacher (step 8 with `--teacher-label v3-tools`).
+   ```powershell
+   dotnet test --solution ContosoTravel.slnx
+   pwsh -File scripts/11-promote.ps1 tools
+   pwsh -File scripts/07-score.ps1 run -Label v3-tools
+   pwsh -File scripts/07-score.ps1 compare
+   ```
+
+   Versions already built keep the tools they were deployed with, so earlier scores stay valid. If v3-tools holds up, use it as the fine-tuning teacher (step 8 with `--teacher-label v3-tools`, or `-TeacherLabel v3-tools` in PowerShell).
 
    > 💬 **Ask Copilot (optional):** *"Look through `.azure/<env>/questions/` for answers where a search came back empty or a total couldn't be worked out. Check each against `data/fixtures/`: is the agent wrong, or is a tool or the data missing something?"*
 
@@ -572,7 +734,14 @@ Every row is a good ending. The only bad ending is skipping the measurement.
 bash scripts/12-teardown.sh
 ```
 
-It shows the resource group and asks you to type its full name, then asks once more before it deletes and purges everything.
+```powershell
+pwsh -File scripts/12-teardown.ps1
+```
+
+It shows the subscription, the environment, and the resource group, asks you to type the group's full name, and then asks once more before it runs `azd down --force --purge`. Before azd deletes anything, the `predown` hook deletes every model deployment, because Azure won't delete a Foundry account that still has one. Azure can take up to an hour to delete the resource group. When it's gone, the script prints `Deleted and purged rg-contoso-travel-NNNNNN.`
+
+> [!NOTE]
+> **The Foundry account can stay behind (November 2026).** Azure currently refuses to delete a Foundry account together with its default project (`CannotDeleteDefaultProject`). azd deletes everything else, then gives up on the account after up to an hour. The script then lists what is left, keeps your local azd environment, and exits with code 6. What remains has no model deployments and costs nothing. Run the same command again later, or delete the resource group in the Azure portal once Azure fixes the issue. See [Teardown leaves the Foundry account and its project](../docs/troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project) and [`infra/README.md`](../infra/README.md#teardown).
 
 ---
 
@@ -580,13 +749,16 @@ It shows the resource group and asks you to type its full name, then asks once m
 
 | What you see | What to do |
 |---|---|
-| Setup stops partway | Rerun the resume command it prints (`bash scripts/02-setup.sh --suffix NNNNNN`). |
-| `scripts/03-check.sh` says a model is missing | Rerun setup with the same suffix; it fills in what's missing. |
-| Insights can't start | Rerun `bash scripts/03-check.sh`, make sure step 3 ran recently, then try `bash scripts/05-insights.sh --lookback-hours 6`. |
+| Setup stops partway | Rerun the resume command it prints: `bash scripts/02-setup.sh --suffix NNNNNN` or `pwsh -File scripts/02-setup.ps1 -Suffix NNNNNN`. |
+| Step 2 says a model is missing | Rerun setup with the same suffix; it fills in what's missing. |
+| A `.ps1` script stops with a `#requires` error | You started it from Windows PowerShell 5.1 or an older PowerShell 7. Install PowerShell 7.6 or later and run it with `pwsh -File`; see [`scripts/README.md`](../scripts/README.md#shells). |
+| `scripts/01-validate` names a tool that is missing or too old | Install or upgrade the tool it names, with the command it prints, then run it again. |
+| Insights can't start | Rerun step 2, make sure step 3 ran recently, then try step 4 with `--lookback-hours 6` (PowerShell: `-LookbackHours 6`). |
 | A step says a label "has not been built yet" | Run the step that builds it (see [The versions you'll build](#the-versions-youll-build)). |
 | Rate-limit errors while asking questions | Wait a minute and rerun; each run saves its own time window, so partial runs don't get mixed in. |
-| The portal shows the wrong version | `bash scripts/11-promote.sh go-live --label <label>`, then start a new conversation. |
+| The portal shows the wrong version | Run `11-promote go-live` with the label you want (`--label` or `-Label`), then start a new conversation. |
 | Fine-tuning fails with "contains invalid schema" | See the "Good to know" note in step 8. |
+| Teardown exits with code 6 and leaves the Foundry account | See [Clean up](#clean-up). Nothing there costs money; rerun `12-teardown` later. |
 
 > 💬 **Ask Copilot (optional):** *"This command failed: [paste the command and output]. What went wrong, and what's the safest next step? Check `docs/troubleshooting.md` first."*
 
@@ -598,9 +770,10 @@ More detail is in [`docs/troubleshooting.md`](../docs/troubleshooting.md).
 
 | Folder | What's there |
 |---|---|
-| [`scripts/`](../scripts/README.md) | The numbered scripts, in order. |
-| [`infra/`](../infra/README.md) | The models setup deploys, the Bicep template, and who gets which role. |
+| [`scripts/`](../scripts/README.md) | The numbered steps, in order, as bash and PowerShell scripts. |
+| [`infra/`](../infra/README.md) | The Bicep that `azd up` deploys, the models, who gets which role, and the azd hooks. |
 | [`data/`](../data/README.md) | Fixtures, the three question sets, scorecard guidance, and fine-tuning review rules. |
-| [`src/agent/`](../src/agent/README.md) | The concierge and its per-version configs. |
-| [`src/web/`](../src/web/README.md) | The portal. |
+| [`src/agent/`](../src/agent/README.md) | The concierge, a .NET hosted agent, and its per-version configs. |
+| [`src/web/`](../src/web/README.md) | The portal, a Blazor web app. |
+| [`src/scripts/`](../src/scripts/README.md) | The .NET apps the numbered steps call. |
 | [`docs/`](../docs/README.md) | The full story, technology status, and troubleshooting. |

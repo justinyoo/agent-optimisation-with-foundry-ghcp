@@ -14,10 +14,10 @@ public class DeploymentChecksTests
 
     [Theory]
     [InlineData("rg-contoso-travel-123456", "contoso-travel-123456", true)]
-    [InlineData("rg-brk330-concierge", "contoso-travel-123456", false)]
+    [InlineData("rg-travel-concierge", "contoso-travel-123456", false)]
     [InlineData("rg-contoso-travel-1234567", "contoso-travel-123456", false)]
     [InlineData("rg-contoso-travel-123456\n", "contoso-travel-123456", false)]
-    [InlineData("rg-contoso-travel-123456", "brk330-123456", false)]
+    [InlineData("rg-contoso-travel-123456", "travel-123456", false)]
     public void NamingGuards_AcceptOnlyGeneratedSessionNames(string group, string environment, bool accepted) =>
         Assert.Equal(accepted, DeploymentChecks.IsSessionResourceGroup(group) && DeploymentChecks.IsSessionEnvironment(environment));
 

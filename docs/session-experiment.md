@@ -1,6 +1,6 @@
 # Walkthrough experiment record
 
-This is a sanitized snapshot of one BRK330 walkthrough, not a live view of its
+This is a sanitized snapshot of one walkthrough, not a live view of its
 Azure resources. Results were last observed on November 30, 2026. Other runs,
 models, evaluator versions, and Azure environments can produce different results.
 
@@ -11,19 +11,22 @@ cannot restore the original cloud environment or resume its jobs.
 
 ## Setup and evaluation
 
-- The walkthrough used a macOS shell and a Python environment created with
-  `uv`. Setup was fixed to grant Foundry access before checking the data plane,
-  reuse existing monitoring, use a system-assigned portal identity, and work
-  with macOS Bash 3.2.
+- The walkthrough ran the earlier Python implementation of the session scripts
+  from a macOS shell, after fixes that granted Foundry access before checking
+  the data plane, reused existing monitoring, used a system-assigned portal
+  identity, and made the scripts work with macOS Bash 3.2.
 - The exploring run processed 108 questions without errors. Agent Insights
   produced eight findings, and a reviewed scorecard evaluator version 2 was
   used for the comparisons below. The findings covered ungrounded inputs and
   labels, scope creep in narrow answers, currency and total discrepancies, and
   inconsistent policy-check orchestration.
 - The scoring implementation uses the Foundry Evals API to pin the agent
-  version. The evaluator's definition is not included here:
-  `src/agent/eval.yaml` references version 2, which must exist in the target
-  Foundry project.
+  version. The evaluator's definition is not included here. This run scored
+  with version 2, which `src/agent/eval.yaml` named at the time; the
+  repository now pins version `'1'`, the version step 06 creates in a new
+  project. Point `eval.yaml` at the scorecard version you score with, as
+  [`src/agent/README.md`](../src/agent/README.md#evalyaml-the-shared-scoring-setup)
+  describes.
 - Each version was scored on 24 testing questions across three runs. Scores and
   pass rates use the same locked scorecard; latency and agent tokens are
   measured separately.
@@ -95,43 +98,78 @@ completed in this record.
 ### Observed REST workaround
 
 This workaround was used for this run; it is not an automated fix for
-`scripts/09-fine-tune.sh`. The script's `status` and `deploy` phases still use
-the project-scoped CLI path and may encounter the same 403. Use an account
-endpoint and file IDs obtained in your own environment, never the project
-endpoint or values copied from another environment.
+step 09 (`scripts/09-fine-tune`). The step's `status` and `deploy` phases still
+use the project-scoped CLI path (`azd ai finetuning`) and may encounter the same
+403. Use an account endpoint and file IDs obtained in your own environment,
+never the project endpoint or values copied from another environment.
 
 The following POST **creates a billable training job**. Only use it after
 checking that an appropriate job does not already exist. If the result is
-uncertain, inspect existing jobs before retrying.
+uncertain, inspect existing jobs before retrying. The request body goes in a
+file under the ignored `.azure/` folder, because `az` on Windows mangles JSON
+passed as an argument.
 
 ```bash
 # Replace the placeholders locally; keep environment-specific values private.
 FT_ENDPOINT='https://<account-name>.openai.azure.com'
-TRAIN_FILE_ID='<uploaded-training-file-id>'
-VALIDATION_FILE_ID='<uploaded-validation-file-id>'
-
+cat > .azure/fine-tune-job.json <<'EOF'
+{
+  "model": "gpt-4.1-mini",
+  "training_file": "<uploaded-training-file-id>",
+  "validation_file": "<uploaded-validation-file-id>",
+  "seed": 331,
+  "suffix": "contoso-student-v1",
+  "trainingType": "GlobalStandard",
+  "method": {"type": "supervised", "supervised": {"hyperparameters": {"n_epochs": 3}}}
+}
+EOF
 az rest --method post --resource https://cognitiveservices.azure.com \
   --url "$FT_ENDPOINT/openai/fine_tuning/jobs?api-version=2025-04-01-preview" \
-  --headers Content-Type=application/json \
-  --body "$(jq -nc --arg train "$TRAIN_FILE_ID" --arg validation "$VALIDATION_FILE_ID" \
-    '{model:"gpt-4.1-mini", training_file:$train, validation_file:$validation,
-      seed:331, suffix:"brk330-contoso-student-v1", trainingType:"GlobalStandard",
-      method:{type:"supervised", supervised:{hyperparameters:{n_epochs:3}}}}')" \
-  -o json
+  --headers Content-Type=application/json --body @.azure/fine-tune-job.json -o json
 ```
 
-For an existing job, set `JOB_ID` to its ID and use the read-only status and
-events endpoints:
+```powershell
+# Replace the placeholders locally; keep environment-specific values private.
+$ftEndpoint = 'https://<account-name>.openai.azure.com'
+@'
+{
+  "model": "gpt-4.1-mini",
+  "training_file": "<uploaded-training-file-id>",
+  "validation_file": "<uploaded-validation-file-id>",
+  "seed": 331,
+  "suffix": "contoso-student-v1",
+  "trainingType": "GlobalStandard",
+  "method": {"type": "supervised", "supervised": {"hyperparameters": {"n_epochs": 3}}}
+}
+'@ | Set-Content -Path .azure/fine-tune-job.json
+az rest --method post --resource https://cognitiveservices.azure.com `
+  --url "$ftEndpoint/openai/fine_tuning/jobs?api-version=2025-04-01-preview" `
+  --headers Content-Type=application/json --body '@.azure/fine-tune-job.json' -o json
+```
+
+For an existing job, set the job ID and use the read-only status and events
+endpoints:
 
 ```bash
 JOB_ID='<fine-tuning-job-id>'
 az rest --method get --resource https://cognitiveservices.azure.com \
   --url "$FT_ENDPOINT/openai/fine_tuning/jobs/$JOB_ID?api-version=2025-04-01-preview" \
-  -o json | jq '{status,estimated_finish,trained_tokens,fine_tuned_model,error}'
+  --query '{status: status, estimated_finish: estimated_finish, trained_tokens: trained_tokens, fine_tuned_model: fine_tuned_model, error: error}' -o json
 
 az rest --method get --resource https://cognitiveservices.azure.com \
   --url "$FT_ENDPOINT/openai/fine_tuning/jobs/$JOB_ID/events?api-version=2024-10-21" \
-  -o json | jq '{has_more,events:[.data[] | {created_at,level,message}]}'
+  --query '{has_more: has_more, events: data[].{created_at: created_at, level: level, message: message}}' -o json
+```
+
+```powershell
+$jobId = '<fine-tuning-job-id>'
+az rest --method get --resource https://cognitiveservices.azure.com `
+  --url "$ftEndpoint/openai/fine_tuning/jobs/${jobId}?api-version=2025-04-01-preview" `
+  --query '{status: status, estimated_finish: estimated_finish, trained_tokens: trained_tokens, fine_tuned_model: fine_tuned_model, error: error}' -o json
+
+az rest --method get --resource https://cognitiveservices.azure.com `
+  --url "$ftEndpoint/openai/fine_tuning/jobs/$jobId/events?api-version=2024-10-21" `
+  --query '{has_more: has_more, events: data[].{created_at: created_at, level: level, message: message}}' -o json
 ```
 
 The remaining sequence is to verify successful training, deploy the student,

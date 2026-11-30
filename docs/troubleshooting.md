@@ -2,6 +2,233 @@
 
 Record reproducible failures and verified fixes here as the session evolves. Include the symptom, root cause, validation evidence, and automation that prevents recurrence. Do not record credentials, connection strings, access tokens, or sensitive trace content.
 
+Run the commands from the repository root. Where bash and PowerShell differ, both are shown; the step scripts are listed by number, for example step 03 is `bash scripts/03-check.sh` or `pwsh -File scripts/03-check.ps1`.
+
+**Tools and shells**
+
+- [A PowerShell script stops with a #requires error](#a-powershell-script-stops-with-a-requires-error)
+- [01-validate reports a missing or outdated tool](#01-validate-reports-a-missing-or-outdated-tool)
+- [A local run signs in with the wrong account](#a-local-run-signs-in-with-the-wrong-account)
+
+**Setup and deployment**
+
+- [Provisioning fails on a built-in role name](#provisioning-fails-on-a-built-in-role-name)
+- [Image builds fail because ACR Tasks are unavailable](#image-builds-fail-because-acr-tasks-are-unavailable)
+- [The first agent deploy fails because the Foundry project isn't ready](#the-first-agent-deploy-fails-because-the-foundry-project-isnt-ready)
+- [Running azd up again adds an agent version](#running-azd-up-again-adds-an-agent-version)
+
+**The session steps**
+
+- [Agent Insights scan cannot start](#agent-insights-scan-cannot-start)
+- [Insights run fails with TooManyRequests](#insights-run-fails-with-toomanyrequests)
+- [Generated rubric says the Hosted Agent has no instructions](#generated-rubric-says-the-hosted-agent-has-no-instructions)
+- [Trace generation reuses one conversation](#trace-generation-reuses-one-conversation)
+- [Retained v1 invoke cannot determine protocol](#retained-v1-invoke-cannot-determine-protocol)
+- [Question runs hit a token rate limit](#question-runs-hit-a-token-rate-limit)
+- [Fine-tuning submission rejects model contract](#fine-tuning-submission-rejects-model-contract)
+- [Agent Optimizer targets the latest deployed version instead of the selected endpoint](#agent-optimizer-targets-the-latest-deployed-version-instead-of-the-selected-endpoint)
+- [RBAC scope notes](#rbac-scope-notes)
+
+**Teardown**
+
+- [Teardown leaves the Foundry account and its project](#teardown-leaves-the-foundry-account-and-its-project)
+
+<br/>
+
+## A PowerShell script stops with a #requires error
+
+### Symptom
+
+A `.ps1` script stops before it does anything:
+
+```text
+The script '02-setup.ps1' cannot be run because it contained a "#requires" statement for Windows PowerShell 7.6.
+The version of Windows PowerShell that is required by the script does not match the currently running version of
+Windows PowerShell 5.1.26100.9711.
+    + CategoryInfo          : ResourceUnavailable: (02-setup.ps1:String) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : ScriptRequiresUnmatchedPSVersion
+```
+
+PowerShell 7.4 and 7.5 stop with the same error and their own version number.
+
+### Cause
+
+Every `.ps1` in `scripts/` and `infra/hooks/` starts with `#Requires -Version 7.6`, and `scripts/01-validate` checks that it does. Windows PowerShell 5.1, which Windows includes as `powershell.exe`, is a different product from PowerShell 7 (`pwsh`) and is not supported. azd runs the hooks on Windows with `pwsh` as well.
+
+### Fix
+
+Install PowerShell 7.6 or later, check it with `pwsh --version`, and start the scripts with `pwsh -File`, which works from Windows PowerShell and Command Prompt too:
+
+```powershell
+winget install --id Microsoft.PowerShell --source winget
+pwsh -File scripts/02-setup.ps1
+```
+
+On macOS and Linux, see [Shells in `scripts/README.md`](../scripts/README.md#shells); there you can also run the bash scripts. In VS Code, pick **PowerShell** (not **Windows PowerShell**) as the terminal profile.
+
+<br/>
+
+## 01-validate reports a missing or outdated tool
+
+### Symptom
+
+`scripts/01-validate`, or setup, which runs it first, stops at **Checking the tools** with exit code 2:
+
+```text
+Tools not ready:
+- Azure CLI 2.81.0 does not meet >= 2.93.0. Upgrade it: az upgrade (Windows: winget upgrade Microsoft.AzureCLI; macOS: brew upgrade azure-cli)
+- azd extension azure.ai.agents 1.1.0 does not meet >= 1.2.0. Update it: azd extension update azure.ai.agents
+- The azd extension azure.ai.finetune is not installed (azure.yaml needs >= 0.0.17-preview). Install it: azd extension install azure.ai.finetune
+Local validation: NOT READY.
+```
+
+The versions above are examples. The same check reports an Azure Developer CLI older than `requiredVersions.azd`, a missing .NET SDK, and, on Windows, a PowerShell older than 7.6.
+
+### Cause
+
+The check (`src/scripts/validate-repo.cs tools`) compares each tool with its minimum:
+
+| Tool | Minimum | Set in |
+|---|---|---|
+| .NET SDK | 11.0.100, or a later 11.0 feature band | [`global.json`](../global.json) (`rollForward: latestFeature`) |
+| Azure CLI | 2.93.0 | `src/scripts/validate-repo.cs` |
+| Azure Developer CLI | 1.40.0 | [`azure.yaml`](../azure.yaml) `requiredVersions.azd` |
+| azd extensions `azure.ai.agents`, `azure.ai.projects`, `azure.ai.finetune` | 1.2.0, 1.1.1, 0.0.17-preview | `azure.yaml` `requiredVersions.extensions` |
+| PowerShell (Windows only) | 7.6.0 | `src/scripts/validate-repo.cs` |
+
+### Fix
+
+Run the command each line prints, then run `scripts/01-validate` again. Upgrade everything at once with `az upgrade` and `azd extension update --all`, plus the azd installer for azd itself. In Codespaces or the Dev Container, rebuild the container: its setup installs or updates the extensions that `azure.yaml` lists. `--skip-tools` (`-SkipTools`) skips this check for CI runners, which install their own tools; don't use it on your own machine.
+
+<br/>
+
+## A local run signs in with the wrong account
+
+### Symptom
+
+Run locally, the agent (`azd ai agent run`) or the portal (`dotnet run --project src/web/ContosoTravel.Web`) fails its Foundry or model calls with 401 or 403, for example `... does not have permissions for Microsoft.CognitiveServices/accounts/AIServices/agents/write`. The portal can also show `Azure sign-in failed. Running locally? Sign in with az login and set AZURE_TOKEN_CREDENTIALS=AzureCliCredential.` Startup can be slow while the credential probes for a managed identity.
+
+### Cause
+
+Both use `DefaultAzureCredential`. On a developer machine it tries several credentials in turn and uses the first one that returns a token, which can be a Visual Studio sign-in for another tenant rather than your Azure CLI sign-in. In Azure, the portal's settings pin `AZURE_TOKEN_CREDENTIALS=ManagedIdentityCredential`, and the hosted agent uses the platform's identity. The session scripts' .NET apps don't use `DefaultAzureCredential`; they use your Azure CLI and azd sign-ins.
+
+### Fix
+
+Sign in with `az login` to the tenant of the subscription, and set `AZURE_TOKEN_CREDENTIALS=AzureCliCredential` for the process you start:
+
+```bash
+AZURE_TOKEN_CREDENTIALS=AzureCliCredential azd ai agent run --no-client
+```
+
+```powershell
+$env:AZURE_TOKEN_CREDENTIALS = 'AzureCliCredential'
+azd ai agent run --no-client
+```
+
+The PowerShell variable stays set for the rest of that session; remove it with `Remove-Item Env:AZURE_TOKEN_CREDENTIALS`. [`src/agent/README.md`](../src/agent/README.md#run-it-locally) and [`src/web/README.md`](../src/web/README.md#run-it-locally) show the full local runs.
+
+<br/>
+
+## Provisioning fails on a built-in role name
+
+### Symptom
+
+`azd provision`, `azd up`, or setup fails in the nested `platform-roles` or `web-roles` deployment: Azure Resource Manager can't evaluate `roleDefinitions('<role name>')` because no built-in role has that name anymore. Open the failed deployment under the resource group's **Deployments** in the Azure portal to read the full error. Nothing in the template has changed, but a built-in role has a new name.
+
+### Cause
+
+The app's Bicep resolves built-in roles by display name at deployment time with `roleDefinitions('<role name>').id`, not by GUID, and `scripts/01-validate` refuses role GUIDs in those files. When Microsoft renames a built-in role, as **Azure AI User** became **Foundry User**, the old name no longer resolves. The deployment fails instead of falling back to another role.
+
+The role names live in these places; change every place that uses the old name:
+
+| File | Where | Role names |
+|---|---|---|
+| `infra/modules/platform-roles.bicep` | variables at the top (lines 21 to 23) | Foundry Project Manager, Foundry User, Monitoring Reader |
+| `infra/modules/web-roles.bicep` | variables at the top (lines 29 to 31) and the default of `registryPullRoleName` (line 24) | Foundry Agent Consumer, Foundry User, Monitoring Metrics Publisher, AcrPull |
+| `infra/modules/web-lookups.bicep` | the type and value of the `registryPullRoleName` output (line 26) | AcrPull, Container Registry Repository Reader |
+| `infra/hooks/agent-postdeploy.sh` and `.ps1` | `az role assignment create --role` | Monitoring Reader |
+| `src/scripts/_lib/DeploymentChecks.cs` | the role constants that step 03 checks | all of the above |
+
+The ejected modules (the 14 files listed in [`infra/README.md`](../infra/README.md#eject-record)) keep their role GUIDs and are not affected.
+
+### Fix
+
+1. Find the role's current name in [Azure built-in roles](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles). If you know the role's ID, `az role definition list --name <role-id> --query "[].roleName" -o tsv` prints its current name (the same command works in bash and PowerShell).
+2. Change the name in every place in the table, run `scripts/01-validate`, and provision again with `azd provision` or setup and `--suffix`.
+3. An environment that already has the assignment can then fail with `RoleAssignmentExists`: assignment names are `guid(<scope>, <principal>, '<role name>')`, so the new name gives the same scope, principal, and role a new assignment name. The error names the existing assignment; delete it with `az role assignment delete --ids <assignment-id>` and provision again. A new environment doesn't need this.
+
+<br/>
+
+## Image builds fail because ACR Tasks are unavailable
+
+### Symptom
+
+`azd up`, `azd deploy`, or a step that deploys a new version (02, 08, 09, 11) prints:
+
+```text
+ACR refused the build request with TasksOperationsNotAllowed. Building locally with Docker.
+```
+
+and then builds locally, or fails when Docker isn't available:
+
+```text
+Azure Container Registry refused the remote build, and local fallback could not start because Docker is unavailable.
+```
+
+### Cause
+
+Both services in `azure.yaml` set `docker.remoteBuild: true`, so azd uploads the build context and builds the image with ACR Tasks in the environment's registry. Subscriptions funded by Azure free credits (Free Trial, Azure for Students, promotional credits) can't run ACR Tasks, and the registry refuses the run with `TasksOperationsNotAllowed`. azd 1.40.0 then falls back to a local Docker build and push. Other remote build failures, such as a failing `dotnet publish`, don't fall back; read the build log azd prints.
+
+### Fix
+
+Start Docker Desktop or Docker Engine and run the same command again; `azure.yaml` stays as it is. To always build locally, set `remoteBuild: false` on both services. [Container images and ACR Tasks in `scripts/README.md`](../scripts/README.md#container-images-and-acr-tasks) shows the exact change, what a local build needs (BuildKit, `linux/amd64`, push rights to the registry), and why setup's validation then stops. A pay-as-you-go subscription runs ACR Tasks.
+
+<br/>
+
+## The first agent deploy fails because the Foundry project isn't ready
+
+### Symptom
+
+Provisioning succeeds, but the `postprovision` hook stops with:
+
+```text
+The Foundry project is not ready for the agent deploy (exit code 3). Fix the problem above, or wait for new role assignments to propagate, then run: azd provision
+```
+
+or the first Hosted Agent deploy fails within seconds with `404 NotFound: Project not found`, or with `Identity(object id: ...) does not have permissions for Microsoft.CognitiveServices/accounts/AIServices/agents/read actions.`
+
+### Cause
+
+The Foundry project's Azure resource is complete before its data-plane endpoint has finished registering, and the presenter's new **Foundry Project Manager** role takes minutes to propagate. Subscription **Owner** does not include Foundry data-plane actions. An immediate agent deploy races both.
+
+### Fix and recovery
+
+`platform-roles.bicep` assigns the presenter's Foundry access during provisioning. The `postprovision` hook then runs `src/scripts/foundry-ready.cs`, which lists the project's agents as you and retries `401`, `403`, `404`, `409`, `429`, `5xx`, and connection failures for up to 10 minutes before the agent deploy starts. Exit code 3 means it was still not ready after 10 minutes; 1 means a non-retryable answer.
+
+Resume the same environment; don't create another one:
+
+```bash
+bash scripts/02-setup.sh --suffix NNNNNN
+```
+
+```powershell
+pwsh -File scripts/02-setup.ps1 -Suffix NNNNNN
+```
+
+The environment keeps its subscription and region. Provisioning is idempotent, and the hook waits again before the agent deploy.
+
+<br/>
+
+## Running azd up again adds an agent version
+
+### Symptom
+
+After `azd up` on an environment that already has v1, Foundry lists another `contoso-travel` version, and, because the endpoint starts with **Always use latest**, the portal can switch to it.
+
+### Cause and fix
+
+Every `azd up` deploys the agent, and every agent deploy creates a new immutable version. The postdeploy hook records only the first one as v1, so labels and scores stay right, but the extra version is unlabeled. To update an environment that has v1, rerun setup with `--suffix NNNNNN` (`-Suffix NNNNNN`): it runs `azd provision` and `azd deploy web` instead of `azd up`. Steps 08, 09, and 11 create new versions on purpose, record their labels, and switch the portal back. If the portal moved, run step 11 `go-live` with the label you want.
+
 <br/>
 
 ## Agent Insights scan cannot start
@@ -24,8 +251,9 @@ The deployment follows [Use Insights in Foundry (preview)](https://learn.microso
 | Interactive presenter | **Monitoring Reader** on the connected Application Insights resource | `infra/modules/platform-roles.bicep` |
 | Foundry project managed identity | **Foundry User** on the parent Foundry account | `infra/modules/platform-roles.bicep` |
 | Foundry project managed identity | **Monitoring Reader** on the connected Application Insights resource | `infra/modules/platform-roles.bicep` |
-| Judge model | GPT-5 or newer deployment that the Insights backend supports | `infra/main.parameters.json` deploys `insights-judge` (`gpt-5.6-sol`, GlobalStandard capacity 500) during `scripts/02-setup.sh`; `scripts/05-insights.sh` selects it |
-| Telemetry | Recent representative traces for the exact agent | `scripts/04-run-questions.sh` (exploring set, 3 repeats) |
+| Hosted Agent identity | **Monitoring Reader** on the connected Application Insights resource | the agent's `postdeploy` hook (`infra/hooks/agent-postdeploy.*`) |
+| Judge model | GPT-5 or newer deployment that the Insights backend supports | `infra/main.parameters.json` deploys `insights-judge` (`gpt-5.6-sol`, GlobalStandard capacity 500) during setup; step 05 selects it |
+| Telemetry | Recent representative traces for the exact agent | Step 04 (exploring set, 3 repeats) |
 | Project connection | Shared `ApplicationInsights` connection targeting the session component | `infra/modules/monitoring.bicep` (ejected) |
 
 The presenter might also inherit **Foundry User** from a broader scope. That does not replace the documented **Foundry Project Manager** requirement for Hosted Agent Insights.
@@ -34,20 +262,10 @@ If `AppGenAIContent` is configured as a protected table, every identity that rea
 
 ### Recovery procedure
 
-1. Reapply the idempotent role assignments:
-
-   ```bash
-   azd provision
-   ```
-
-2. Validate the deployment and telemetry:
-
-   ```bash
-   bash scripts/03-check.sh
-   ```
-
-3. Generate fresh traces with `bash scripts/04-run-questions.sh`.
-4. Run `bash scripts/05-insights.sh`, or in Foundry open `contoso-travel` > **Insights**.
+1. Reapply the idempotent role assignments with `azd provision` (the same in bash and PowerShell).
+2. Check the deployment with step 03. Its roles checks name any role that is still missing.
+3. Generate fresh traces with step 04.
+4. Run step 05, or in Foundry open `contoso-travel` > **Insights**.
 5. In the portal, under **Configuration**, confirm `insights-judge` (`gpt-5.6-sol`) is the judge model.
 6. Refresh the page after RBAC propagation, then select **Run scan now**.
 
@@ -61,7 +279,7 @@ If the scan still fails after every check passes, capture the subscription and p
 - The scan requires a configured GPT-5-or-newer judge deployment. Mini and nano variants are supported, but a larger model is recommended for insight quality.
 - A successful empty Insights retrieval means no findings were generated. It is different from a scan dependency failure.
 - In the validated environment, runs using `gpt-5.4` failed immediately with `ServiceUnavailable`; switching the monitor to `insights-judge` backed by `gpt-5.6-sol` succeeded. A model can satisfy the broad GPT-5-or-newer documentation and still be unavailable to the preview Insights backend.
-- The judge is now deployed by setup so nobody loses time deploying it by hand during the session. If a region lacks `gpt-5.6-sol`, preflight stops before any resources are created.
+- The judge is deployed by setup so nobody loses time deploying it by hand during the session. If a region lacks `gpt-5.6-sol`, preflight stops before any resources are created.
 
 <br/>
 
@@ -73,67 +291,9 @@ If the scan still fails after every check passes, capture the subscription and p
 
 ### Cause and fix
 
-Insights reads every trace in the lookback window with the judge model. About 100 tool-heavy traces overwhelmed `insights-judge` at capacity 200 (200,000 tokens per minute). Setup now deploys it at 500, and preflight requires that much `gpt-5.6-sol` quota.
+Insights reads every trace in the lookback window with the judge model. About 100 tool-heavy traces overwhelmed `insights-judge` at capacity 200 (200,000 tokens per minute). Setup now deploys it at 500 (`infra/main.parameters.json`), and preflight requires that much `gpt-5.6-sol` quota. If the deployment's capacity was changed by hand, `azd provision` sets it back to 500.
 
-For an environment created before this change, raise the existing deployment in place (same model and version), then rerun `bash scripts/05-insights.sh`:
-
-```bash
-sub=$(azd env get-value AZURE_SUBSCRIPTION_ID)
-rg=$(azd env get-value AZURE_RESOURCE_GROUP)
-acct=$(azd env get-value AZURE_AI_ACCOUNT_NAME)
-az rest --method put \
-  --url "https://management.azure.com/subscriptions/$sub/resourceGroups/$rg/providers/Microsoft.CognitiveServices/accounts/$acct/deployments/insights-judge?api-version=2025-06-01" \
-  --body '{"sku":{"name":"GlobalStandard","capacity":500},"properties":{"model":{"format":"OpenAI","name":"gpt-5.6-sol","version":"2026-07-09"}}}'
-```
-
-If quota is short, use a smaller window instead, for example `--lookback-hours 1` right after a `--repeats 1` run.
-
-<br/>
-
-## Application Insights CLI extension cannot install
-
-### Symptom
-
-Dynamic installation of `application-insights` fails with:
-
-> Pip failed with status code 1.
-
-Azure CLI `2.45.0` in this container runs on `/usr/bin/python3`, which initially has no pip module.
-
-### Fix and automation
-
-`.devcontainer/post-create.sh` refreshes only the signed Debian package sources and installs `python3-pip` when `/usr/bin/python3 -m pip` is unavailable, then installs `application-insights` version `0.1.19` idempotently. Limiting the package refresh prevents an unrelated third-party repository from blocking setup.
-
-The user-level extension is located at:
-
-```text
-~/.azure/cliextensions/application-insights
-```
-
-Verify it with:
-
-```bash
-az extension show --name application-insights \
-  --query '{name:name,version:version,path:path}' -o json
-```
-
-This extension enables the read-only telemetry query in `scripts/03-check.sh`. Foundry Agent Insights does not depend on the local CLI extension.
-
-<br/>
-
-## Rubric generation poller reports Evaluations preview header missing
-
-### Symptom
-
-The evaluator generation job is created, but the Python SDK poller fails on a GET request:
-
-> `This operation requires ... Foundry-Features: Evaluations=V1Preview`
-
-### Cause and recovery
-
-In `azure-ai-projects 2.6.1`, the evaluator-generation initial request receives the preview header through `allow_preview=True`, but the generic long-running-operation poller can omit it from status GET requests. The server-side job can still succeed and create the evaluator.
-
-`src/scripts/build_scorecard.py` starts generation without SDK polling, then calls `get_generation_job` with the explicit preview header until a terminal state. Rerunning `scripts/06-scorecard.sh` first reuses an existing scorecard and does not create a duplicate.
+If quota is short, use a smaller window instead: run step 04 with `--repeats 1` (`-Repeats 1`), then step 05 with `--lookback-hours 1` (`-LookbackHours 1`) right after it.
 
 <br/>
 
@@ -149,9 +309,9 @@ The evaluator details show:
 
 Foundry can retrieve full instructions from prompt agents, but a Hosted Agent's instructions are packaged inside its deployed code/configuration. The Agent generation source therefore contributes description and tool metadata but cannot expose the complete instruction text.
 
-This repository supplies the full baseline instructions, Contoso travel policy, scorecard guidance, and saved Insights findings in the Prompt source, alongside v1's exploring traces and the exploring questions. Review and keep the returned scorecard rather than generating repeatedly to remove a cosmetic warning.
+`src/scripts/build-scorecard.cs` (step 06) supplies the full baseline instructions, Contoso travel policy, scorecard guidance, and saved Insights findings in the Prompt source, alongside v1's exploring traces and the exploring questions. Review and keep the returned scorecard rather than generating repeatedly to remove a cosmetic warning. Rerunning step 06 reuses the newest existing scorecard version and never creates a duplicate; the draft request's Operation-Id is a hash of its inputs, so a retry of the same request returns the same job.
 
-Do not clone the evaluator solely to hide the warning. Create a new evaluator version only when a reviewer changes dimensions, descriptions, weights, applicability, or threshold.
+Do not clone the evaluator solely to hide the warning. Create a new evaluator version only when a reviewer changes dimensions, descriptions, weights, applicability, or threshold, and then point `src/agent/eval.yaml` at it (see [`src/agent/README.md`](../src/agent/README.md#evalyaml-the-shared-scoring-setup)).
 
 <br/>
 
@@ -165,7 +325,7 @@ Multiple training prompts report the same `Session` and `Conversation` identifie
 
 `azd ai agent invoke` persists sessions per agent by default. Reusing one conversation contaminates otherwise independent SFT examples with earlier turns.
 
-`src/scripts/run_questions.py` (used by steps 04 and 09) invokes the pinned version with both `--new-session` and `--new-conversation`. Spot-check the first two saved answers for different conversation IDs before letting a long run continue.
+`src/scripts/run-questions.cs` (used by steps 04 and 09) invokes the pinned version with both `--new-session` and `--new-conversation`. Spot-check the first two saved answers for different conversation IDs before letting a long run continue.
 
 <br/>
 
@@ -177,7 +337,7 @@ Multiple training prompts report the same `Session` and `Conversation` identifie
 
 ### Cause and fix
 
-The default endpoint metadata belongs to the newest version even though v1 remains invocable. Version-specific invocation must also specify `--protocol responses`. `run_questions.py` always passes `--version N --protocol responses --new-session --new-conversation`, so the portal stays on its current version while questions run against the pinned one.
+The default endpoint metadata belongs to the newest version even though v1 remains invocable. Version-specific invocation must also specify `--protocol responses`. `run-questions.cs` and the smoke tests of steps 08, 09, and 11 always pass `--version N --protocol responses --new-session --new-conversation`, so the portal stays on its current version while questions run against the pinned one.
 
 <br/>
 
@@ -189,7 +349,7 @@ The default endpoint metadata belongs to the newest version even though v1 remai
 
 ### Cause and fix
 
-Tool-heavy answers use many tokens, and early builds deployed `gpt-5.4` at capacity 10. Setup now deploys `gpt-5.4`, `gpt-5.4-mini`, and `model-router` at capacity 300, and preflight refuses to start without that quota. If you still see limits, raise `--pause` in `run_questions.py` or rerun the step; each run writes a fresh time window, so partial runs are not mixed in.
+Tool-heavy answers use many tokens, and early builds deployed `gpt-5.4` at capacity 10. Setup now deploys `gpt-5.4`, `gpt-5.4-mini`, and `model-router` at capacity 300, and preflight refuses to start without that quota. If you still see limits, rerun the step with `--parallel 1` (`-Parallel 1`); each run writes a fresh time window, so partial runs are not mixed in. For a longer pause between questions than the default 2 seconds, run the app directly, for example `dotnet run --file src/scripts/run-questions.cs -- --set exploring --version 1 --repeats 3 --pause 10` (the same in bash and PowerShell).
 
 <br/>
 
@@ -201,11 +361,11 @@ The training and validation files upload, but job creation fails with:
 
 > The specified base model gpt-5.4-mini-2026-03-17 does not support fine-tuning with Standard TrainingType.
 
-The fine-tuning extension's flag-only submission defaults to `Standard`. Submitting through an explicit job YAML allows:
+The fine-tuning extension's flag-only submission defaults to `Standard`. Step 09 `submit` therefore submits an explicit job YAML with:
 
 ```yaml
 extra_body:
-   trainingType: GlobalStandard
+  trainingType: GlobalStandard
 ```
 
 ### Supervised method failure
@@ -216,17 +376,13 @@ After correcting the training type, `gpt-5.4-mini` returns:
 
 The live catalog's `globalFineTune=true` capability does not imply that supervised fine-tuning is supported. This trace corpus is reviewed input/output data for SFT, not a calibrated reinforcement dataset and grader.
 
-For the December 2026 delivery window, the approved student base is `gpt-4.1-mini` version `2025-04-14`. It supports supervised and global fine-tuning, Responses, and Agents v2. Its live catalog retirement date for both fine-tuning and inference is April 14, 2027. Setup deploys a capacity-100 base, preflight checks the `globalFineTune` capability, and step 09 checks the 500-unit fine-tuning quota before submitting at least 30 training and 6 validation reviewed answers.
+For the December 2026 delivery window, the approved student base is `gpt-4.1-mini` version `2025-04-14`. It supports supervised and global fine-tuning, Responses, and Agents v2. Its live catalog retirement date for both fine-tuning and inference is April 14, 2027. Setup deploys a capacity-100 base, preflight checks the `globalFineTune` capability, and step 09 checks the fine-tuning quota before submitting at least 30 training and 6 validation reviewed answers.
 
 If job creation fails, no job ID is persisted. Rerun `curate` after any model-contract change so provenance records the correct student base, then rerun `submit`. Earlier uploaded files may remain in Foundry, but the script never deletes them or mistakes them for a completed training job.
 
-### Fine-tuning status JSON has an invalid numeric literal
+### Fine-tuning status output has text around the JSON
 
-The extension can emit environment warnings, animated spinner control codes, and a heading before the JSON requested by `--output json`. Saving stdout directly and parsing it with `jq` produces:
-
-> parse error: Invalid numeric literal at line 1, column 8
-
-The deploy phase now preserves the complete output as `job-status.raw.log`, extracts content beginning at the first JSON object into `job-status.json`, validates it with `jq -e`, and only then reads the job status. This parser error occurs before model deployment and is safe to retry.
+The extension can print warnings, spinner control codes, and a heading before the JSON that `--output json` asks for. The `deploy` phase keeps azd's whole output in `job-status.raw.log`, and `src/scripts/fine-tune-job.cs` saves the JSON part to `job-status.json` and reads the status from it. If there is no JSON at all, the phase stops with exit code 20 and `The fine-tuning output did not contain valid JSON; inspect <file>.` Read the raw log. This happens before any model deployment, so rerunning `deploy` is safe.
 
 The extension can also warn that the environment is already configured and that explicit subscription/project flags are ignored. This is expected when `azure.ai.finetune` was initialized earlier for the same project. Verify the endpoint in the warning, then continue; do not reinitialize or submit another job solely to remove the warning.
 
@@ -242,7 +398,7 @@ The endpoint is routed to the version you meant to optimize, but optimizer statu
 
 Endpoint rerouting changes traffic selection but does not rewrite azd's `AGENT_CONTOSO_TRAVEL_VERSION`, which still records the latest deployed version. The optimizer reads that azd value during submission even when its config names another version.
 
-`scripts/10-optimize.sh submit --from-label <label>` temporarily pins the azd value to that label's version, then restores it and the config's metadata file. Step 07 does the same while scoring. Cancel any job that reports the wrong `agent_version`, delete only its ignored `operation-id.txt`, and submit again.
+Step 10 `submit` with `--from-label <label>` (`-FromLabel <label>`) temporarily sets the azd value to that label's version, then restores it and the config's metadata file. Step 07 doesn't need this: it names the version in each Foundry evaluation. Cancel any job that reports the wrong `agent_version`, delete only its ignored `.azure/<env>/optimizer/operation-id.txt`, and submit again.
 
 <br/>
 
@@ -251,133 +407,46 @@ Endpoint rerouting changes traffic selection but does not rewrite azd's `AGENT_C
 - Use **Foundry Agent Consumer** at project or agent scope for applications that only invoke an endpoint.
 - The Travel Concierge Portal additionally receives **Foundry User** at account scope because it reads the active endpoint selector and immutable version metadata. An invocation-only application should omit that role.
 - Do not use **Azure AI Developer** for current Foundry projects or Hosted Agents; Microsoft documents it for Azure Machine Learning workspaces and earlier Foundry hubs.
-- Existing test resources can retain older redundant assignments from iterative development. Fresh deployments follow the [RBAC section of `infra/README.md`](../infra/README.md#rbac). Never remove roles or resources from the protected `rg-brk330-concierge` reference environment.
-- The session ACR is explicitly configured for **RBAC Registry Permissions**, so its web identity uses **AcrPull**. Use **Container Registry Repository Reader** only when a registry is explicitly configured for **RBAC Registry + ABAC Repository Permissions**.
+- Environments from earlier iterations can keep redundant assignments. Fresh deployments follow the [RBAC section of `infra/README.md`](../infra/README.md#rbac). The session scripts never touch resource groups other than `rg-contoso-travel-NNNNNN`.
+- The portal pulls its image with its system-assigned identity. `infra/modules/web-lookups.bicep` reads the registry's permissions mode and picks the pull role: **AcrPull** in the default mode, or **Container Registry Repository Reader** when the registry uses **RBAC Registry + ABAC Repository Permissions** (`AbacRepositoryPermissions`), which ignores AcrPull. Step 03 checks the same rule.
 
 <br/>
 
-## Fresh Hosted Agent deploy reports Project not found
+## Teardown leaves the Foundry account and its project
 
 ### Symptom
 
-Provisioning succeeds, but the first Hosted Agent deployment fails within seconds:
+Step 12 prints `Azure can take up to an hour to delete rg-contoso-travel-NNNNNN.`, `azd down` works for up to about an hour and then fails, and the script ends with exit code 6:
 
-> `create_agent ... 404 NotFound: Project not found`
-
-### Cause
-
-The Foundry project ARM resource is complete before its data-plane endpoint has finished registering. An immediate `azd deploy contoso-travel` can therefore race the new project.
-
-### Fix and recovery
-
-`scripts/02-setup.sh` now waits for `AIProjectClient.agents.list()` to succeed before deploying the initial agent. It retries only transient `404`, `409`, `429`, and `5xx` responses for up to 150 seconds.
-
-Resume the same generated environment by passing its suffix; do not create another environment and do not run the individual deployment commands manually:
-
-```bash
-bash scripts/02-setup.sh --suffix NNNNNN
+```text
+rg-contoso-travel-NNNNNN is not fully torn down (azd down exit code <code>). Remaining resources:
+  Microsoft.CognitiveServices/accounts
+  Microsoft.CognitiveServices/accounts/projects
+Azure is refusing to delete the Foundry account with its default project (CannotDeleteDefaultProject). This is an Azure platform issue outside this repository.
+The remaining account has no model deployments and incurs no charge.
+Run this script again later, or delete rg-contoso-travel-NNNNNN in the Azure portal once Azure resolves it.
+The local azd environment contoso-travel-NNNNNN is kept so that the rerun works.
 ```
 
-The command reuses `BRK330_SUBSCRIPTION` and `BRK330_LOCATION` if set. Export them again first if recovery starts in a new terminal.
+The resource group's deletion fails with `ResourceGroupDeletionTimeout` and rolls back. Deleting the resources yourself fails too:
 
-Provisioning and supplemental deployment are idempotent. The script selects the existing `brk330-NNNNNN` environment, verifies data-plane readiness, and continues the supported deployment sequence.
-
-<br/>
-
-## First supplemental deployment reports InvalidPrincipalId
-
-### Symptom
-
-The first supplemental deployment fails before Hosted Agent v1 exists:
-
-> `InvalidPrincipalId: The Principal ID 'ERROR: key not found in environment values ...' is not valid.`
+- the project: `CannotDeleteDefaultProject: Could not delete project because it is the default project for the account. The default project can only be deleted as part of deleting the account.`
+- the account: `CannotDeleteResource: Cannot delete resource while nested resources exist`, followed by the project's ID.
 
 ### Cause
 
-`azd env get-value` prints missing-key diagnostics to stdout. Command substitution captured that diagnostic as the Hosted Agent principal ID during the pre-agent infrastructure pass.
+An Azure platform issue, verified on 2026-11-30: Azure deletes a Foundry account's default project only as part of deleting the account, and refuses to delete the account while that project exists. So neither a direct deletion nor the resource group's deletion can remove them. It reproduced in `eastus2`, `eastus`, and `swedencentral`, with every API version from `2024-10-01` to `2026-11-15-preview`, and with a minimal account that has no deployments, agents, or connections. Setting the account's `defaultProject` to another value is accepted but ignored, while a project that isn't the default deletes normally. The delete operations have no force or cascade option, and azd's own Foundry provider (`microsoft.foundry`) deletes in the same order and meets the same issue. Neither the template nor the hooks cause it.
 
-### Fix and recovery
+Model deployments block the account's deletion as well (`CannotDeleteAccountWithDeployments`), which is why the `predown` hook deletes every model deployment before azd deletes the group.
 
-Setup now provisions with `azd up`. Bicep assigns no Hosted Agent role; the agent's postdeploy hook (`infra/hooks/agent-postdeploy.*`) assigns the Hosted Agent identity's Monitoring Reader role after the first deploy creates the identity, so no deployment reads a missing principal ID.
+### What is left
 
-Resume the same environment through `scripts/02-setup.sh --suffix NNNNNN`; do not run the failed Bicep deployment manually.
+Only the resource group with the Foundry account (`cog-<token>`) and its default project. The `predown` hook already deleted every model deployment, including the ones that steps 08 and 09 added, so nothing left behind is billed. azd deleted everything else: the web app, the Container Apps environment, the registry, monitoring, and the role assignments; `--purge` force-deleted the Log Analytics workspace.
 
-<br/>
+### What to do
 
-## Setup fails waiting for the Foundry project data plane
+- Run step 12 again later. It reuses the local azd environment it kept, and once Azure resolves the issue it finishes with `Deleted and purged rg-contoso-travel-NNNNNN.`
+- Or delete the resource group in the Azure portal once Azure resolves it, then remove the local environment with `azd env remove contoso-travel-NNNNNN`. That deletes only the local files under `.azure/contoso-travel-NNNNNN/`, including the steps' saved outputs.
+- Don't retry other deletion paths; the ones above were tested and fail the same way. A new environment gets a new random suffix and new resource names, so the leftover doesn't block another run.
 
-### Symptom
-
-`scripts/02-setup.sh` stops at **Waiting for the Foundry project data plane** with:
-
-> `Identity(object id: ...) does not have permissions for Microsoft.CognitiveServices/accounts/AIServices/agents/read actions.`
-
-### Cause
-
-The readiness check lists agents as the signed-in presenter. Subscription **Owner** does not include Foundry data-plane actions; the presenter needs **Foundry Project Manager** on the Foundry account. Setup previously checked readiness before the supplemental deployment's agent-only pass assigned that role.
-
-### Fix and recovery
-
-Setup now assigns the presenter's Foundry access first, then waits up to 10 minutes and retries `401` and `403` while the role assignment propagates. Resume the same environment through `scripts/02-setup.sh --suffix NNNNNN`.
-
-<br/>
-
-## Supplemental deployment rejects a second App Insights connection
-
-### Symptom
-
-The former supplemental deployment script failed with:
-
-> `Multiple connection with same category (AppInsights) created, we only allow to have 1 connection for category (AppInsights)`
-
-### Cause
-
-The `microsoft.foundry` provider now creates Log Analytics, Application Insights, and the project's `azd-appinsights-*` connection during `azd provision`. Supplemental Bicep used to create a second workspace, component, and connection.
-
-### Fix and recovery
-
-Supplemental Bicep now reuses the provider's resources from `AZURE_APPLICATION_INSIGHTS_RESOURCE_ID` and `AZURE_LOG_ANALYTICS_WORKSPACE_RESOURCE_ID` and no longer creates a connection. A failed earlier attempt can leave unused `log-brk330-*` and `appi-brk330-*` resources; teardown removes them with the resource group. Resume through `scripts/02-setup.sh --suffix NNNNNN`.
-
-<br/>
-
-## Portal user-assigned managed identity creation fails
-
-### Symptom
-
-The supplemental deployment fails on `Microsoft.ManagedIdentity/userAssignedIdentities` with `BadRequest: Bad request.` Direct CLI creation can return the same error, even without tags or in another region.
-
-### Recovery
-
-The generic response does not establish a tenant restriction or a specific root cause. If provider registration checks and direct creation still fail, retain the request correlation ID and timestamps for Azure support rather than repeatedly creating probe resources.
-
-The portal now uses the Container App's system-assigned identity, avoiding a separate user-assigned identity resource. Setup creates the app with a public placeholder image, grants its identity registry, Foundry, and telemetry access, then deploys the private portal image. It no longer sets `AZURE_CLIENT_ID`; validation reads `identity.principalId` from `WEB_CONTAINER_APP_RESOURCE_ID`.
-
-This is an alternative deployment path, not a confirmed fix for the original service error. System-assigned identity creation must still succeed in the subscription. Resume the existing environment with `scripts/02-setup.sh --suffix NNNNNN`; the active Hosted Agent v1 is reused.
-
-<br/>
-
-## Placeholder web revision reports Activation failed
-
-### Symptom
-
-The `contoso-travel-web` placeholder revision reports:
-
-> `Deployment Progress Deadline Exceeded. 0/1 replicas ready.`
-
-Its console log says:
-
-> `Listening on :80...`
-
-### Cause
-
-The public `mcr.microsoft.com/k8se/quickstart:latest` placeholder listens on port 80, while the Container App ingress originally targeted the final FastAPI port 8080. Azure could run the container but could not mark its revision ready.
-
-### Fix and recovery
-
-Supplemental Bicep now selects port 80 for the public placeholder and port 8080 for the real portal image. After `azd deploy web`, setup runs one final idempotent supplemental pass to preserve the deployed image and enforce the final registry, identity, ingress, and RBAC configuration.
-
-Let an already-running ARM deployment finish or fail; do not overlap another deployment. Then resume the same environment through `scripts/02-setup.sh --suffix NNNNNN`.
-
-### Preserve agent version on resume
-
-The Hosted Agent can already be active before a later supplemental or portal step fails. Setup checks for an existing active `contoso-travel` agent and reuses it, preserving baseline v1. It deploys the agent only when the project returns `404` for that exact agent name. A non-active existing version stops setup for diagnosis rather than creating another version.
+[`infra/README.md`](../infra/README.md#teardown) describes the `predown` hook and the teardown sequence.

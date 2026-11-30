@@ -1,8 +1,8 @@
-# BRK330 session source of truth
+# Session source of truth
 
-This is the working source of truth for delivering BRK330. It is based on:
+This is the working source of truth for delivering the session. It is based on:
 
-- `AITour27-BRK330.pdf`, especially the outline, demo transitions after slides 15, 29, and 35, and the closing principles.
+- The session deck (PDF), especially the outline, demo transitions after slides 15, 29, and 35, and the closing principles.
 - [Ship agents faster with expanded model choice, voice agents, and continuous optimization](https://azure.microsoft.com/en-us/blog/ship-agents-faster-with-expanded-model-choice-voice-agents-and-continuous-optimization/), especially "Turn production evidence into continuous improvement."
 
 ## The story
@@ -28,13 +28,13 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 
 ## Rules that keep the comparison fair
 
-1. **Separate the questions.** Exploring questions are for learning, training questions are for teaching, and testing questions are for grading. They never share a question, and the testing set uses scenarios (cities, receipts) that appear nowhere else. [`src/scripts/questions.py`](../src/scripts/questions.py) enforces this.
+1. **Separate the questions.** Exploring questions are for learning, training questions are for teaching, and testing questions are for grading. They never share a question, and the testing set uses scenarios (cities, receipts) that appear nowhere else. [`src/scripts/validate-questions.cs`](../src/scripts/validate-questions.cs) enforces this.
 2. **Build the scorecard from evidence.** The scorecard is drafted from v1's own traces, the agent, the exploring questions, and the Insights findings, then reviewed by a person. It is not hand-written in advance.
-3. **Use the same test for every version.** Same 24 testing questions, same scorecard version, same judge (`gpt-5.4-mini`), same pass threshold (0.5). If any of these change, rescore every version.
+3. **Use the same test for every version.** Same 24 testing questions, same scorecard version (the one [`src/agent/eval.yaml`](../src/agent/eval.yaml) pins), same judge (`gpt-5.4-mini`), same pass threshold (0.5). If any of these change, rescore every version.
 4. **Ask more than once.** Questions run three times in steps 04 and 07, so one noisy answer does not decide anything.
 5. **Change one thing per version.** v2 changes only the model. v2-alt changes only the model, to a smaller one trained on reviewed v1 answers. v3 changes only the instructions.
 6. **Report quality, speed, and cost separately.** A faster or cheaper version is only better if it keeps the policy decisions right.
-7. **A person decides.** Nothing goes live without a human choosing it with `bash scripts/11-promote.sh go-live`.
+7. **A person decides.** Nothing goes live without a human choosing it with step 11 `go-live` (`bash scripts/11-promote.sh go-live --label <label>` or `pwsh -File scripts/11-promote.ps1 go-live -Label <label>`).
 
 ## Demo 1: Make it work, and see where it struggles
 
@@ -45,7 +45,7 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 - The four portal scenarios show what v1 does well and where it falls short:
   - **BLOCK** is refused with a CT-11 citation.
   - **EVIDENCE** converts the receipt correctly.
-  - **HERO** plans a good trip but may not book it, and the portal honestly says "Not booked."
+  - **HERO** plans a good trip, but the portal's banner, worked out from the tool results, often says "Not booked," or "Not approved" when v1 also checked hotels over the nightly cap. It varies between runs.
   - **ACCESS** finds the accessible hotel and car but no flight fits the time window.
 - Steps 04 and 05 turn many runs into traces and Insights findings. In earlier runs, Insights found two patterns: v1 treated "nothing was blocked" as proof of compliance, and it presented incomplete results as facts. Exact wording varies between runs, so report what your run shows.
 
@@ -57,7 +57,7 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 - Show v1's score on the testing questions (step 07).
 - Live lever: **v2, Model Router**. Same instructions; the router picks a model per request.
 - Reference lever: **v2-alt, fine-tuned student**. A smaller model trained on reviewed v1 answers to the training questions. Run it before the session; show the result.
-- Compare with `bash scripts/07-score.sh compare`. Keep the version that keeps policy decisions right at an acceptable speed and cost. Keeping v1 is a valid outcome.
+- Compare with step 07 `compare`. Keep the version that keeps policy decisions right at an acceptable speed and cost. Keeping v1 is a valid outcome.
 
 ## Demo 3: Make it scale
 
@@ -80,10 +80,10 @@ The optimizer's own practice scores are hints for review, not results. The only 
 
 ## Copilot recording prompt
 
-Use GitHub Copilot Agent mode in VS Code from a clean checkpoint, with the Microsoft Learn MCP server enabled. Copilot must pause before creating, deploying, or deleting cloud resources.
+Use GitHub Copilot Agent mode in VS Code from a clean checkpoint, with the Microsoft Learn MCP server enabled. Copilot must pause before creating, deploying, or deleting cloud resources. The clips in `delivery-resources/` were recorded with the earlier Python version of the concierge; a new recording follows the .NET stack below.
 
 ```text
-Build the "Make it work" checkpoint for BRK330.
+Build the "Make it work" checkpoint for the Contoso Travel concierge.
 
 Read the repository's Demo 1 brief, architecture guidance, fixture
 documentation, and acceptance criteria before changing files. Use the
@@ -92,12 +92,13 @@ hosting, tracing, and deployment choices against current official
 documentation.
 
 Follow the current Microsoft Foundry hosted-agent golden path:
-- Python 3.13
+- .NET 11
 - Responses protocol
 - Agent Framework
-- Azure Developer CLI with the microsoft.foundry extension
-- Microsoft Foundry hosted agent named contoso-travel
-- a FastAPI web experience that calls the hosted agent
+- Azure Developer CLI with the azure.ai.agents extension
+- Microsoft Foundry hosted agent named contoso-travel, in container mode
+- a Blazor web app that calls the hosted agent through the Foundry
+  project's agent endpoint
 - built-in trace instrumentation connected to Application Insights
 
 Build only the baseline "Make it work" experience:
@@ -107,9 +108,9 @@ Build only the baseline "Make it work" experience:
 - the Krystal hero request and one noncompliant request
 - one external, version-controlled agent instruction source
 - reproducible setup and teardown using a new randomly named resource
-   group: rg-aitour-brk330-<number>
+   group: rg-contoso-travel-<number>
 
-Never access or modify rg-brk330-concierge.
+Never access or modify any other resource group.
 
 First inspect the repository, verify the applicable Foundry quickstarts,
 propose the implementation plan and expected files, and stop for review.
@@ -136,22 +137,22 @@ The self-paced path needs Microsoft Foundry in an Azure subscription. There is n
 
 - Azure subscription with billing, and permission to create a resource group, deploy resources, and assign roles.
 - `eastus2`, or another region that has every model in [`infra/README.md`](../infra/README.md#models-and-capacity) with enough quota. Preflight checks this.
-- The dev container (it includes `az`, `azd`, the Foundry extensions, and Python).
+- GitHub Codespaces or the Dev Container. It includes the .NET 11 SDK, Azure CLI with Bicep, the Azure Developer CLI and its extensions, the GitHub CLI, PowerShell 7, and Node.js for the slide preview. The same tools installed locally work too; on Windows, the scripts need PowerShell 7.6 or later.
 - GitHub Copilot and the Microsoft Learn MCP server, to rebuild the recorded Copilot workflow.
 - Agent Optimizer in the target project. It's generally available, so no preview sign-up is needed.
 - A commitment to run step 12 when finished.
 
 ### Safety
 
-- Setup creates a new `rg-aitour-brk330-<number>` resource group; teardown deletes only that group, after two confirmations.
-- No script touches `rg-brk330-concierge`.
+- Setup creates a new `rg-contoso-travel-<number>` resource group; teardown deletes only that group, after two confirmations. Azure currently can leave the group's Foundry account and its default project behind, without model deployments or charges; see [troubleshooting](troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project).
+- The scripts refuse every other resource group.
 - Private outputs (answers, traces, review sheets, job IDs, scores) stay under the ignored `.azure/<environment>/` folder. Do not commit them.
 
 ## Repository principles
 
-- `data/` holds `fixtures/`, `questions/`, and two small guidance files.
-- The numbered scripts in `scripts/` are the single workflow. Everything they call lives in `src/`.
-- `src/agent/fixtures/` is generated during packaging and never tracked.
+- `data/` holds `fixtures/`, `questions/`, and three small JSON files: the portal prompts, the scorecard guidance, and the fine-tuning review rules.
+- The numbered steps in `scripts/` are the single workflow, each as a bash and a PowerShell script. Everything they call lives in `src/`.
+- The agent and portal images copy `data/fixtures/` as it is; no generated copy is tracked.
 - Attendee guidance lives in `instructions/`, reference material in `docs/`, presenter material in `delivery-resources/`.
 - Follow the latest Microsoft Foundry quickstarts for SDKs, tooling, deployment, evaluation, optimization, tracing, and cleanup.
 

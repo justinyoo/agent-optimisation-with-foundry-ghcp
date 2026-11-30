@@ -226,7 +226,7 @@ internal static class Validation
 
             if (result.ResolvedFiles.Count > 0)
             {
-                lines.Add($"  Clean now, so remove them from RepositoryChecks.{nameof(RepositoryChecks.SessionCodePending)}: {string.Join(", ", result.ResolvedFiles)}.");
+                lines.Add($"  Clean now, so remove them from the rule's pending files in RepositoryChecks.{nameof(RepositoryChecks.NameRules)}: {string.Join(", ", result.ResolvedFiles)}.");
             }
         }
 

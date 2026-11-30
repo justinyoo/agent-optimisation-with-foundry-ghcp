@@ -1,5 +1,5 @@
 {
-  "description": "Sample prompts shown in the Travel Concierge Portal. Each message, followed by attachment_prefix and its comma-separated attachments when it has any, must equal the exploring question with the same id. src/scripts/questions.py checks this.",
+  "description": "Sample prompts shown in the Travel Concierge Portal. Each message, followed by attachment_prefix and its comma-separated attachments when it has any, must equal the exploring question with the same id. src/scripts/validate-questions.cs checks this.",
   "attachment_prefix": "\n\nAttached receipt fixture IDs: ",
   "prompts": [
     {

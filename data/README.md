@@ -49,12 +49,12 @@ Each row has a `category` and a `split`. The review sheet in step 09 is pre-fill
 
 ### Testing
 
-The testing set uses scenarios that appear nowhere else: Toronto, Chicago, San Francisco, Madrid, Zurich, Tokyo, and receipts `REC-003` and `REC-004`. A version can only do well here by handling new situations, not by remembering familiar ones. [`src/scripts/questions.py`](../src/scripts/questions.py) checks these rules every time `scripts/01-validate.sh` runs.
+The testing set uses scenarios that appear nowhere else: Toronto, Chicago, San Francisco, Madrid, Zurich, Tokyo, and receipts `REC-003` and `REC-004`. A version can only do well here by handling new situations, not by remembering familiar ones. [`src/scripts/validate-questions.cs`](../src/scripts/validate-questions.cs) checks these rules every time `scripts/01-validate` runs.
 
 ## Fixtures
 
-Generated copies under `src/agent/fixtures/` are packaging output and never the source of truth. Validate the originals with:
+The fixtures under [`fixtures/`](fixtures/README.md) are the only source of truth: the agent and portal images copy the folder as it is, and nothing generates copies elsewhere in the repository. Validate them from the repository root (the same command in bash and PowerShell):
 
 ```bash
-.venv/bin/python src/scripts/validate_fixtures.py
+dotnet run --file src/scripts/validate-fixtures.cs
 ```
