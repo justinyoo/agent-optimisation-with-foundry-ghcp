@@ -2,12 +2,16 @@
 
   <!--
     Deterministic domain layer of the Contoso Travel Concierge: fixture loading, the travel policy
-    engine, and the tools the hosted agent exposes to the model. Lives under src/agent because the
-    agent's Docker build context is src/agent, so it must not reference src/shared.
+    engine, the tools the hosted agent exposes to the model, and the agent's configuration loading.
+    The agent image builds only the src/agent projects (see src/agent/Dockerfile.dockerignore), so
+    this project must not reference src/shared. Azure.Identity supplies the credential types of the
+    optimization resolver API.
   -->
 
   <ItemGroup>
+    <PackageReference Include="Azure.Identity" />
     <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
 </Project>

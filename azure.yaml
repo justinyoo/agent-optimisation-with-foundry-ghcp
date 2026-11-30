@@ -52,27 +52,21 @@ services:
     contoso-travel:
         project: src/agent
         host: azure.ai.agent
-        language: python
-        hooks:
-            prepackage:
-                posix:
-                    shell: sh
-                    run: |
-                        set -eu
-                        rm -rf fixtures
-                        cp -R ../../data/fixtures fixtures
+        language: docker
+        docker:
+            path: Dockerfile
+            context: ../..
+            remoteBuild: true
+        startupCommand: dotnet run --project ContosoTravel.Agent
         uses:
             - ai-project
         env:
-            APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING}
             AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
             CONTOSO_CONFIGURATION: ${CONTOSO_CONFIGURATION}
             CONTOSO_INSTRUCTION_SHA: ${CONTOSO_INSTRUCTION_SHA}
             OPTIMIZATION_CANDIDATE_ID: ${CONTOSO_CONFIGURATION}
             OPTIMIZATION_LOCAL_DIR: .agent_configs
-        codeConfiguration:
-            entryPoint: main.py
-            runtime: python_3_13
+            OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: 'true'
         container:
             resources:
                 cpu: "0.5"
@@ -82,7 +76,6 @@ services:
         kind: hosted
         metadata:
             tags:
-                - BRK330
                 - Agent Framework
                 - Hosted Agent
                 - Responses Protocol

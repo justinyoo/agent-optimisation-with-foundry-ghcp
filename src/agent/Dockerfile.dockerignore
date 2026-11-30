@@ -1,0 +1,14 @@
+# The agent image's build context is the repository root. azd remote builds and Docker BuildKit read
+# <Dockerfile>.dockerignore before <context>/.dockerignore, so this allowlist replaces the root file.
+*
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+!src/agent/ContosoTravel.Agent/**
+!src/agent/ContosoTravel.Agent.Tools/**
+!src/agent/.agent_configs/**
+!data/fixtures/**
+**/bin
+**/obj
+**/*.user
+**/.env

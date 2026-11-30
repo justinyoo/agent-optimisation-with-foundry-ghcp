@@ -97,7 +97,10 @@ from pathlib import Path
 manifest = yaml.safe_load(Path("azure.yaml").read_text(encoding="utf-8"))
 assert manifest["infra"]["provider"] == "microsoft.foundry"
 assert set(manifest["services"]) == {"ai-project", "contoso-travel", "web"}
-assert manifest["services"]["contoso-travel"]["codeConfiguration"]["runtime"] == "python_3_13"
+agent_service = manifest["services"]["contoso-travel"]
+assert agent_service["language"] == "docker"
+assert agent_service["docker"]["context"] == "../.."
+assert agent_service["docker"]["path"] == "Dockerfile"
 capacity = {
   deployment["name"]: deployment["sku"]["capacity"]
   for deployment in manifest["services"]["ai-project"]["deployments"]
