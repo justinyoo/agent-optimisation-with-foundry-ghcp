@@ -5,10 +5,10 @@ usage() {
   cat <<'EOF'
 Build v2: the same agent and instructions, but Model Router picks the model.
 
-Usage: bash infra/08-model-router.sh [--mode balanced|quality] [--activate] [--environment brk330-NNNNNN]
+Usage: bash scripts/08-model-router.sh [--mode balanced|quality] [--activate] [--environment brk330-NNNNNN]
 
 --mode balanced (default) builds v2 on the model-router deployment that
-bash infra/02-setup.sh created (Balanced routing: cheapest model within a small
+bash scripts/02-setup.sh created (Balanced routing: cheapest model within a small
 quality band).
 
 --mode quality builds v2-quality: it creates or reuses a second deployment,
@@ -42,7 +42,7 @@ case "$mode" in
 esac
 
 use_environment "$environment_arg"
-[[ -n "$(version_for v1)" ]] || fail 9 'v1 is not recorded. Run bash infra/02-setup.sh first.'
+[[ -n "$(version_for v1)" ]] || fail 9 'v1 is not recorded. Run bash scripts/02-setup.sh first.'
 
 ensure_quality_router() {
   local account url state
@@ -78,4 +78,4 @@ fi
 
 [[ "$activate" != true ]] || go_live "$version"
 smoke_test "$version"
-printf 'Next: bash infra/07-score.sh run --label %s\n' "$label"
+printf 'Next: bash scripts/07-score.sh run --label %s\n' "$label"

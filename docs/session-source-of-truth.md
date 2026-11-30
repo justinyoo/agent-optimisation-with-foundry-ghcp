@@ -34,7 +34,7 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 4. **Ask more than once.** Questions run three times in steps 04 and 07, so one noisy answer does not decide anything.
 5. **Change one thing per version.** v2 changes only the model. v2-alt changes only the model, to a smaller one trained on reviewed v1 answers. v3 changes only the instructions.
 6. **Report quality, speed, and cost separately.** A faster or cheaper version is only better if it keeps the policy decisions right.
-7. **A person decides.** Nothing goes live without a human choosing it with `bash infra/11-promote.sh go-live`.
+7. **A person decides.** Nothing goes live without a human choosing it with `bash scripts/11-promote.sh go-live`.
 
 ## Demo 1: Make it work, and see where it struggles
 
@@ -57,7 +57,7 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 - Show v1's score on the testing questions (step 07).
 - Live lever: **v2, Model Router**. Same instructions; the router picks a model per request.
 - Reference lever: **v2-alt, fine-tuned student**. A smaller model trained on reviewed v1 answers to the training questions. Run it before the session; show the result.
-- Compare with `bash infra/07-score.sh compare`. Keep the version that keeps policy decisions right at an acceptable speed and cost. Keeping v1 is a valid outcome.
+- Compare with `bash scripts/07-score.sh compare`. Keep the version that keeps policy decisions right at an acceptable speed and cost. Keeping v1 is a valid outcome.
 
 ## Demo 3: Make it scale
 
@@ -150,7 +150,7 @@ The self-paced path needs Microsoft Foundry in an Azure subscription. There is n
 ## Repository principles
 
 - `data/` holds `fixtures/`, `questions/`, and two small guidance files.
-- The numbered scripts in `infra/` are the single workflow. Everything they call lives in `src/`.
+- The numbered scripts in `scripts/` are the single workflow. Everything they call lives in `src/`.
 - `src/agent/fixtures/` is generated during packaging and never tracked.
 - Attendee guidance lives in `instructions/`, reference material in `docs/`, presenter material in `delivery-resources/`.
 - Follow the latest Microsoft Foundry quickstarts for SDKs, tooling, deployment, evaluation, optimization, tracing, and cleanup.

@@ -38,4 +38,4 @@ Live quota check against the learner-selected subscription in East US 2 on Octob
 | v2 | `model-router` | `model-router` `2025-11-18` | Generally available | 300 | 11,439 | May 20, 2027 |
 | v2-alt base | `gpt-4.1-mini` | `gpt-4.1-mini` `2025-04-14` | Legacy; `globalFineTune` and `devTierFineTune` | 100 | 449,610 (500 fine-tuning units) | April 14, 2027 |
 
-Quota is subscription-specific and can change after this check. `infra/preflight.sh` is the source of truth before every rebuild or recording. `gpt-4.1-mini` is intentionally accepted for the December 2026 delivery because it remains supported until April 14, 2027. `gpt-oss` models are intentionally excluded from this session.
+Quota is subscription-specific and can change after this check. `scripts/preflight.sh` is the source of truth before every rebuild or recording. `gpt-4.1-mini` is intentionally accepted for the December 2026 delivery because it remains supported until April 14, 2027. `gpt-oss` models are intentionally excluded from this session.

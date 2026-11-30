@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Ask Agent Insights to read recent traces and explain where the agent struggles.
 
-Usage: bash infra/05-insights.sh [--label v1] [--inspect] [--lookback-hours N] [--environment brk330-NNNNNN]
+Usage: bash scripts/05-insights.sh [--label v1] [--inspect] [--lookback-hours N] [--environment brk330-NNNNNN]
 
 By default this starts one Insights run over the last 3 hours of traces using
 the insights-judge deployment, waits for it, prints the findings, and saves
@@ -40,7 +40,7 @@ done
 use_environment "$environment_arg"
 label_key "$label" >/dev/null
 [[ -f "$state_root/questions/exploring-v$(version_for "$label")-latest.json" ]] || \
-  printf 'Tip: run bash infra/04-run-questions.sh --label %s first so there are fresh traces to read.\n' "$label"
+  printf 'Tip: run bash scripts/04-run-questions.sh --label %s first so there are fresh traces to read.\n' "$label"
 save_file="$state_root/insights/findings.json"
 [[ "$label" == v1 ]] || save_file="$state_root/insights/findings-$label.json"
 

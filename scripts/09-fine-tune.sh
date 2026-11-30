@@ -6,7 +6,7 @@ usage() {
 Build a fine-tuned student: teach a smaller model (gpt-4.1-mini) from a teacher
 version's reviewed answers.
 
-Usage: bash infra/09-fine-tune.sh PHASE [--teacher-label v1|v3|v3-tools] [--activate] [--environment brk330-NNNNNN]
+Usage: bash scripts/09-fine-tune.sh PHASE [--teacher-label v1|v3|v3-tools] [--activate] [--environment brk330-NNNNNN]
 
 Phases, in order:
   generate  Ask the teacher the 48 training questions (fresh conversation each time).
@@ -107,7 +107,7 @@ case "$phase" in
     .venv/bin/python src/scripts/run_questions.py --set training --version "$teacher_version" --repeats 1
     date -u '+%Y-%m-%dT%H:%M:%SZ' > "$run_dir/generation-complete.txt"
     printf 'Asked %s all training questions without changing the portal.\n' "$teacher"
-    printf 'Wait a few minutes for traces to arrive, then run: bash infra/09-fine-tune.sh harvest\n'
+    printf 'Wait a few minutes for traces to arrive, then run: bash scripts/09-fine-tune.sh harvest\n'
     ;;
 
   harvest)
@@ -162,7 +162,7 @@ case "$phase" in
       --validation "$validation_file" \
       --provenance "$provenance_file"
     sha256sum "$train_file" "$validation_file" "$provenance_file"
-    printf 'Training files are ready. Next: bash infra/09-fine-tune.sh submit\n'
+    printf 'Training files are ready. Next: bash scripts/09-fine-tune.sh submit\n'
     ;;
 
   submit)
@@ -271,7 +271,7 @@ EOF
         --job-id "$job_id" --deployment-name "$student_deployment" \
         --model-format OpenAI --sku DeveloperTier --capacity 100 --version 1 --no-prompt
     fi
-    printf 'Next: bash infra/09-fine-tune.sh agent\n'
+    printf 'Next: bash scripts/09-fine-tune.sh agent\n'
     ;;
 
   agent)
@@ -295,6 +295,6 @@ EOF
     fi
     [[ "$activate" != true ]] || go_live "$version"
     smoke_test "$version"
-    printf 'Next: bash infra/07-score.sh run --label %s\n' "$student_label"
+    printf 'Next: bash scripts/07-score.sh run --label %s\n' "$student_label"
     ;;
 esac

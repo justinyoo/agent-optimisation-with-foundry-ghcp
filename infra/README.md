@@ -1,56 +1,13 @@
 # Infrastructure
 
-> **Which script do I run next, and what will it change?** The scripts are numbered in the order you use them. Each one prints `--help`, tells you what to run next, and can be run again safely.
+> **What does setup create in Azure, and who gets which role?** This folder holds the Azure template and its reference: the models setup deploys and the roles it assigns. You do not run anything here; the numbered scripts in [`scripts/`](../scripts/README.md) deploy it for you.
 
-```text
-Make it work                01 validate -> 02 setup -> 03 check
-Understand where it struggles   04 run questions -> 05 insights
-Make it better              06 scorecard -> 07 score v1
-                            08 model router (v2)   -> 07 score v2
-                            09 fine-tune (v2-alt)  -> 07 score v2-alt
-Make it scale               10 optimize -> 11 promote (v3) -> 07 score v3 -> 07 compare
-Clean up                    12 teardown
-```
+> **`scripts/` or `src/scripts/`?** The root [`scripts/`](../scripts/README.md) folder holds the shell entry points you run, one per step (`bash scripts/02-setup.sh`). [`src/scripts/`](../src/scripts/README.md) holds the application code those steps call; you rarely run it directly.
 
-## Scripts
+## Templates
 
-| Step | Script | Changes in Azure | What it does |
-|---:|---|---|---|
-| 01 | [`01-validate.sh`](01-validate.sh) | Nothing | Checks fixtures, the three question sets, the scorecard inputs, tests, and templates. Setup runs it for you. |
-| 02 | [`02-setup.sh`](02-setup.sh) | Creates billable resources | Signs you in if needed, proposes your subscription and `eastus2`, checks quota, then builds everything: five model deployments, Hosted Agent v1, monitoring, and the portal. |
-| 03 | [`03-check.sh`](03-check.sh) | Nothing (reads only) | Confirms the five models, the agent, the portal, permissions, and traces are all healthy. |
-| 04 | [`04-run-questions.sh`](04-run-questions.sh) | Billable model calls | Asks one version a whole question set (default: v1, exploring set, 3 times each) so its traces are ready to study. |
-| 05 | [`05-insights.sh`](05-insights.sh) | Billable analysis | Runs Agent Insights over recent traces with `insights-judge` and saves the findings. |
-| 06 | [`06-scorecard.sh`](06-scorecard.sh) | Uploads datasets; billable draft | Drafts the scorecard from v1's traces, the agent, the exploring questions, and the Insights findings. Reuses it if it exists. |
-| 07 | [`07-score.sh`](07-score.sh) | Billable scoring in `run`; reads only in `compare` | Scores one version on the 24 testing questions, or prints the comparison table. |
-| 08 | [`08-model-router.sh`](08-model-router.sh) | New agent version; `--mode quality` also adds a model deployment | Builds v2: same instructions, Model Router picks the model (Balanced). `--mode quality` builds v2-quality on a Quality-mode router. |
-| 09 | [`09-fine-tune.sh`](09-fine-tune.sh) | Billable job, model deployment, new agent version | Builds a smaller model taught from a teacher's reviewed answers: v2-alt from v1 (default), or v3-student with `--teacher-label v3`. |
-| 10 | [`10-optimize.sh`](10-optimize.sh) | Billable optimizer job | Lets Agent Optimizer propose three instruction changes from the version you pick, using practice questions only. |
-| 11 | [`11-promote.sh`](11-promote.sh) | New agent version; `go-live` switches the portal | Turns a reviewed candidate into v3, optionally runs v3's instructions on Model Router as v3-router (`router`), or switches the portal to the version you choose. |
-| 12 | [`12-teardown.sh`](12-teardown.sh) | Deletes the environment | Asks twice, then deletes and purges the generated resource group. |
-
-Helpers you do not run directly:
-
-- [`_common.sh`](_common.sh) holds the shared sign-in check, safety checks, and version labels.
-- [`preflight.sh`](preflight.sh) checks the region, model versions, and quota. Setup calls it.
-- [`deploy-supplemental.sh`](deploy-supplemental.sh) and [`supplemental.bicep`](supplemental.bicep) add the portal and the permissions the provider does not create.
-- [`switch-agent-version.py`](switch-agent-version.py) shows or changes which version the portal uses.
-
-## Version labels
-
-Every change creates a new, unchangeable agent version. The scripts remember which version is which in the azd environment, so you only need to remember the labels.
-
-| Label | What changed | Built by | Model |
-|---|---|---|---|
-| v1 | Starting point | 02 | `gpt-5.4` |
-| v2 | Model choice | 08 | `model-router` (Balanced routing) |
-| v2-quality | Model choice, Quality routing | 08 `--mode quality` | `model-router-quality` (Quality routing, capacity 300) |
-| v2-alt | Smaller trained model | 09 | `contoso-student` (fine-tuned `gpt-4.1-mini`) |
-| v3 | Instructions, proposed by the optimizer and reviewed by you | 11 | The model of the version you optimized |
-| v3-router | v3's instructions on Model Router (optional) | 11 `router` | `model-router` (Balanced) |
-| v3-student | v3's instructions on a model fine-tuned from v3's answers (optional) | 09 `--teacher-label v3` | `contoso-student-v3` (fine-tuned `gpt-4.1-mini`) |
-
-v2 and v2-alt both start from v1 and change one thing each. Only `go-live` (or `--activate`) changes what the portal uses.
+- [`azure.yaml`](../azure.yaml) uses the `microsoft.foundry` provider, which creates the Foundry account and project, the model deployments below, the container registry, and monitoring.
+- [`supplemental.bicep`](supplemental.bicep) adds the portal and the permissions the provider does not create. [`scripts/deploy-supplemental.sh`](../scripts/deploy-supplemental.sh) deploys it; setup calls it for you.
 
 ## Models and capacity
 
@@ -66,24 +23,34 @@ Setup deploys every model the session needs, so nobody waits on a manual deploym
 
 The fine-tuned `contoso-student` is deployed by step 09 on Developer tier. Preflight refuses to start if any core model lacks the quota above.
 
-## Getting started
+## RBAC
 
-```bash
-bash infra/02-setup.sh
-```
+Roles are resolved by name during deployment so current Azure role-definition IDs are used. The setup principal must be able to create resources and role assignments.
 
-Press Enter to keep the proposed subscription and `eastus2`, then confirm. For automation:
+The assignments follow the current [Microsoft Foundry RBAC guidance](https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry?tabs=owner%2Cfoundry#built-in-roles) and [Agent Insights prerequisites](https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights#prerequisites). See [`docs/troubleshooting.md`](../docs/troubleshooting.md) for rationale and recovery steps.
 
-```bash
-bash infra/02-setup.sh --subscription "<subscription-name-or-id>" --location eastus2 --yes
-```
+| Principal | Scope | Role | Capability validated |
+|---|---|---|---|
+| Signed-in presenter | Subscription or generated resource group | Owner, or equivalent resource-create plus role-assignment permissions | Provision the isolated environment and assign least-privilege runtime roles. |
+| Signed-in presenter | Foundry account | Foundry Project Manager | Required for Hosted Agent Insights and project development workflows. |
+| Signed-in presenter | Application Insights | Monitoring Reader | Read traces and monitoring evidence in the portal/query APIs. |
+| Foundry project managed identity | Foundry account | Foundry User | Let Agent Insights resolve Hosted Agent data-plane metadata and run analysis. This matches the known-good reference deployment. |
+| Foundry project managed identity | Provider-managed resources | Provider-assigned roles | Build and pull Hosted Agent images, invoke models, and connect platform telemetry. The Foundry provider owns these assignments. |
+| Hosted Agent version identity | Foundry project/model access | Provider-assigned roles | Invoke configured models/tools. Each immutable version receives its platform identity and provider access. |
+| Hosted Agent version identity | Application Insights | Monitoring Reader | Let Insights correlate/read the agent's monitoring evidence. |
+| Hosted Agent version identity | Application Insights | Monitoring Metrics Publisher | Emit telemetry when Entra-based monitoring authorization is used. |
+| FastAPI system-assigned identity | Foundry project | Foundry Agent Consumer | Invoke `contoso-travel` without broader development access. |
+| FastAPI system-assigned identity | Foundry account | Foundry User | Read the endpoint version selector and immutable version metadata displayed by the demo surface. The Hosted Agent data plane evaluates `AIServices/agents/read` at the parent account scope. |
+| FastAPI system-assigned identity | Session ACR | AcrPull | Pull the deployed web image from the explicitly configured RBAC-mode registry. |
+| FastAPI system-assigned identity | Application Insights | Monitoring Metrics Publisher | Export FastAPI traces and metrics. |
 
-Every later script uses the selected azd environment. Pass `--environment brk330-NNNNNN` if you work with more than one.
+The portal first deploys a public placeholder image with its system-assigned identity, then assigns these runtime roles. Only after that deployment completes does setup enable registry authentication with `identity: 'system'` and deploy the private portal image. `DefaultAzureCredential` selects the system-assigned identity without `AZURE_CLIENT_ID`. The identity is deleted with the Container App; recreating the app requires assigning roles to its new principal.
 
-## Safety
+### Validation
 
-- Generated environments use `rg-aitour-brk330-NNNNNN`. Every script refuses other resource groups and always refuses `rg-brk330-concierge`.
-- Nothing deletes agent versions, jobs, datasets, or traces except step 12.
-- Private outputs (answers, traces, review sheets, job IDs, scores) stay under the ignored `.azure/<environment>/` folder.
+- `scripts/preflight.sh` checks presenter authentication, subscription, model catalog, and core prerequisites before resource creation.
+- `scripts/deploy-supplemental.sh` resolves role IDs and deploys runtime assignments idempotently.
+- `scripts/03-check.sh` checks the five model deployments, the agent, web health, web identity assignments, and trace ingestion.
+- Fine-tuning and evaluation commands use the signed-in presenter identity and the scoped Foundry roles established by setup; preflight stops when required access is unavailable.
 
-See [`rbac-matrix.md`](rbac-matrix.md) for who needs which role and why.
+Do not copy role GUIDs from the prototype. If a documented role cannot be resolved by name, setup stops rather than substituting a broader role silently.

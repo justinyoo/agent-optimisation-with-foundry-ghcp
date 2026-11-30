@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Delete and purge a generated BRK330 environment.
 
-Usage: bash infra/12-teardown.sh [--environment brk330-NNNNNN]
+Usage: bash scripts/12-teardown.sh [--environment brk330-NNNNNN]
 
 The script refuses resource groups outside the rg-aitour-brk330-* namespace and
 always refuses rg-brk330-concierge. It requires two interactive confirmations:

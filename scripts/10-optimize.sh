@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Let Agent Optimizer try better instructions for the version you picked.
 
-Usage: bash infra/10-optimize.sh PHASE [--from-label v1|v2|v2-quality|v2-alt] [--candidate ID] [--watch]
+Usage: bash scripts/10-optimize.sh PHASE [--from-label v1|v2|v2-quality|v2-alt] [--candidate ID] [--watch]
                                   [--environment brk330-NNNNNN]
 
 Phases:
@@ -15,7 +15,7 @@ Phases:
           checking until the job finishes.
   apply   Download one candidate's files into src/agent/.agent_configs/<ID>/.
 
-Nothing goes live here. Read every candidate, then use infra/11-promote.sh to
+Nothing goes live here. Read every candidate, then use scripts/11-promote.sh to
 turn the one you trust into v3 and retest it on the testing questions.
 EOF
 }
@@ -49,7 +49,7 @@ operation_id_file="$state_dir/operation-id.txt"
 case "$phase" in
   submit)
     if [[ -s "$operation_id_file" ]]; then
-      printf 'Reusing optimizer job %s. Check it with: bash infra/10-optimize.sh status\n' "$(cat "$operation_id_file")"
+      printf 'Reusing optimizer job %s. Check it with: bash scripts/10-optimize.sh status\n' "$(cat "$operation_id_file")"
       exit 0
     fi
     key="$(label_key "$from_label")"
@@ -116,7 +116,7 @@ PY
     [[ -n "$operation_id" ]] || fail 8 "No optimizer job ID returned; read $log."
     printf '%s\n' "$operation_id" > "$operation_id_file"
     printf '%s\n' "$from_label" > "$state_dir/from-label.txt"
-    printf 'Optimizer job started: %s\nCheck it with: bash infra/10-optimize.sh status\n' "$operation_id"
+    printf 'Optimizer job started: %s\nCheck it with: bash scripts/10-optimize.sh status\n' "$operation_id"
     ;;
 
   status)
@@ -129,7 +129,7 @@ PY
     (cd src/agent && azd ai agent optimize status "$operation_id" --output json --no-prompt) > "$state_dir/status.json"
     printf '\nFull details saved to %s/status.json\n' "$state_dir"
     printf 'Read every candidate before choosing one. A higher practice score is a hint, not proof.\n'
-    printf 'Download one with: bash infra/10-optimize.sh apply --candidate <ID>\n'
+    printf 'Download one with: bash scripts/10-optimize.sh apply --candidate <ID>\n'
     ;;
 
   apply)
@@ -155,6 +155,6 @@ PY
     [[ -s "src/agent/.agent_configs/$candidate/metadata.yaml" ]] || fail 10 "Candidate files did not arrive in src/agent/.agent_configs/$candidate/."
     printf 'Candidate files: src/agent/.agent_configs/%s/\n' "$candidate"
     printf 'Compare its instructions.md with the baseline, then run:\n'
-    printf '  bash infra/11-promote.sh deploy --candidate %s\n' "$candidate"
+    printf '  bash scripts/11-promote.sh deploy --candidate %s\n' "$candidate"
     ;;
 esac

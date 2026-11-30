@@ -2,7 +2,7 @@
 
 Implementation for the Contoso Travel Concierge and its continuous-improvement workflow.
 
-> This folder contains implementation internals. Speakers and attendees should run the documented workflow from [`../instructions/`](../instructions/README.md) using the numbered steps under [`../infra/`](../infra/README.md), rather than invoking source files directly.
+> This folder contains implementation internals. Speakers and attendees should run the documented workflow from [`../instructions/`](../instructions/README.md) using the numbered steps under [`../scripts/`](../scripts/README.md), rather than invoking source files directly.
 
 | Folder | Purpose |
 |---|---|
@@ -11,4 +11,4 @@ Implementation for the Contoso Travel Concierge and its continuous-improvement w
 | [`scripts/`](scripts/README.md) | Question runner, scorecard builder, score comparison, Insights runner, and fixture checks used by the numbered steps. |
 | [`training/`](training/) | Turns reviewed v1 answers into fine-tuning files (step 09). |
 | [`../data/fixtures/`](../data/fixtures/README.md) | Canonical runtime catalogs, traveler profiles, policy, receipts, and itineraries. |
-| [`../infra/`](../infra/README.md) | Numbered Azure provisioning, validation, optimization, routing, and cleanup workflow. |
+| [`../scripts/`](../scripts/README.md) | Numbered Azure provisioning, validation, optimization, routing, and cleanup workflow. |

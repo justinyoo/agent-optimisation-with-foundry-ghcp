@@ -7,12 +7,17 @@
 .venv/
 **/__pycache__/
 **/*.py[cod]
+**/bin/
+**/obj/
 data/questions/
 delivery-resources/
 docs/
 img/
 infra/
 instructions/
+scripts/
 src/agent/
 src/scripts/
+src/training/
+tests/
 *.log

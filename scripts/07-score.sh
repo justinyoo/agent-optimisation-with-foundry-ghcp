@@ -6,8 +6,8 @@ usage() {
 Score versions on the testing questions with the same scorecard, then compare.
 
 Usage:
-  bash infra/07-score.sh run --label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student [--repeats N] [--environment brk330-NNNNNN]
-  bash infra/07-score.sh compare [--environment brk330-NNNNNN]
+  bash scripts/07-score.sh run --label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student [--repeats N] [--environment brk330-NNNNNN]
+  bash scripts/07-score.sh compare [--environment brk330-NNNNNN]
 
 run      Scores one version on the 24 testing questions (default 3 repeats, so
          one noisy answer does not decide the result). Records each run in
@@ -73,4 +73,4 @@ for (( round = 1; round <= repeats; round++ )); do
   jq -nc --arg lbl "$label" --arg ver "$version" --arg eval_id "$eval_id" --arg run_id "$run_id" --arg name "$name" \
     '{"label": $lbl, "version": $ver, "eval_id": $eval_id, "run_id": $run_id, "name": $name}' >> "$scores_dir/runs.jsonl"
 done
-printf 'Done. Compare versions with: bash infra/07-score.sh compare\n'
+printf 'Done. Compare versions with: bash scripts/07-score.sh compare\n'

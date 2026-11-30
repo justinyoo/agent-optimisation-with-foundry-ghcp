@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Provision and deploy a reproducible BRK330 environment.
 
-Usage: bash infra/02-setup.sh [--subscription NAME_OR_ID] [--location REGION] [--suffix NNNNNN] [--yes]
+Usage: bash scripts/02-setup.sh [--subscription NAME_OR_ID] [--location REGION] [--suffix NNNNNN] [--yes]
 
 The command validates the repository, signs you in only if needed, proposes the
 active Azure subscription and eastus2 as defaults, runs preflight, and deploys
@@ -57,12 +57,12 @@ run_step() {
     printf '  Full log: %s\n' "$setup_log" >&2
   fi
   if [[ -n "${environment_name:-}" ]]; then
-    printf '  Resume: bash infra/02-setup.sh --suffix %s\n' "$suffix" >&2
+    printf '  Resume: bash scripts/02-setup.sh --suffix %s\n' "$suffix" >&2
   fi
   return "$status"
 }
 
-run_step 'Validating the local environment' bash infra/01-validate.sh
+run_step 'Validating the local environment' bash scripts/01-validate.sh
 
 if ! az account show >/dev/null 2>&1; then
   printf 'Signing in to Azure CLI...\n'
@@ -101,7 +101,7 @@ else
 fi
 
 run_step 'Checking Azure capacity and prerequisites' \
-  bash infra/preflight.sh --subscription "$subscription" --location "$location" --output "$preflight_file"
+  bash scripts/preflight.sh --subscription "$subscription" --location "$location" --output "$preflight_file"
 
 if [[ -z "$suffix" ]]; then
   suffix="$(python3 - <<'PY'
@@ -188,9 +188,9 @@ PY
 }
 
 # Grant the presenter's Foundry access before the first agent read.
-run_step 'Preparing monitoring and agent access' bash infra/deploy-supplemental.sh --agent-only
+run_step 'Preparing monitoring and agent access' bash scripts/deploy-supplemental.sh --agent-only
 run_step 'Waiting for the Foundry project data plane' wait_for_foundry
-run_step 'Starting portal infrastructure in parallel' bash infra/deploy-supplemental.sh --start-web
+run_step 'Starting portal infrastructure in parallel' bash scripts/deploy-supplemental.sh --start-web
 
 deploy_agent() {
   if FOUNDRY_PROJECT_ENDPOINT="$project_endpoint" .venv/bin/python - <<'PY'
@@ -234,13 +234,13 @@ PY
 }
 
 finish_portal_infrastructure() {
-  bash infra/deploy-supplemental.sh --finish-web
-  bash infra/deploy-supplemental.sh
+  bash scripts/deploy-supplemental.sh --finish-web
+  bash scripts/deploy-supplemental.sh
 }
 
 deploy_portal() {
   azd deploy web --no-prompt
-  bash infra/deploy-supplemental.sh
+  bash scripts/deploy-supplemental.sh
 }
 
 verify_environment() {
@@ -275,5 +275,5 @@ printf '\nBRK330 environment ready.\n'
 printf 'Environment: %s\n' "$environment_name"
 printf 'Web URL: %s\n' "$(azd env get-value WEB_URL)"
 printf 'Setup log: %s\n' "$setup_log"
-printf 'Next: bash infra/03-check.sh\n'
-printf 'Teardown command: bash infra/12-teardown.sh --environment %s\n' "$environment_name"
+printf 'Next: bash scripts/03-check.sh\n'
+printf 'Teardown command: bash scripts/12-teardown.sh --environment %s\n' "$environment_name"

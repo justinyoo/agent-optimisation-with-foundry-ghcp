@@ -6,7 +6,7 @@ from pathlib import Path
 from azure.ai.projects.models import AgentVersionStatus
 
 
-SCRIPT = Path(__file__).resolve().parents[3] / "infra" / "switch-agent-version.py"
+SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "switch-agent-version.py"
 SPEC = importlib.util.spec_from_file_location("switch_agent_version", SCRIPT)
 assert SPEC and SPEC.loader
 MODULE = importlib.util.module_from_spec(SPEC)

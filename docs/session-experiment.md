@@ -95,7 +95,7 @@ completed in this record.
 ### Observed REST workaround
 
 This workaround was used for this run; it is not an automated fix for
-`infra/09-fine-tune.sh`. The script's `status` and `deploy` phases still use
+`scripts/09-fine-tune.sh`. The script's `status` and `deploy` phases still use
 the project-scoped CLI path and may encounter the same 403. Use an account
 endpoint and file IDs obtained in your own environment, never the project
 endpoint or values copied from another environment.

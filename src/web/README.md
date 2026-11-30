@@ -34,4 +34,4 @@ Authentication uses `DefaultAzureCredential`; no API keys are stored by the app.
 .venv/bin/python -m pytest src/web/tests
 ```
 
-A live run requires Azure authentication and a deployed Hosted Agent. Speakers should follow the main [`instructions/`](../../instructions/README.md) and numbered [`infra/`](../../infra/README.md) workflow rather than running this app directly or targeting the protected prototype resource group.
+A live run requires Azure authentication and a deployed Hosted Agent. Speakers should follow the main [`instructions/`](../../instructions/README.md) and numbered [`scripts/`](../../scripts/README.md) workflow rather than running this app directly or targeting the protected prototype resource group.

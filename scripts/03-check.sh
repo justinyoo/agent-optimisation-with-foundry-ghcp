@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Run read-only checks against the active generated BRK330 environment.
 
-Usage: bash infra/03-check.sh [--verbose]
+Usage: bash scripts/03-check.sh [--verbose]
 
 Validates resource-group safety, the five model deployments, Hosted Agent
 details, web health, managed identity role assignments, and recent Application
@@ -71,7 +71,7 @@ model_states="$(az rest \
 for model_name in gpt-5.4 gpt-5.4-mini gpt-4.1-mini model-router insights-judge; do
   state="$(jq -r --arg name "$model_name" '[.[] | select(.name == $name) | .state][0] // "missing"' <<<"$model_states")"
   if [[ "$state" != "Succeeded" ]]; then
-    not_ready 9 "Model deployment $model_name is $state. Re-run infra/02-setup.sh with the same --suffix."
+    not_ready 9 "Model deployment $model_name is $state. Re-run scripts/02-setup.sh with the same --suffix."
   fi
 done
 show_output jq -r '.[] | "\(.name)\t\(.state)\tcapacity=\(.capacity)"' <<<"$model_states"

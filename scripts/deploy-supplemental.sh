@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Deploy monitoring, least-privilege RBAC, and the Container Apps web surface.
 
-Usage: infra/deploy-supplemental.sh [--agent-only|--start-web|--finish-web]
+Usage: scripts/deploy-supplemental.sh [--agent-only|--start-web|--finish-web]
 
 Inputs are read from the active azd environment. The script discovers the ACR,
 Application Insights, and Log Analytics resources created by the Foundry

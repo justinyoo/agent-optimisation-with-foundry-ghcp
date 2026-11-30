@@ -449,7 +449,7 @@ src/agent/.foundry/
 src/agent/.eval-*.yaml
 src/agent/.eval-*.jsonl
 src/agent/.eval-practice/
-# Optimizer candidates and snapshots are named after the job; recreate them with infra/10-optimize.sh apply
+# Optimizer candidates and snapshots are named after the job; recreate them with scripts/10-optimize.sh apply
 src/agent/.agent_configs/cand_opt_*/
 src/agent/.agent_configs/baseline_opt_*/
 src/agent/.agent_configs/cand_opt_*-router/

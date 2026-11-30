@@ -7,21 +7,21 @@ Turn a reviewed optimizer candidate into v3, try it on Model Router or with fixe
 tools, or choose which version goes live.
 
 Usage:
-  bash infra/11-promote.sh deploy --candidate ID [--environment brk330-NNNNNN]
-  bash infra/11-promote.sh router [--environment brk330-NNNNNN]
-  bash infra/11-promote.sh tools [--environment brk330-NNNNNN]
-  bash infra/11-promote.sh go-live --label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student [--environment brk330-NNNNNN]
+  bash scripts/11-promote.sh deploy --candidate ID [--environment brk330-NNNNNN]
+  bash scripts/11-promote.sh router [--environment brk330-NNNNNN]
+  bash scripts/11-promote.sh tools [--environment brk330-NNNNNN]
+  bash scripts/11-promote.sh go-live --label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student [--environment brk330-NNNNNN]
 
 deploy   Creates one new agent version from src/agent/.agent_configs/<ID>/
-         (downloaded by bash infra/10-optimize.sh apply) and records it as v3. The portal
-         keeps its current version. Retest it with: bash infra/07-score.sh run --label v3
+         (downloaded by bash scripts/10-optimize.sh apply) and records it as v3. The portal
+         keeps its current version. Retest it with: bash scripts/07-score.sh run --label v3
 router   Optional, after v3. Runs v3's exact instructions on Model Router
          (Balanced) and records it as v3-router. One change from v3: the model.
-         Retest it with: bash infra/07-score.sh run --label v3-router
+         Retest it with: bash scripts/07-score.sh run --label v3-router
 tools    After fixing tools or fixtures in src/agent/tools/ or data/fixtures/.
          Deploys v3's instructions and model with the current tools and records
          it as v3-tools. One change from v3: the tools.
-         Retest it with: bash infra/07-score.sh run --label v3-tools
+         Retest it with: bash scripts/07-score.sh run --label v3-tools
 go-live  Points the portal and default endpoint at the chosen version. Only do
          this after comparing scores. Older versions stay available, so you can
          switch back the same way.
@@ -52,7 +52,7 @@ case "$phase" in
   deploy)
     [[ -n "$candidate" ]] || fail 2 'Pass --candidate <ID>.'
     candidate_dir="src/agent/.agent_configs/$candidate"
-    [[ -s "$candidate_dir/metadata.yaml" ]] || fail 6 "Run infra/10-optimize.sh apply --candidate $candidate first."
+    [[ -s "$candidate_dir/metadata.yaml" ]] || fail 6 "Run scripts/10-optimize.sh apply --candidate $candidate first."
     read -r model instruction_file < <(.venv/bin/python - "$candidate_dir" <<'PY'
 import sys
 from pathlib import Path
@@ -75,13 +75,13 @@ PY
       go_live "$previous_live"
     fi
     smoke_test "$version"
-    printf 'Next: bash infra/07-score.sh run --label v3, then bash infra/07-score.sh compare\n'
-    printf 'Optional: bash infra/11-promote.sh router (v3 instructions on Model Router)\n'
+    printf 'Next: bash scripts/07-score.sh run --label v3, then bash scripts/07-score.sh compare\n'
+    printf 'Optional: bash scripts/11-promote.sh router (v3 instructions on Model Router)\n'
     ;;
 
   router)
     v3_config="$(env_value BRK330_CONFIG_V3)"
-    [[ -n "$v3_config" && -n "$(version_for v3)" ]] || fail 9 'Build v3 first: bash infra/11-promote.sh deploy --candidate <ID>'
+    [[ -n "$v3_config" && -n "$(version_for v3)" ]] || fail 9 'Build v3 first: bash scripts/11-promote.sh deploy --candidate <ID>'
     router_config="$v3_config-router"
     version="$(version_for v3-router)"
     if [[ -n "$version" ]]; then
@@ -99,13 +99,13 @@ PY
       go_live "$previous_live"
     fi
     smoke_test "$version"
-    printf 'Next: bash infra/07-score.sh run --label v3-router, then bash infra/07-score.sh compare\n'
+    printf 'Next: bash scripts/07-score.sh run --label v3-router, then bash scripts/07-score.sh compare\n'
     ;;
 
   tools)
     v3_config="$(env_value BRK330_CONFIG_V3)"
     v3_model="$(env_value BRK330_MODEL_V3)"
-    [[ -n "$v3_config" && -n "$(version_for v3)" ]] || fail 9 'Build v3 first: bash infra/11-promote.sh deploy --candidate <ID>'
+    [[ -n "$v3_config" && -n "$(version_for v3)" ]] || fail 9 'Build v3 first: bash scripts/11-promote.sh deploy --candidate <ID>'
     version="$(version_for v3-tools)"
     if [[ -n "$version" ]]; then
       printf 'Reusing v3-tools (contoso-travel version %s).\n' "$version"
@@ -120,7 +120,7 @@ PY
       go_live "$previous_live"
     fi
     smoke_test "$version"
-    printf 'Next: bash infra/07-score.sh run --label v3-tools, then bash infra/07-score.sh compare\n'
+    printf 'Next: bash scripts/07-score.sh run --label v3-tools, then bash scripts/07-score.sh compare\n'
     ;;
 
   go-live)

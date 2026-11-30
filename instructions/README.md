@@ -131,15 +131,15 @@ If you study with the exam questions, your grade means nothing. So the questions
 
 | Label | What changed from v1 | Model | Built by |
 |---|---|---|---|
-| **v1** | Nothing; the starting point | `gpt-5.4` | `infra/02-setup.sh` |
-| **v2** | The model: Model Router picks one per request (Balanced routing) | `model-router` | `infra/08-model-router.sh` |
-| **v2-quality** | The model: Model Router in Quality routing mode | `model-router-quality` | `infra/08-model-router.sh --mode quality` |
-| **v2-alt** | The model: a smaller model trained on v1's best answers | `contoso-student` | `infra/09-fine-tune.sh` |
-| **v3** | The instructions, suggested by Agent Optimizer and reviewed by you | Same as the version you optimized | `infra/11-promote.sh` |
-| **v3-router** (optional) | v3's instructions on Model Router: one change from v3 | `model-router` | `infra/11-promote.sh router` |
-| **v3-student** (optional) | v3's instructions on a small model fine-tuned from v3's answers: one change from v3 | `contoso-student-v3` | `infra/09-fine-tune.sh --teacher-label v3` |
-| **v3-tools** (optional) | v3's instructions and model with fixed tools and data: one change from v3 | Same as v3 | `infra/11-promote.sh tools` |
-| **v3-tools-student** (optional) | v3-tools on a small model fine-tuned from v3-tools' answers: one change from v3-tools | `contoso-student-v3-tools` | `infra/09-fine-tune.sh --teacher-label v3-tools` |
+| **v1** | Nothing; the starting point | `gpt-5.4` | `scripts/02-setup.sh` |
+| **v2** | The model: Model Router picks one per request (Balanced routing) | `model-router` | `scripts/08-model-router.sh` |
+| **v2-quality** | The model: Model Router in Quality routing mode | `model-router-quality` | `scripts/08-model-router.sh --mode quality` |
+| **v2-alt** | The model: a smaller model trained on v1's best answers | `contoso-student` | `scripts/09-fine-tune.sh` |
+| **v3** | The instructions, suggested by Agent Optimizer and reviewed by you | Same as the version you optimized | `scripts/11-promote.sh` |
+| **v3-router** (optional) | v3's instructions on Model Router: one change from v3 | `model-router` | `scripts/11-promote.sh router` |
+| **v3-student** (optional) | v3's instructions on a small model fine-tuned from v3's answers: one change from v3 | `contoso-student-v3` | `scripts/09-fine-tune.sh --teacher-label v3` |
+| **v3-tools** (optional) | v3's instructions and model with fixed tools and data: one change from v3 | Same as v3 | `scripts/11-promote.sh tools` |
+| **v3-tools-student** (optional) | v3-tools on a small model fine-tuned from v3-tools' answers: one change from v3-tools | `contoso-student-v3-tools` | `scripts/09-fine-tune.sh --teacher-label v3-tools` |
 
 v2 and v2-alt both start from v1 and change **one thing each**, so you can tell what made the difference. The portal keeps using v1 until **you** switch it.
 
@@ -158,7 +158,7 @@ contoso-travel (the agent)
 - **A deploy adds a new version, not a new endpoint.** Each version is an unchangeable snapshot (model, instructions, config). All versions live under the same agent and stay in the cloud until you delete them.
 - **Version numbers aren't labels.** Foundry numbers versions in deploy order (1, 2, 3, …). Labels name what changed. If you build v2-quality before v3, Foundry calls v2-quality "version 3". The scripts always use labels.
 - **The endpoint is one stable URL.** It's live from the moment the agent exists, and it doesn't change as you add versions. Its **active version** setting sends all default traffic to one version. Foundry doesn't split traffic between versions.
-- **Going live means changing the active version.** `infra/11-promote.sh go-live --label v2` (or `--activate` on steps 08 and 09) points the endpoint at that version. The portal, and any app that calls the endpoint without naming a version, follows it. You can do the same in Foundry under **Details → Active version**. Out of the box, Foundry uses **Always use latest**, so right after setup a new deploy would go live immediately. Steps 08, 09, and 11 switch the portal back to the version that was live and pin it there, so from then on a new deploy never goes live by accident.
+- **Going live means changing the active version.** `scripts/11-promote.sh go-live --label v2` (or `--activate` on steps 08 and 09) points the endpoint at that version. The portal, and any app that calls the endpoint without naming a version, follows it. You can do the same in Foundry under **Details → Active version**. Out of the box, Foundry uses **Always use latest**, so right after setup a new deploy would go live immediately. Steps 08, 09, and 11 switch the portal back to the version that was live and pin it there, so from then on a new deploy never goes live by accident.
 - **Other versions stay reachable from code.** Any active version can be called directly by number without changing what the portal uses. That's how every script here works: questions, scoring, and smoke tests all call `azd ai agent invoke --version N`, so you can test v2 while the portal keeps serving v1.
 - **Switching back is instant.** Nothing is rebuilt; only the active-version setting changes. Start a new portal conversation after a switch.
 
@@ -186,7 +186,7 @@ Most steps involve waiting on the cloud. Do them the day before so the session i
 |---|---|---|
 | **The day before** | 01 → 09 | v1, v2, and v2-alt built; traces, Insights findings, scorecard, and scores ready. Submit fine-tuning early: in our run the job waited about an hour for GPUs before a 16-minute training. |
 | **A few hours before** | 10 `submit` | Optimizer candidates waiting for review |
-| **On stage** | Portal, Foundry, `bash infra/07-score.sh compare`, `bash infra/10-optimize.sh status`, `bash infra/11-promote.sh` | You show and explain; nothing long-running |
+| **On stage** | Portal, Foundry, `bash scripts/07-score.sh compare`, `bash scripts/10-optimize.sh status`, `bash scripts/11-promote.sh` | You show and explain; nothing long-running |
 | **After** | 12 | Everything deleted |
 
 > **Tip:** run each numbered script once, in one terminal, and leave that terminal alone until it finishes. Typing in it (even activating a virtual environment) can stop the script. The scripts don't need the virtual environment activated.
@@ -200,10 +200,10 @@ Most steps involve waiting on the cloud. Do them the day before so the session i
 #### Step 1. Build everything
 
 ```bash
-bash infra/02-setup.sh
+bash scripts/02-setup.sh
 ```
 
-Setup checks the repo first (it runs `infra/01-validate.sh` for you), signs you in only if you aren't already, and suggests your current subscription and `eastus2`. Press Enter to accept, then confirm. It then:
+Setup checks the repo first (it runs `scripts/01-validate.sh` for you), signs you in only if you aren't already, and suggests your current subscription and `eastus2`. Press Enter to accept, then confirm. It then:
 
 - checks that every model and enough quota are available before creating anything;
 - creates a fresh resource group named `rg-aitour-brk330-NNNNNN`;
@@ -215,12 +215,12 @@ When it finishes, it prints the portal URL and the environment name (`brk330-NNN
 #### Step 2. Check that everything is healthy
 
 ```bash
-bash infra/03-check.sh
+bash scripts/03-check.sh
 ```
 
 You want `Deployment validation: READY`. Add `--verbose` to see the details: models, agent, portal health, permissions, and recent traces.
 
-> 💬 **Ask Copilot (optional):** *"Here's the output of `bash infra/03-check.sh --verbose`: [paste]. In plain words, what did setup create, and does anything need attention before I start?"*
+> 💬 **Ask Copilot (optional):** *"Here's the output of `bash scripts/03-check.sh --verbose`: [paste]. In plain words, what did setup create, and does anything need attention before I start?"*
 
 ### During the session
 
@@ -248,7 +248,7 @@ Open the portal and run the four sample scenarios. The banner at the top of each
 #### Step 3. Ask v1 the exploring questions, three times each
 
 ```bash
-bash infra/04-run-questions.sh
+bash scripts/04-run-questions.sh
 ```
 
 By default this asks **v1** all 36 exploring questions **3 times each**, each in a fresh conversation pinned to v1, so the portal is never switched. Asking more than once matters: a single run might be lucky or unlucky, while three runs show what v1 *usually* does. The script saves every answer, timing, and outcome, and prints a short summary by level (easy, medium, hard).
@@ -264,7 +264,7 @@ Short on prep time? Use `--repeats 2`. Each question still gets more than one an
 Wait a few minutes for the traces to arrive, then run:
 
 ```bash
-bash infra/05-insights.sh
+bash scripts/05-insights.sh
 ```
 
 This starts one Insights run over the last 3 hours of traces, using the `insights-judge` model that setup already deployed. It prints the findings and saves them (without any IDs) so the next step can use them. If your questions ran longer ago, add `--lookback-hours 6`.
@@ -294,7 +294,7 @@ This starts one Insights run over the last 3 hours of traces, using the `insight
 #### Step 5. Build the scorecard with Rubric Evaluator
 
 ```bash
-bash infra/06-scorecard.sh
+bash scripts/06-scorecard.sh
 ```
 
 This uploads the exploring and testing questions to Foundry, then asks **Rubric Evaluator** to generate the scorecard (`brk330-travel-scorecard`) from four sources together:
@@ -313,18 +313,18 @@ In Foundry you'll see **"Generated with input-quality warnings: The agent has no
 #### Step 6. Score v1
 
 ```bash
-bash infra/07-score.sh run --label v1
+bash scripts/07-score.sh run --label v1
 ```
 
 This grades v1 on the **24 testing questions**, three times, with the Rubric Evaluator scorecard and the `gpt-5.4-mini` judge. v1 has never seen these questions; they use cities and receipts that appear nowhere else.
 
-> 💬 **Ask Copilot (optional):** *"Here's the output of `bash infra/07-score.sh compare`: [paste]. Where does v1 stand, what's its weakest dimension, and how much did the pass count change between rounds?"*
+> 💬 **Ask Copilot (optional):** *"Here's the output of `bash scripts/07-score.sh compare`: [paste]. Where does v1 stand, what's its weakest dimension, and how much did the pass count change between rounds?"*
 
 #### Step 7. Build and score v2 with Model Router
 
 ```bash
-bash infra/08-model-router.sh
-bash infra/07-score.sh run --label v2
+bash scripts/08-model-router.sh
+bash scripts/07-score.sh run --label v2
 ```
 
 Same instructions, same tools. The only change is that Model Router picks the model for each request. The portal stays on v1.
@@ -336,8 +336,8 @@ Same instructions, same tools. The only change is that Model Router picks the mo
 The default **Balanced** mode picks the cheapest model that's close in quality. If v2 is cheaper but scores worse on hard questions, try **Quality** mode, which picks the strongest model for each prompt:
 
 ```bash
-bash infra/08-model-router.sh --mode quality
-bash infra/07-score.sh run --label v2-quality
+bash scripts/08-model-router.sh --mode quality
+bash scripts/07-score.sh run --label v2-quality
 ```
 
 This creates a second router deployment, `model-router-quality` (capacity 300), and one agent version that uses it, labeled **v2-quality**. It's still one change from v1: only the model choice.
@@ -351,13 +351,13 @@ This one has a few steps because a person has to approve what the model learns f
 > **Then check how the teacher used its tools.** The review sheet lists `tools_called` for every answer. If many answers fail for the same tool reason (an empty search that shouldn't be empty, a price the agent couldn't look up), fix the tools first, build **v3-tools** (Act 4, step 7), and teach from that: `--teacher-label v3-tools`. A student copies its teacher's workarounds along with its answers.
 
 ```bash
-bash infra/09-fine-tune.sh generate   # ask the teacher (v1 by default) the 48 training questions
+bash scripts/09-fine-tune.sh generate   # ask the teacher (v1 by default) the 48 training questions
 ```
 
 Wait a few minutes for traces, then:
 
 ```bash
-bash infra/09-fine-tune.sh harvest    # collect the teacher's answers into a review sheet
+bash scripts/09-fine-tune.sh harvest    # collect the teacher's answers into a review sheet
 ```
 
 Now **review**. Open `.azure/<env>/fine-tune/<teacher>/traces.review.jsonl`. Category and split are already filled in. For each answer you'd be happy to teach:
@@ -372,12 +372,12 @@ Now **review**. Open `.azure/<env>/fine-tune/<teacher>/traces.review.jsonl`. Cat
 You need at least 30 training and 6 validation answers, spread across all five categories. If the teacher got a question wrong, leave it out; teaching a mistake makes the student worse. Then:
 
 ```bash
-bash infra/09-fine-tune.sh curate     # check your review and build the files
-bash infra/09-fine-tune.sh submit     # start the training job
-bash infra/09-fine-tune.sh status     # check on it later
-bash infra/09-fine-tune.sh deploy     # once it says succeeded
-bash infra/09-fine-tune.sh agent      # create v2-alt (or v3-student)
-bash infra/07-score.sh run --label v2-alt    # or: --label v3-student
+bash scripts/09-fine-tune.sh curate     # check your review and build the files
+bash scripts/09-fine-tune.sh submit     # start the training job
+bash scripts/09-fine-tune.sh status     # check on it later
+bash scripts/09-fine-tune.sh deploy     # once it says succeeded
+bash scripts/09-fine-tune.sh agent      # create v2-alt (or v3-student)
+bash scripts/07-score.sh run --label v2-alt    # or: --label v3-student
 ```
 
 The testing questions are never used for training; the curate step refuses to continue if one slips in. The student keeps its teacher's instructions and changes only the model, so it's one step from the teacher.
@@ -389,7 +389,7 @@ The testing questions are never used for training; the curate step refuses to co
 #### Step 9. Compare
 
 ```bash
-bash infra/07-score.sh compare
+bash scripts/07-score.sh compare
 ```
 
 You get two tables. The first shows each version's average score, its change from v1, the pass rate, scores for easy, medium, and hard questions, its weakest area, speed (typical and slowest), and average tokens. The second shows every scorecard dimension for every version, so you can check that the policy decisions held.
@@ -410,7 +410,7 @@ You get two tables. The first shows each version's average score, its change fro
 5. When you've picked a version, switch the portal to it:
 
    ```bash
-   bash infra/11-promote.sh go-live --label v2
+   bash scripts/11-promote.sh go-live --label v2
    ```
 
    Start a new conversation in the portal to see it.
@@ -430,7 +430,7 @@ You get two tables. The first shows each version's average score, its change fro
 Start from the best-scoring version in Act 3. In the run shown in the deck, that was v1:
 
 ```bash
-bash infra/10-optimize.sh submit --from-label v1
+bash scripts/10-optimize.sh submit --from-label v1
 ```
 
 The optimizer proposes three instruction changes and tries each on the **12 practice questions**, never on the testing questions. That keeps the testing questions a fair final check. It grades each candidate with the same Rubric Evaluator scorecard, so its suggestions aim at the same dimensions Insights pointed to.
@@ -440,13 +440,13 @@ The script builds an optimization request in `src/agent/.eval-practice/request.y
 The script records the job; check it with:
 
 ```bash
-bash infra/10-optimize.sh status            # one look
-bash infra/10-optimize.sh status --watch    # keep checking until it finishes
+bash scripts/10-optimize.sh status            # one look
+bash scripts/10-optimize.sh status --watch    # keep checking until it finishes
 ```
 
 The job runs in Foundry, so you can close the terminal and come back. You'll also find it in Foundry under **contoso-travel → Optimize**.
 
-> 💬 **Ask Copilot (optional):** *"Here's the output of `bash infra/10-optimize.sh status`: [paste]. Compare the candidates with the baseline: which one gained most, what did each cost in tokens and time, and is any gain small enough to be noise?"*
+> 💬 **Ask Copilot (optional):** *"Here's the output of `bash scripts/10-optimize.sh status`: [paste]. Compare the candidates with the baseline: which one gained most, what did each cost in tokens and time, and is any gain small enough to be noise?"*
 
 ### During the session
 
@@ -456,14 +456,14 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    >
    > - **A practice score isn't proof.** The star is based on the practice questions. We want the candidate scored on the 24 testing questions, alongside v1 and v2, before anyone decides.
    > - **Nothing should go live by accident.** Our scripts deploy the candidate as a labeled version (v3) and keep the portal on whatever version it was using.
-   > - **A plain `azd deploy` would use the wrong instructions.** Each version reads its instructions from a config folder. A plain `azd deploy` would still point at v1's folder and rebuild the portal too. `bash infra/11-promote.sh deploy` points at the candidate's folder for that one deploy, then switches back.
+   > - **A plain `azd deploy` would use the wrong instructions.** Each version reads its instructions from a config folder. A plain `azd deploy` would still point at v1's folder and rebuild the portal too. `bash scripts/11-promote.sh deploy` points at the candidate's folder for that one deploy, then switches back.
    >
    > We still use the same `optimize apply` command to download the candidate's files. Only the deploy step is different. Foundry still tracks it: the optimizer job page shows **"Promoted: v<N>"** and links the new version back to the run. In Foundry, "promoted" means *became a version*, not *went live*.
 
 2. Pick the candidate you trust and download it:
 
    ```bash
-   bash infra/10-optimize.sh apply --candidate <candidate-id>
+   bash scripts/10-optimize.sh apply --candidate <candidate-id>
    ```
 
    Open `src/agent/.agent_configs/<candidate-id>/instructions.md` next to `src/agent/.agent_configs/baseline/instructions.md` and talk through what changed. Ask out loud: does this make sense for Caldova? Would I sign off on this? A good check: **which Insights findings does this change address?**
@@ -472,15 +472,15 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 3. Turn it into **v3** and retest it on the testing questions:
 
    ```bash
-   bash infra/11-promote.sh deploy --candidate <candidate-id>
-   bash infra/07-score.sh run --label v3
-   bash infra/07-score.sh compare
+   bash scripts/11-promote.sh deploy --candidate <candidate-id>
+   bash scripts/07-score.sh run --label v3
+   bash scripts/07-score.sh compare
    ```
 
 4. Decide. If v3 is better on the testing questions *and* keeps the policy decisions right, put it live:
 
    ```bash
-   bash infra/11-promote.sh go-live --label v3
+   bash scripts/11-promote.sh go-live --label v3
    ```
 
    If not, keep what you have. That's the system working, not failing.
@@ -490,9 +490,9 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 5. **Optional: put the improved instructions back on Model Router (v3-router).** If Model Router was cheaper but weaker in Act 3, the weakness may have been the instructions, not the router. Now that v3 has better instructions, try them on Model Router. It's one change from v3, the model:
 
    ```bash
-   bash infra/11-promote.sh router
-   bash infra/07-score.sh run --label v3-router
-   bash infra/07-score.sh compare
+   bash scripts/11-promote.sh router
+   bash scripts/07-score.sh run --label v3-router
+   bash scripts/07-score.sh compare
    ```
 
    If v3-router keeps v3's quality at a lower cost, that's the best of both levers: better instructions *and* a cheaper model mix.
@@ -500,7 +500,7 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    The `router` command finishes by pointing the portal back at the version that was live before. Run it once, in one terminal. If it stops early (for example, with `DeploymentActive` because another deploy is still running), put the live version back yourself before scoring:
 
    ```bash
-   bash infra/11-promote.sh go-live --label <the label that was live>
+   bash scripts/11-promote.sh go-live --label <the label that was live>
    ```
 
    The smoke test question doesn't give a departure date, so "no lead-time rule returned" is a normal answer there, not a failure.
@@ -508,8 +508,8 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 6. **Optional: check with Insights again.** The scorecard tells you *how much* better v3 is. Insights tells you *which problems went away*. Ask v3 the exploring questions once, then run a short Insights scan over just those traces:
 
    ```bash
-   bash infra/04-run-questions.sh --label v3 --repeats 1 --parallel 3
-   bash infra/05-insights.sh --label v3 --lookback-hours 1
+   bash scripts/04-run-questions.sh --label v3 --repeats 1 --parallel 3
+   bash scripts/05-insights.sh --label v3 --lookback-hours 1
    ```
 
    Start the scan right after the questions finish, so the 1-hour window holds only v3's traces. Findings save to `findings-v3.json`, next to v1's. Compare the two lists: which findings disappeared, which shrank, which remain. One pass is enough here; Insights was the most expensive step in our run.
@@ -522,9 +522,9 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    .venv/bin/python -m pytest src/agent/tests -q
-   bash infra/11-promote.sh tools
-   bash infra/07-score.sh run --label v3-tools
-   bash infra/07-score.sh compare
+   bash scripts/11-promote.sh tools
+   bash scripts/07-score.sh run --label v3-tools
+   bash scripts/07-score.sh compare
    ```
 
    Versions already built keep the tools they were deployed with, so earlier scores stay valid. If v3-tools holds up, use it as the fine-tuning teacher (step 8 with `--teacher-label v3-tools`).
@@ -569,7 +569,7 @@ Every row is a good ending. The only bad ending is skipping the measurement.
 ## Clean up
 
 ```bash
-bash infra/12-teardown.sh
+bash scripts/12-teardown.sh
 ```
 
 It shows the resource group and asks you to type its full name, then asks once more before it deletes and purges everything.
@@ -580,12 +580,12 @@ It shows the resource group and asks you to type its full name, then asks once m
 
 | What you see | What to do |
 |---|---|
-| Setup stops partway | Rerun the resume command it prints (`bash infra/02-setup.sh --suffix NNNNNN`). |
-| `infra/03-check.sh` says a model is missing | Rerun setup with the same suffix; it fills in what's missing. |
-| Insights can't start | Rerun `bash infra/03-check.sh`, make sure step 3 ran recently, then try `bash infra/05-insights.sh --lookback-hours 6`. |
+| Setup stops partway | Rerun the resume command it prints (`bash scripts/02-setup.sh --suffix NNNNNN`). |
+| `scripts/03-check.sh` says a model is missing | Rerun setup with the same suffix; it fills in what's missing. |
+| Insights can't start | Rerun `bash scripts/03-check.sh`, make sure step 3 ran recently, then try `bash scripts/05-insights.sh --lookback-hours 6`. |
 | A step says a label "has not been built yet" | Run the step that builds it (see [The versions you'll build](#the-versions-youll-build)). |
 | Rate-limit errors while asking questions | Wait a minute and rerun; each run saves its own time window, so partial runs don't get mixed in. |
-| The portal shows the wrong version | `bash infra/11-promote.sh go-live --label <label>`, then start a new conversation. |
+| The portal shows the wrong version | `bash scripts/11-promote.sh go-live --label <label>`, then start a new conversation. |
 | Fine-tuning fails with "contains invalid schema" | See the "Good to know" note in step 8. |
 
 > 💬 **Ask Copilot (optional):** *"This command failed: [paste the command and output]. What went wrong, and what's the safest next step? Check `docs/troubleshooting.md` first."*
@@ -598,7 +598,8 @@ More detail is in [`docs/troubleshooting.md`](../docs/troubleshooting.md).
 
 | Folder | What's there |
 |---|---|
-| [`infra/`](../infra/README.md) | The numbered scripts, in order. |
+| [`scripts/`](../scripts/README.md) | The numbered scripts, in order. |
+| [`infra/`](../infra/README.md) | The models setup deploys, the Bicep template, and who gets which role. |
 | [`data/`](../data/README.md) | Fixtures, the three question sets, scorecard guidance, and fine-tuning review rules. |
 | [`src/agent/`](../src/agent/README.md) | The concierge and its per-version configs. |
 | [`src/web/`](../src/web/README.md) | The portal. |

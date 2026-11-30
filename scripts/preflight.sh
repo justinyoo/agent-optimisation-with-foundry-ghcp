@@ -6,7 +6,7 @@ usage() {
   cat <<'EOF'
 Run read-only BRK330 Azure and toolchain readiness checks.
 
-Usage: infra/preflight.sh [--subscription NAME_OR_ID] [--location REGION] [--output FILE] [--verbose]
+Usage: scripts/preflight.sh [--subscription NAME_OR_ID] [--location REGION] [--output FILE] [--verbose]
 
 Set BRK330_SUBSCRIPTION and BRK330_LOCATION before running. Command-line flags
 override those values when supplied.

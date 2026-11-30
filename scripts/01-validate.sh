@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Run all non-cloud BRK330 validation checks.
 
-Usage: bash infra/01-validate.sh [--verbose]
+Usage: bash scripts/01-validate.sh [--verbose]
 
 Requires the supported dev container and completed post-create setup. The command
 reads repository files, compiles code/templates, and runs tests. It creates no
@@ -75,7 +75,7 @@ run_check "$python_bin" src/scripts/build_scorecard.py
 
 # -----------------------------------------------------------------------------
 # Compile source, run focused agent/web tests, and parse browser JavaScript.
-run_check "$python_bin" -m compileall -q src infra/switch-agent-version.py
+run_check "$python_bin" -m compileall -q src scripts/switch-agent-version.py
 run_check "$python_bin" -m pytest -q src/agent/tests src/web/tests
 run_check node --check src/web/static/app.js
 
@@ -121,7 +121,7 @@ PY
 
 # -----------------------------------------------------------------------------
 # Check every shell entry point without executing its cloud operations.
-for script in .devcontainer/post-create.sh infra/*.sh; do
+for script in .devcontainer/post-create.sh scripts/*.sh; do
   bash -n "$script"
 done
 

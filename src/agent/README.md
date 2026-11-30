@@ -19,7 +19,7 @@ Request -> selected configuration -> model + deterministic tools -> response + t
 | [`.agent_configs/baseline/`](.agent_configs/baseline/) | v1 with `gpt-5.4`. |
 | [`.agent_configs/model-router/`](.agent_configs/model-router/) | v2: same instructions, Model Router picks the model. |
 | [`.agent_configs/student/`](.agent_configs/student/) | v2-alt: same instructions, fine-tuned `contoso-student`. |
-| `.agent_configs/<candidate-id>/` | v3: an optimizer candidate you downloaded with `infra/10-optimize.sh apply` and reviewed. |
+| `.agent_configs/<candidate-id>/` | v3: an optimizer candidate you downloaded with `scripts/10-optimize.sh apply` and reviewed. |
 
 | File | Purpose |
 |---|---|
@@ -43,14 +43,14 @@ azd supplies these values during deployment. Do not store project endpoints, con
 From the repository root, run the internal local check directly when diagnosing code or fixture changes:
 
 ```bash
-bash infra/01-validate.sh
+bash scripts/01-validate.sh
 ```
 
-For a fresh cloud deployment, use `bash infra/02-setup.sh`; it runs this check and Azure preflight automatically. Do not run this service against the protected prototype resource group.
+For a fresh cloud deployment, use `bash scripts/02-setup.sh`; it runs this check and Azure preflight automatically. Do not run this service against the protected prototype resource group.
 
 ## Cloud smoke payload
 
-After `infra/02-setup.sh` completes, verify the deployed agent with the deterministic policy-block case:
+After `scripts/02-setup.sh` completes, verify the deployed agent with the deterministic policy-block case:
 
 ```bash
 (

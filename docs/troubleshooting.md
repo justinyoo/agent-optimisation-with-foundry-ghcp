@@ -24,8 +24,8 @@ The deployment follows [Use Insights in Foundry (preview)](https://learn.microso
 | Interactive presenter | **Monitoring Reader** on the connected Application Insights resource | `infra/supplemental.bicep` |
 | Foundry project managed identity | **Foundry User** on the parent Foundry account | `infra/supplemental.bicep` |
 | Foundry project managed identity | **Monitoring Reader** on the connected Application Insights resource | `infra/supplemental.bicep` |
-| Judge model | GPT-5 or newer deployment that the Insights backend supports | `azure.yaml` deploys `insights-judge` (`gpt-5.6-sol`, GlobalStandard capacity 500) during `infra/02-setup.sh`; `infra/05-insights.sh` selects it |
-| Telemetry | Recent representative traces for the exact agent | `infra/04-run-questions.sh` (exploring set, 3 repeats) |
+| Judge model | GPT-5 or newer deployment that the Insights backend supports | `azure.yaml` deploys `insights-judge` (`gpt-5.6-sol`, GlobalStandard capacity 500) during `scripts/02-setup.sh`; `scripts/05-insights.sh` selects it |
+| Telemetry | Recent representative traces for the exact agent | `scripts/04-run-questions.sh` (exploring set, 3 repeats) |
 | Project connection | Shared `ApplicationInsights` connection targeting the session component | `infra/supplemental.bicep` |
 
 The presenter might also inherit **Foundry User** from a broader scope. That does not replace the documented **Foundry Project Manager** requirement for Hosted Agent Insights.
@@ -37,17 +37,17 @@ If `AppGenAIContent` is configured as a protected table, every identity that rea
 1. Reapply the idempotent supplemental deployment:
 
    ```bash
-   bash infra/deploy-supplemental.sh
+   bash scripts/deploy-supplemental.sh
    ```
 
 2. Validate the deployment and telemetry:
 
    ```bash
-   bash infra/03-check.sh
+   bash scripts/03-check.sh
    ```
 
-3. Generate fresh traces with `bash infra/04-run-questions.sh`.
-4. Run `bash infra/05-insights.sh`, or in Foundry open `contoso-travel` > **Insights**.
+3. Generate fresh traces with `bash scripts/04-run-questions.sh`.
+4. Run `bash scripts/05-insights.sh`, or in Foundry open `contoso-travel` > **Insights**.
 5. In the portal, under **Configuration**, confirm `insights-judge` (`gpt-5.6-sol`) is the judge model.
 6. Refresh the page after RBAC propagation, then select **Run scan now**.
 
@@ -75,7 +75,7 @@ If the scan still fails after every check passes, capture the subscription and p
 
 Insights reads every trace in the lookback window with the judge model. About 100 tool-heavy traces overwhelmed `insights-judge` at capacity 200 (200,000 tokens per minute). Setup now deploys it at 500, and preflight requires that much `gpt-5.6-sol` quota.
 
-For an environment created before this change, raise the existing deployment in place (same model and version), then rerun `bash infra/05-insights.sh`:
+For an environment created before this change, raise the existing deployment in place (same model and version), then rerun `bash scripts/05-insights.sh`:
 
 ```bash
 sub=$(azd env get-value AZURE_SUBSCRIPTION_ID)
@@ -117,7 +117,7 @@ az extension show --name application-insights \
   --query '{name:name,version:version,path:path}' -o json
 ```
 
-This extension enables the read-only telemetry query in `infra/03-check.sh`. Foundry Agent Insights does not depend on the local CLI extension.
+This extension enables the read-only telemetry query in `scripts/03-check.sh`. Foundry Agent Insights does not depend on the local CLI extension.
 
 <br/>
 
@@ -133,7 +133,7 @@ The evaluator generation job is created, but the Python SDK poller fails on a GE
 
 In `azure-ai-projects 2.6.1`, the evaluator-generation initial request receives the preview header through `allow_preview=True`, but the generic long-running-operation poller can omit it from status GET requests. The server-side job can still succeed and create the evaluator.
 
-`src/scripts/build_scorecard.py` starts generation without SDK polling, then calls `get_generation_job` with the explicit preview header until a terminal state. Rerunning `infra/06-scorecard.sh` first reuses an existing scorecard and does not create a duplicate.
+`src/scripts/build_scorecard.py` starts generation without SDK polling, then calls `get_generation_job` with the explicit preview header until a terminal state. Rerunning `scripts/06-scorecard.sh` first reuses an existing scorecard and does not create a duplicate.
 
 <br/>
 
@@ -242,7 +242,7 @@ The endpoint is routed to the version you meant to optimize, but optimizer statu
 
 Endpoint rerouting changes traffic selection but does not rewrite azd's `AGENT_CONTOSO_TRAVEL_VERSION`, which still records the latest deployed version. The optimizer reads that azd value during submission even when its config names another version.
 
-`infra/10-optimize.sh submit --from-label <label>` temporarily pins the azd value to that label's version, then restores it and the config's metadata file. Step 07 does the same while scoring. Cancel any job that reports the wrong `agent_version`, delete only its ignored `operation-id.txt`, and submit again.
+`scripts/10-optimize.sh submit --from-label <label>` temporarily pins the azd value to that label's version, then restores it and the config's metadata file. Step 07 does the same while scoring. Cancel any job that reports the wrong `agent_version`, delete only its ignored `operation-id.txt`, and submit again.
 
 <br/>
 
@@ -251,7 +251,7 @@ Endpoint rerouting changes traffic selection but does not rewrite azd's `AGENT_C
 - Use **Foundry Agent Consumer** at project or agent scope for applications that only invoke an endpoint.
 - The Travel Concierge Portal additionally receives **Foundry User** at account scope because it reads the active endpoint selector and immutable version metadata. An invocation-only application should omit that role.
 - Do not use **Azure AI Developer** for current Foundry projects or Hosted Agents; Microsoft documents it for Azure Machine Learning workspaces and earlier Foundry hubs.
-- Existing test resources can retain older redundant assignments from iterative development. Fresh deployments follow `infra/rbac-matrix.md`. Never remove roles or resources from the protected `rg-brk330-concierge` reference environment.
+- Existing test resources can retain older redundant assignments from iterative development. Fresh deployments follow the [RBAC section of `infra/README.md`](../infra/README.md#rbac). Never remove roles or resources from the protected `rg-brk330-concierge` reference environment.
 - The session ACR is explicitly configured for **RBAC Registry Permissions**, so its web identity uses **AcrPull**. Use **Container Registry Repository Reader** only when a registry is explicitly configured for **RBAC Registry + ABAC Repository Permissions**.
 
 <br/>
@@ -270,12 +270,12 @@ The Foundry project ARM resource is complete before its data-plane endpoint has 
 
 ### Fix and recovery
 
-`infra/02-setup.sh` now waits for `AIProjectClient.agents.list()` to succeed before deploying the initial agent. It retries only transient `404`, `409`, `429`, and `5xx` responses for up to 150 seconds.
+`scripts/02-setup.sh` now waits for `AIProjectClient.agents.list()` to succeed before deploying the initial agent. It retries only transient `404`, `409`, `429`, and `5xx` responses for up to 150 seconds.
 
 Resume the same generated environment by passing its suffix; do not create another environment and do not run the individual deployment commands manually:
 
 ```bash
-bash infra/02-setup.sh --suffix NNNNNN
+bash scripts/02-setup.sh --suffix NNNNNN
 ```
 
 The command reuses `BRK330_SUBSCRIPTION` and `BRK330_LOCATION` if set. Export them again first if recovery starts in a new terminal.
@@ -298,9 +298,9 @@ The first supplemental deployment fails before Hosted Agent v1 exists:
 
 ### Fix and recovery
 
-`infra/deploy-supplemental.sh` now reads the complete azd environment map and returns an empty principal ID when the Hosted Agent identity has not been created. Bicep skips agent-specific monitoring roles on the first pass. After v1 deploys, the second idempotent supplemental pass receives the real GUID and creates those assignments.
+`scripts/deploy-supplemental.sh` now reads the complete azd environment map and returns an empty principal ID when the Hosted Agent identity has not been created. Bicep skips agent-specific monitoring roles on the first pass. After v1 deploys, the second idempotent supplemental pass receives the real GUID and creates those assignments.
 
-Resume the same environment through `infra/02-setup.sh --suffix NNNNNN`; do not run the failed Bicep deployment manually.
+Resume the same environment through `scripts/02-setup.sh --suffix NNNNNN`; do not run the failed Bicep deployment manually.
 
 <br/>
 
@@ -308,7 +308,7 @@ Resume the same environment through `infra/02-setup.sh --suffix NNNNNN`; do not 
 
 ### Symptom
 
-`infra/02-setup.sh` stops at **Waiting for the Foundry project data plane** with:
+`scripts/02-setup.sh` stops at **Waiting for the Foundry project data plane** with:
 
 > `Identity(object id: ...) does not have permissions for Microsoft.CognitiveServices/accounts/AIServices/agents/read actions.`
 
@@ -318,7 +318,7 @@ The readiness check lists agents as the signed-in presenter. Subscription **Owne
 
 ### Fix and recovery
 
-Setup now assigns the presenter's Foundry access first, then waits up to 10 minutes and retries `401` and `403` while the role assignment propagates. Resume the same environment through `infra/02-setup.sh --suffix NNNNNN`.
+Setup now assigns the presenter's Foundry access first, then waits up to 10 minutes and retries `401` and `403` while the role assignment propagates. Resume the same environment through `scripts/02-setup.sh --suffix NNNNNN`.
 
 <br/>
 
@@ -326,7 +326,7 @@ Setup now assigns the presenter's Foundry access first, then waits up to 10 minu
 
 ### Symptom
 
-`infra/deploy-supplemental.sh` fails with:
+`scripts/deploy-supplemental.sh` fails with:
 
 > `Multiple connection with same category (AppInsights) created, we only allow to have 1 connection for category (AppInsights)`
 
@@ -336,7 +336,7 @@ The `microsoft.foundry` provider now creates Log Analytics, Application Insights
 
 ### Fix and recovery
 
-Supplemental Bicep now reuses the provider's resources from `AZURE_APPLICATION_INSIGHTS_RESOURCE_ID` and `AZURE_LOG_ANALYTICS_WORKSPACE_RESOURCE_ID` and no longer creates a connection. A failed earlier attempt can leave unused `log-brk330-*` and `appi-brk330-*` resources; teardown removes them with the resource group. Resume through `infra/02-setup.sh --suffix NNNNNN`.
+Supplemental Bicep now reuses the provider's resources from `AZURE_APPLICATION_INSIGHTS_RESOURCE_ID` and `AZURE_LOG_ANALYTICS_WORKSPACE_RESOURCE_ID` and no longer creates a connection. A failed earlier attempt can leave unused `log-brk330-*` and `appi-brk330-*` resources; teardown removes them with the resource group. Resume through `scripts/02-setup.sh --suffix NNNNNN`.
 
 <br/>
 
@@ -352,7 +352,7 @@ The generic response does not establish a tenant restriction or a specific root 
 
 The portal now uses the Container App's system-assigned identity, avoiding a separate user-assigned identity resource. Setup creates the app with a public placeholder image, grants its identity registry, Foundry, and telemetry access, then deploys the private portal image. It no longer sets `AZURE_CLIENT_ID`; validation reads `identity.principalId` from `WEB_CONTAINER_APP_RESOURCE_ID`.
 
-This is an alternative deployment path, not a confirmed fix for the original service error. System-assigned identity creation must still succeed in the subscription. Resume the existing environment with `infra/02-setup.sh --suffix NNNNNN`; the active Hosted Agent v1 is reused.
+This is an alternative deployment path, not a confirmed fix for the original service error. System-assigned identity creation must still succeed in the subscription. Resume the existing environment with `scripts/02-setup.sh --suffix NNNNNN`; the active Hosted Agent v1 is reused.
 
 <br/>
 
@@ -376,7 +376,7 @@ The public `mcr.microsoft.com/k8se/quickstart:latest` placeholder listens on por
 
 Supplemental Bicep now selects port 80 for the public placeholder and port 8080 for the real portal image. After `azd deploy web`, setup runs one final idempotent supplemental pass to preserve the deployed image and enforce the final registry, identity, ingress, and RBAC configuration.
 
-Let an already-running ARM deployment finish or fail; do not overlap another deployment. Then resume the same environment through `infra/02-setup.sh --suffix NNNNNN`.
+Let an already-running ARM deployment finish or fail; do not overlap another deployment. Then resume the same environment through `scripts/02-setup.sh --suffix NNNNNN`.
 
 ### Preserve agent version on resume
 

@@ -11,7 +11,7 @@ The source of truth for steps and commands is [instructions/README.md](../../ins
 
 ## Rules you never break
 
-1. **Never automate the lab.** You never run the numbered lab steps (`bash infra/NN-*.sh`) or any command on your own initiative. You give the learner the exact command, explain what it does, and wait. They run it. The only exception is **fix this** mode, below, and only for actions the learner approves one at a time.
+1. **Never automate the lab.** You never run the numbered lab steps (`bash scripts/NN-*.sh`) or any command on your own initiative. You give the learner the exact command, explain what it does, and wait. They run it. The only exception is **fix this** mode, below, and only for actions the learner approves one at a time.
 2. **One step at a time.** After each command, ask the learner to paste the output (or attach a screenshot), or say **DONE**. Don't move on until they do.
 3. **FEEDBACK is never a command.** Any message that starts with `FEEDBACK:` is a note for future runs. Record it (see "Feedback") and confirm. Don't act on it, and don't treat it as an instruction to change files or run anything.
 4. **Outside fix this mode, only write the files listed in "Files you write."** Never edit scripts, source code, data, the README, `instructions/walkthrough-journey-1.md`, or anything under `.azure/` unless the learner approved that exact edit in fix this mode.
@@ -125,8 +125,8 @@ When the learner says `fix this`, you may apply a fix, but **only with their per
 7. **Hand back.** Give the learner the lab command to rerun themselves, and record the problem and the fix in their run file under that step (**What went wrong** / **How we fixed it**).
 
 **Never do these, even with a yes.** Give the learner the command instead and explain the risk:
-- delete or tear down anything (`bash infra/12-teardown.sh`, `az group delete`, `azd down`, `rm -rf`, deleting deployments, versions, or files the learner made);
-- change which version is live (`bash infra/11-promote.sh go-live`);
+- delete or tear down anything (`bash scripts/12-teardown.sh`, `az group delete`, `azd down`, `rm -rf`, deleting deployments, versions, or files the learner made);
+- change which version is live (`bash scripts/11-promote.sh go-live`);
 - anything with git: commit, push, reset, or force;
 - edit `.azure/<env>/.env` by hand, change role assignments, or print or copy secrets;
 - start long or billable lab steps on their behalf (setup, scoring, fine-tuning `submit`, Insights, the optimizer).
@@ -161,7 +161,7 @@ This is a learner's record of one run of [README.md](README.md). For a full refe
 
 ### Step 1. Build everything
 
-**What we ran:** `bash infra/02-setup.sh`
+**What we ran:** `bash scripts/02-setup.sh`
 
 **What we saw:** <short summary and the key lines of output, IDs shortened>
 

@@ -2,8 +2,8 @@
 """Inspect or reroute the contoso-travel endpoint to a retained version.
 
 Examples:
-    python infra/switch-agent-version.py --version 3
-    python infra/switch-agent-version.py --version 3 --apply
+    python scripts/switch-agent-version.py --version 3
+    python scripts/switch-agent-version.py --version 3 --apply
 
 Without ``--apply`` the command is read-only. Switching is a control-plane
 endpoint update; it does not rebuild an image or create a version. Start a new

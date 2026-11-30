@@ -1,15 +1,15 @@
 # Shared setup for the numbered BRK330 scripts. Source this file; do not run it.
 #
 # Version labels used across the session:
-#   v1      gpt-5.4 baseline (bash infra/02-setup.sh)
-#   v2      Model Router, Balanced mode (bash infra/08-model-router.sh)
-#   v2-quality  Model Router, Quality mode (bash infra/08-model-router.sh --mode quality)
-#   v2-alt  fine-tuned student (bash infra/09-fine-tune.sh)
-#   v3      reviewed optimizer candidate (bash infra/11-promote.sh deploy)
-#   v3-router  v3's instructions on Model Router, Balanced (bash infra/11-promote.sh router)
-#   v3-student  v3's instructions on a model fine-tuned from v3's answers (bash infra/09-fine-tune.sh --teacher-label v3)
-#   v3-tools  v3's instructions and model with the fixed tools and data (bash infra/11-promote.sh tools)
-#   v3-tools-student  v3-tools on a model fine-tuned from v3-tools' answers (bash infra/09-fine-tune.sh --teacher-label v3-tools)
+#   v1      gpt-5.4 baseline (bash scripts/02-setup.sh)
+#   v2      Model Router, Balanced mode (bash scripts/08-model-router.sh)
+#   v2-quality  Model Router, Quality mode (bash scripts/08-model-router.sh --mode quality)
+#   v2-alt  fine-tuned student (bash scripts/09-fine-tune.sh)
+#   v3      reviewed optimizer candidate (bash scripts/11-promote.sh deploy)
+#   v3-router  v3's instructions on Model Router, Balanced (bash scripts/11-promote.sh router)
+#   v3-student  v3's instructions on a model fine-tuned from v3's answers (bash scripts/09-fine-tune.sh --teacher-label v3)
+#   v3-tools  v3's instructions and model with the fixed tools and data (bash scripts/11-promote.sh tools)
+#   v3-tools-student  v3-tools on a model fine-tuned from v3-tools' answers (bash scripts/09-fine-tune.sh --teacher-label v3-tools)
 # Each label maps to an immutable Hosted Agent version stored in the azd
 # environment as BRK330_VERSION_<LABEL>, with its model and config alongside.
 
@@ -90,14 +90,14 @@ remember_version() {
 # Print the version currently answering the portal and the default endpoint.
 live_version() {
   local value
-  value="$(.venv/bin/python infra/switch-agent-version.py \
+  value="$(.venv/bin/python scripts/switch-agent-version.py \
     --version "$(version_for v1)" --project-endpoint "$project_endpoint" | jq -r '.previous_version')"
   [[ "$value" =~ ^[0-9]+$ ]] || value="$(version_for v1)"
   printf '%s' "$value"
 }
 
 go_live() {
-  .venv/bin/python infra/switch-agent-version.py \
+  .venv/bin/python scripts/switch-agent-version.py \
     --version "$1" --project-endpoint "$project_endpoint" --apply >/dev/null
   printf 'The portal now uses contoso-travel version %s.\n' "$1"
 }
@@ -118,7 +118,7 @@ deploy_new_version() {
   azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME "$previous_model" >/dev/null
   azd env set CONTOSO_CONFIGURATION "$previous_config" >/dev/null
   azd env set CONTOSO_INSTRUCTION_SHA "$previous_sha" >/dev/null
-  bash infra/deploy-supplemental.sh
+  bash scripts/deploy-supplemental.sh
 }
 
 smoke_test() {
