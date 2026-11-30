@@ -7,15 +7,17 @@
 #:include TraceDataset.cs
 
 // Transforms reviewed Foundry traces into deterministic SFT datasets; the .NET port of src/training/trace_dataset.py.
-// scripts/09-fine-tune.sh runs it from the repository root:
+// scripts/09-fine-tune.sh and .ps1 run it from the repository root:
 //   dotnet run --file src/training/trace-dataset.cs -- transform --raw <file> --holdout <file> [--questions <file>]
 //       --candidates <file> --review <file>
 //   dotnet run --file src/training/trace-dataset.cs -- curate --candidates <file> --review <file> --holdout <file>
 //       --scope <file> --instructions <file> [--teacher-version <version>] [--teacher-model <model>]
 //       --train <file> --validation <file> --provenance <file>
-// Like the Python script, it prints counts and paths to stdout. A broken review rule or file prints its error to stderr
-// and exits with 1; usage errors exit with 2, as argparse did. The logic lives in TraceDataset.cs.
+// Like the Python script, it prints counts and paths to stdout; curate then prints the SHA-256 of the three files it
+// wrote, as sha256sum did in the old bash step. A broken review rule or file prints its error to stderr and exits with
+// 1; usage errors exit with 2, as argparse did. The logic lives in TraceDataset.cs.
 using System.CommandLine;
+using System.Security.Cryptography;
 using ContosoTravel.Agent.Tools;
 using ContosoTravel.Scripts;
 using ContosoTravel.Training;
@@ -90,6 +92,11 @@ static Command CurateCommand()
         Console.WriteLine($"Examples with tool calls: {(int)dataset.Provenance["tool_call_examples"]!}");
         Console.WriteLine("Testing-question overlap: 0");
         Console.WriteLine($"Provenance: {result.GetRequiredValue(provenance)}");
+        foreach (var file in (string[])[result.GetRequiredValue(train), result.GetRequiredValue(validation), result.GetRequiredValue(provenance)])
+        {
+            Console.WriteLine($"{Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file)))}  {file}");
+        }
+
         return 0;
     });
     return command;

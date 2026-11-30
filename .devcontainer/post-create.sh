@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Configure the BRK330 Codespaces/dev-container workspace.
+Configure the Contoso Travel Codespaces/dev-container workspace.
 
 Usage: .devcontainer/post-create.sh
 
@@ -69,35 +69,31 @@ fi
 
 az extension show --name application-insights --query '{name:name,version:version,path:path}' -o json >/dev/null
 
-# Install or upgrade the azd extensions used for Foundry agents and fine-tuning.
-foundry_installed_version="$(azd ext list -o json | python3 -c 'import json,sys; print(next((item["installedVersion"] for item in json.load(sys.stdin) if item["id"] == "microsoft.foundry"), ""))')"
-if [[ -n "$foundry_installed_version" ]]; then
-    azd ext upgrade microsoft.foundry
-else
-    azd ext install microsoft.foundry
-fi
+# Install the azd extensions used for Foundry agents and fine-tuning, then update them: install leaves an extension
+# that is already installed as it is.
+for extension_id in microsoft.foundry azure.ai.finetune; do
+    azd extension install "$extension_id" --no-prompt || true
+    azd extension update "$extension_id" --no-prompt
+done
 
-finetune_installed_version="$(azd ext list -o json | python3 -c 'import json,sys; print(next((item["installedVersion"] for item in json.load(sys.stdin) if item["id"] == "azure.ai.finetune"), ""))')"
-if [[ -n "$finetune_installed_version" ]]; then
-    azd ext upgrade azure.ai.finetune
-else
-    azd ext install azure.ai.finetune
+installed_extensions="$(azd extension list --installed --output json)"
+missing_extensions=()
+for extension_id in microsoft.foundry azure.ai.agents azure.ai.finetune; do
+    case "$installed_extensions" in
+        *"\"$extension_id\""*) ;;
+        *) missing_extensions+=("$extension_id") ;;
+    esac
+done
+if (( ${#missing_extensions[@]} > 0 )); then
+    printf 'Foundry extension installation incomplete: %s\n' "${missing_extensions[*]}" >&2
+    exit 1
 fi
-
-azd ext list -o json | python3 -c '
-import json, sys
-extensions = {item["id"]: item["installedVersion"] for item in json.load(sys.stdin)}
-required = ("microsoft.foundry", "azure.ai.agents", "azure.ai.finetune")
-missing = [extension_id for extension_id in required if not extensions.get(extension_id)]
-if missing:
-    raise SystemExit(f"Foundry extension installation incomplete: {chr(44).join(missing)}")
-'
 
 # Recreate the workspace virtual environment and install its declared dependencies.
 python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install --requirement requirements.txt
 
-printf '\nBRK330 development environment ready.\n'
+printf '\nContoso Travel development environment ready.\n'
 printf 'Authenticate before cloud work: az login --use-device-code && azd auth login\n'
 printf 'Start the Microsoft Learn and Foundry MCP servers from .vscode/mcp.json.\n'

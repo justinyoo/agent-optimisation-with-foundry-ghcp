@@ -1,5 +1,5 @@
 {
-  "name": "brk330-fine-tuning-review",
+  "name": "contoso-travel-fine-tuning-review",
   "teacher_agent_version": "1",
   "teacher_model": "gpt-5.4",
   "student_base_model": "gpt-4.1-mini",

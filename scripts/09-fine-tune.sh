@@ -6,7 +6,7 @@ usage() {
 Build a fine-tuned student: teach a smaller model (gpt-4.1-mini) from a teacher
 version's reviewed answers.
 
-Usage: bash scripts/09-fine-tune.sh PHASE [--teacher-label v1|v3|v3-tools] [--activate] [--environment brk330-NNNNNN]
+Usage: bash scripts/09-fine-tune.sh PHASE [--teacher-label v1|v3|v3-tools] [--activate] [--environment contoso-travel-NNNNNN]
 
 Phases, in order:
   generate  Ask the teacher the 48 training questions (fresh conversation each time).
@@ -41,8 +41,8 @@ environment_arg=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --activate) activate=true; shift ;;
-    --teacher-label) teacher_arg="$2"; shift 2 ;;
-    --environment) environment_arg="$2"; shift 2 ;;
+    --teacher-label) require_value "$@"; teacher_arg="$2"; shift 2 ;;
+    --environment) require_value "$@"; environment_arg="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
@@ -55,11 +55,12 @@ case "$phase" in
   generate|harvest|curate|submit|status|deploy|agent) ;;
   *) printf 'Unknown phase: %s\n' "$phase" >&2; usage >&2; exit 2 ;;
 esac
+case "$teacher_arg" in
+  ""|v1|v3|v3-tools) ;;
+  *) fail 2 "Teacher must be v1, v3, or v3-tools; got $teacher_arg." ;;
+esac
 
 use_environment "$environment_arg"
-location="$(azd env get-value AZURE_LOCATION)"
-foundry_account="$(azd env get-value AZURE_AI_ACCOUNT_NAME)"
-workspace_name="$(azd env get-value AZURE_MONITOR_LOG_ANALYTICS_NAME)"
 
 state_dir="$state_root/fine-tune"
 mkdir -p "$state_dir"
@@ -74,13 +75,16 @@ esac
 if [[ -n "$teacher_arg" && -s "$teacher_file" && "$(cat "$teacher_file")" != "$teacher_arg" && "$phase" != generate ]]; then
   fail 2 "This fine-tune run uses teacher $(cat "$teacher_file"). Run generate --teacher-label $teacher_arg to start a new one."
 fi
-teacher_key="$(label_key "$teacher")"
-teacher_version="$(version_for "$teacher")"
+teacher_info="$(contoso_app config-info label "$teacher" --query version,model,config,instruction_name,instruction_file)"
+{
+  read -r teacher_version || true
+  read -r teacher_model || true
+  read -r teacher_config || true
+  read -r instruction_name || true
+  read -r instruction_file || true
+} <<<"$teacher_info"
 [[ -n "$teacher_version" ]] || fail 9 "Teacher $teacher is not built yet in $environment_name."
-teacher_model="$(env_value "BRK330_MODEL_$teacher_key")"
-teacher_config="$(env_value "BRK330_CONFIG_$teacher_key")"
-instruction_name="$(.venv/bin/python -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1])).get("instruction_file", "instructions.md"))' "src/agent/.agent_configs/$teacher_config/metadata.yaml")"
-instruction_file="$(realpath "src/agent/.agent_configs/$teacher_config/$instruction_name")"
+[[ -n "$instruction_file" ]] || fail 6 "src/agent/.agent_configs/$teacher_config does not exist."
 student_config="student"
 # v3 and v3-tools share a config folder, so each student gets its own.
 [[ "$teacher" == v1 ]] || student_config="$teacher_config-$student_label"
@@ -100,12 +104,53 @@ job_id_file="$run_dir/job-id.txt"
 printf 'Teacher: %s (contoso-travel version %s, %s). Student: %s on %s.\n' \
   "$teacher" "$teacher_version" "$teacher_model" "$student_label" "$student_deployment"
 
+utc_now() {
+  date -u '+%Y-%m-%dT%H:%M:%SZ'
+}
+
+# src/training/trace-dataset.cs turns traces into the review sheet and the review into training files.
+trace_dataset() {
+  dotnet run --file "$repo_root/src/training/trace-dataset.cs" -- "$@"
+}
+
+# Print an azd environment value that a phase needs, or stop when provisioning did not record it.
+require_setting() {
+  local value
+  value="$(env_value "$1")"
+  [[ -n "$value" ]] || fail 3 "$1 is not set in $environment_name. Provision the environment first: azd provision"
+  printf '%s' "$value"
+}
+
+# Set quota_limit and quota_used for one Cognitive Services quota in the session region; both stay empty when Azure
+# returns no such record.
+read_quota() {
+  local location values
+  location="$(require_setting AZURE_LOCATION)"
+  values="$(az rest --method get \
+    --url "https://management.azure.com/subscriptions/$subscription_id/providers/Microsoft.CognitiveServices/locations/$location/usages?api-version=2025-06-01" \
+    --query "value[?name.value=='$1'] | [0].[limit, currentValue]" -o tsv)"
+  quota_limit=""
+  quota_used=""
+  {
+    read -r quota_limit || true
+    read -r quota_used || true
+  } <<<"$values"
+}
+
+# Set deployments_url to the model deployments of the session's Foundry account. Helpers that stop the script set
+# variables instead of printing: bash clears errexit inside $(...), so a failure there would not stop it.
+set_deployments_url() {
+  local account
+  account="$(require_setting AZURE_AI_ACCOUNT_NAME)"
+  deployments_url="https://management.azure.com/subscriptions/$subscription_id/resourceGroups/$resource_group/providers/Microsoft.CognitiveServices/accounts/$account/deployments"
+}
+
 case "$phase" in
   generate)
     printf '%s\n' "$teacher" > "$teacher_file"
-    date -u '+%Y-%m-%dT%H:%M:%SZ' > "$run_dir/generation-start.txt"
-    .venv/bin/python src/scripts/run_questions.py --set training --version "$teacher_version" --repeats 1
-    date -u '+%Y-%m-%dT%H:%M:%SZ' > "$run_dir/generation-complete.txt"
+    utc_now > "$run_dir/generation-start.txt"
+    contoso_app run-questions --set training --version "$teacher_version" --repeats 1 >/dev/null
+    utc_now > "$run_dir/generation-complete.txt"
     printf 'Asked %s all training questions without changing the portal.\n' "$teacher"
     printf 'Wait a few minutes for traces to arrive, then run: bash scripts/09-fine-tune.sh harvest\n'
     ;;
@@ -116,24 +161,19 @@ case "$phase" in
       exit 10
     }
     start_time="$(cat "$run_dir/generation-start.txt")"
-    end_time="$(cat "$run_dir/generation-complete.txt" 2>/dev/null || date -u '+%Y-%m-%dT%H:%M:%SZ')"
-    workspace_id="$(az monitor log-analytics workspace show \
-      --workspace-name "$workspace_name" --resource-group "$resource_group" \
-      --query customerId -o tsv)"
-    query="AppGenAIContent
-| where TimeGenerated between (datetime($start_time) .. (datetime($end_time) + 15m))
-| where AgentName == \"contoso-travel\"
-| where ModelName startswith \"$teacher_model\"
-| where isnotempty(InputMessages) and isnotempty(OutputMessages)
-| project TimeGenerated, TraceId, SpanId, ParentSpanId, AgentName, ModelName, RoleName, InputMessages, OutputMessages
-| order by TimeGenerated asc"
-    printf 'KQL harvest query:\n%s\n' "$query"
+    end_time="$(cat "$run_dir/generation-complete.txt" 2>/dev/null || utc_now)"
+    workspace_resource_id="$(require_setting AZURE_LOG_ANALYTICS_WORKSPACE_RESOURCE_ID)"
+    workspace_id="$(az monitor log-analytics workspace show --ids "$workspace_resource_id" --query customerId -o tsv)"
+    # One line with single-quoted strings, so that az.cmd on Windows receives it intact; printed one clause per line.
+    query="AppGenAIContent | where TimeGenerated between (datetime($start_time) .. (datetime($end_time) + 15m)) | where AgentName == 'contoso-travel' | where ModelName startswith '$teacher_model' | where isnotempty(InputMessages) and isnotempty(OutputMessages) | project TimeGenerated, TraceId, SpanId, ParentSpanId, AgentName, ModelName, RoleName, InputMessages, OutputMessages | order by TimeGenerated asc"
+    newline=$'\n'
+    printf 'KQL harvest query:\n%s\n' "${query// | /${newline}| }"
     # Install the log-analytics extension silently so its prompt never lands in the JSON output.
     AZURE_EXTENSION_USE_DYNAMIC_INSTALL=yes_without_prompt az monitor log-analytics query \
       --workspace "$workspace_id" \
       --analytics-query "$query" \
       -o json > "$raw_file"
-    .venv/bin/python src/training/trace_dataset.py transform \
+    trace_dataset transform \
       --raw "$raw_file" \
       --holdout "$holdout_file" \
       --questions "$questions_file" \
@@ -150,7 +190,7 @@ case "$phase" in
       printf 'Run harvest and complete %s first.\n' "$review_file" >&2
       exit 11
     }
-    .venv/bin/python src/training/trace_dataset.py curate \
+    trace_dataset curate \
       --candidates "$candidates_file" \
       --review "$review_file" \
       --holdout "$holdout_file" \
@@ -161,7 +201,6 @@ case "$phase" in
       --train "$train_file" \
       --validation "$validation_file" \
       --provenance "$provenance_file"
-    sha256sum "$train_file" "$validation_file" "$provenance_file"
     printf 'Training files are ready. Next: bash scripts/09-fine-tune.sh submit\n'
     ;;
 
@@ -172,10 +211,11 @@ case "$phase" in
     }
     if [[ -s "$job_id_file" ]]; then
       previous_job="$(cat "$job_id_file")"
-      previous_status="$(azd ai finetuning jobs show \
+      # A job whose status cannot be read is reused: another submission would start a second billable job.
+      azd ai finetuning jobs show \
         --project-endpoint "$project_endpoint" --subscription "$subscription_id" \
-        --id "$previous_job" --output json 2>/dev/null | sed -n '/^[[:space:]]*{/,$p' \
-        | jq -r '.. | objects | .status? // empty' 2>/dev/null | head -1 | tr '[:upper:]' '[:lower:]')"
+        --id "$previous_job" --output json > "$run_dir/job-status.raw.log" 2>/dev/null || true
+      previous_status="$(contoso_app fine-tune-job status "$run_dir/job-status.raw.log" --query status 2>/dev/null || true)"
       if [[ "$previous_status" != failed && "$previous_status" != cancelled ]]; then
         printf 'Reusing fine-tuning job %s (%s).\n' "$previous_job" "${previous_status:-unknown}"
         exit 0
@@ -183,10 +223,9 @@ case "$phase" in
       mv "$job_id_file" "$run_dir/job-id.$previous_job.$previous_status.txt"
       printf 'Previous job %s %s; submitting a new one.\n' "$previous_job" "$previous_status"
     fi
-    arm_location="https://management.azure.com/subscriptions/$subscription_id/providers/Microsoft.CognitiveServices/locations/$location"
-    quota="$(az rest --method get --url "$arm_location/usages?api-version=2025-06-01" -o json | jq -c '.value[] | select(.name.value == "OpenAI.GlobalStandard.gpt4.1-mini-finetune")')"
-    [[ -n "$quota" ]] || { printf 'Fine-tuning quota record was not returned.\n' >&2; exit 13; }
-    remaining=$(( $(jq -r '.limit' <<<"$quota") - $(jq -r '.currentValue' <<<"$quota") ))
+    read_quota OpenAI.GlobalStandard.gpt4.1-mini-finetune
+    [[ -n "$quota_limit" && -n "$quota_used" ]] || { printf 'Fine-tuning quota record was not returned.\n' >&2; exit 13; }
+    remaining=$(( ${quota_limit%%.*} - ${quota_used%%.*} ))
     if (( remaining < 10 )); then
       printf 'Fine-tuning quota is insufficient: remaining=%d, required=10.\n' "$remaining" >&2
       exit 14
@@ -194,9 +233,9 @@ case "$phase" in
     printf 'Fine-tuning quota remaining: %d.\n' "$remaining"
     submit_log="$run_dir/submit.log"
     job_config="$run_dir/fine-tune-job.yaml"
-    suffix="brk330-contoso-student-$teacher"
+    suffix="contoso-student-$teacher"
     cat > "$job_config" <<EOF
-name: brk330-contoso-student-$teacher-training
+name: contoso-student-$teacher-training
 description: Trace-driven SFT of the Contoso Travel Concierge, taught by $teacher
 model: gpt-4.1-mini
 method:
@@ -221,7 +260,7 @@ EOF
       azd ai finetuning jobs list \
         --project-endpoint "$project_endpoint" --subscription "$subscription_id" \
         --top 20 --output json > "$run_dir/jobs.json"
-      job_id="$(jq -r --arg suffix "$suffix" '.. | objects | select((.suffix? // "") == $suffix) | (.id // .jobId // .job_id // empty)' "$run_dir/jobs.json" | head -1)"
+      job_id="$(contoso_app fine-tune-job find "$run_dir/jobs.json" --suffix "$suffix" --query job_id || true)"
     fi
     [[ -n "$job_id" ]] || { printf 'Submission returned no recoverable job ID; inspect %s.\n' "$submit_log" >&2; exit 17; }
     printf '%s\n' "$job_id" > "$job_id_file"
@@ -243,25 +282,21 @@ EOF
     azd ai finetuning jobs show \
       --project-endpoint "$project_endpoint" --subscription "$subscription_id" \
       --id "$job_id" --output json > "$raw_status"
-    sed -n '/^[[:space:]]*{/,$p' "$raw_status" > "$run_dir/job-status.json"
-    jq -e . "$run_dir/job-status.json" >/dev/null || {
-      printf 'Fine-tuning status output did not contain valid JSON; inspect %s.\n' "$raw_status" >&2
-      exit 20
-    }
-    status="$(jq -r '.. | objects | .status? // empty' "$run_dir/job-status.json" | head -1 | tr '[:upper:]' '[:lower:]')"
+    # The app keeps the JSON part of azd's output in job-status.json and stops when there is none.
+    status="$(contoso_app fine-tune-job status "$raw_status" --save "$run_dir/job-status.json" --query status)" || exit 20
     [[ "$status" == "succeeded" ]] || {
       printf 'Fine-tuning job %s is %s, not succeeded.\n' "$job_id" "${status:-unknown}" >&2
       exit 21
     }
-    deployments_url="https://management.azure.com/subscriptions/$subscription_id/resourceGroups/$resource_group/providers/Microsoft.CognitiveServices/accounts/$foundry_account/deployments"
-    existing="$(az rest --method get --url "$deployments_url?api-version=2025-06-01" -o json | jq -r --arg name "$student_deployment" '[.value[] | select(.name == $name) | .properties.provisioningState][0] // empty')"
+    set_deployments_url
+    existing="$(az rest --method get --url "$deployments_url?api-version=2025-06-01" \
+      --query "value[?name=='$student_deployment'] | [0].properties.provisioningState" -o tsv)"
     if [[ "$existing" == "Succeeded" ]]; then
       printf 'Reusing %s deployment.\n' "$student_deployment"
     else
-      arm_location="https://management.azure.com/subscriptions/$subscription_id/providers/Microsoft.CognitiveServices/locations/$location"
-      quota="$(az rest --method get --url "$arm_location/usages?api-version=2025-06-01" -o json | jq -c '.value[] | select(.name.value == "OpenAI.DeveloperTier.gpt4.1-mini-finetune")')"
-      [[ -n "$quota" ]] || { printf 'Student deployment quota record was not returned.\n' >&2; exit 19; }
-      remaining=$(( $(jq -r '.limit' <<<"$quota") - $(jq -r '.currentValue' <<<"$quota") ))
+      read_quota OpenAI.DeveloperTier.gpt4.1-mini-finetune
+      [[ -n "$quota_limit" && -n "$quota_used" ]] || { printf 'Student deployment quota record was not returned.\n' >&2; exit 19; }
+      remaining=$(( ${quota_limit%%.*} - ${quota_used%%.*} ))
       if (( remaining < 120 )); then
         printf 'Student deployment quota is insufficient: remaining=%d, required=120 (100 target + 20 reserve).\n' "$remaining" >&2
         exit 20
@@ -275,8 +310,9 @@ EOF
     ;;
 
   agent)
-    deployments_url="https://management.azure.com/subscriptions/$subscription_id/resourceGroups/$resource_group/providers/Microsoft.CognitiveServices/accounts/$foundry_account/deployments"
-    student_state="$(az rest --method get --url "$deployments_url/$student_deployment?api-version=2025-06-01" -o json | jq -r '.properties.provisioningState')"
+    set_deployments_url
+    student_state="$(az rest --method get --url "$deployments_url/$student_deployment?api-version=2025-06-01" \
+      --query properties.provisioningState -o tsv)"
     [[ "$student_state" == "Succeeded" ]] || fail 21 "$student_deployment is not ready: $student_state"
     if [[ "$student_config" != student ]]; then
       mkdir -p "src/agent/.agent_configs/$student_config"
@@ -288,12 +324,16 @@ EOF
       printf 'Reusing %s (contoso-travel version %s).\n' "$student_label" "$version"
     else
       previous_live="$(live_version)"
-      deploy_new_version "$student_deployment" "$student_config" "$instruction_file"
+      deploy_new_version "$student_deployment" "$student_config"
       version="$new_version"
       remember_version "$student_label" "$version" "$student_deployment" "$student_config"
-      [[ "$activate" == true ]] || go_live "$previous_live"
+      if [[ "$activate" != true ]]; then
+        go_live "$previous_live"
+      fi
     fi
-    [[ "$activate" != true ]] || go_live "$version"
+    if [[ "$activate" == true ]]; then
+      go_live "$version"
+    fi
     smoke_test "$version"
     printf 'Next: bash scripts/07-score.sh run --label %s\n' "$student_label"
     ;;

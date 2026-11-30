@@ -3,163 +3,134 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Run all non-cloud BRK330 validation checks.
+Run every local check of the Contoso Travel repository. Nothing touches Azure.
 
-Usage: bash scripts/01-validate.sh [--verbose]
+Usage: bash scripts/01-validate.sh [--quick] [--verbose]
 
-Requires the supported dev container and completed post-create setup. The command
-reads repository files, compiles code/templates, and runs tests. It creates no
-Azure resources and does not authenticate. Successful check output is hidden by
-default; --verbose shows it.
+Checks, in order: the tools (the .NET SDK that global.json asks for, Azure CLI
+2.93.0 or later, azd and the extensions azure.yaml requires, and PowerShell 7.6
+or later on Windows), the azure.yaml, eval.yaml, and main.parameters.json
+settings the session scripts rely on, the repository layout and naming rules,
+the question sets and fixtures, a Release build and the tests of
+ContosoTravel.slnx, a warning-free build of every file-based app in src/scripts
+and src/training (into the ignored artifacts/validate/ folder), the syntax of
+every bash and PowerShell script, and infra/main.bicep. The checks that need
+more than a shell live in src/scripts/validate-repo.cs.
+
+--quick skips the solution build, the tests, and the app builds. Each check
+prints one line; --verbose also shows its output, and a failed check always
+does. The command reads files and runs local tools only: it creates no Azure
+resources and does not sign in. Setup runs it first. Exit codes: 0 READY,
+2 bad arguments or a missing or outdated tool, otherwise the exit code of the
+failed check.
 EOF
 }
 
+source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
+
+quick=false
 verbose=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --quick) quick=true; shift ;;
     --verbose) verbose=true; shift ;;
     --help|-h) usage; exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
 done
 
-validation_log="$(mktemp)"
-bicep_output_dir=""
-cleanup() {
-  rm -f "$validation_log"
-  [[ -z "$bicep_output_dir" ]] || rm -rf "$bicep_output_dir"
-}
-report_failure() {
-  status=$?
-  trap - ERR
-  printf 'Local validation: NOT READY.\n' >&2
-  exit "$status"
-}
+# Run one check with its output hidden unless it fails or --verbose is set; a failed check stops validation with its
+# exit code. Check functions run with errexit off, so they collect their own status.
 run_check() {
+  local label="$1" output status=0
+  shift
+  printf '%s...\n' "$label"
   if [[ "$verbose" == true ]]; then
-    "$@"
-    return
-  fi
-  if "$@" >"$validation_log" 2>&1; then
-    return
+    "$@" || status=$?
   else
-    status=$?
+    output="$("$@" 2>&1)" || status=$?
+    (( status == 0 )) || printf '%s\n' "$output" >&2
   fi
-  cat "$validation_log" >&2
+  if (( status != 0 )); then
+    printf 'Local validation: NOT READY.\n' >&2
+    exit "$status"
+  fi
+}
+
+check_tools() {
+  if ! command -v dotnet >/dev/null 2>&1 || ! dotnet --version >/dev/null 2>&1; then
+    printf 'The .NET SDK that global.json asks for is not installed. Install it from https://dotnet.microsoft.com/download, or rebuild the dev container.\n'
+    return 2
+  fi
+  contoso_app validate-repo tools
+}
+
+# A first build prints its warnings, so every app must build without any. The builds use their own artifacts folder:
+# an up-to-date build there was warning-free, which a build left behind by dotnet run is not. They only compile, so
+# they copy no package files (SkiaSharp alone would add hundreds of megabytes).
+build_apps() {
+  local app output status=0
+  for app in src/scripts/*.cs src/training/trace-dataset.cs; do
+    if output="$(dotnet build "$app" -p:TreatWarningsAsErrors=true -p:CopyLocalLockFileAssemblies=false --artifacts-path artifacts/validate 2>&1)"; then
+      printf '%s builds without warnings.\n' "$app"
+    else
+      printf '%s\n%s does not build without warnings.\n' "$output" "$app"
+      status=1
+    fi
+  done
   return "$status"
 }
-trap cleanup EXIT
-trap report_failure ERR
 
-# -----------------------------------------------------------------------------
-# Resolve the repository Python environment before running any checks.
-python_bin="${PYTHON_BIN:-.venv/bin/python}"
-if [[ "$python_bin" == */* ]]; then
-  python_available=false
-  [[ -x "$python_bin" ]] && python_available=true
-else
-  python_available=false
-  command -v "$python_bin" >/dev/null 2>&1 && python_available=true
-fi
-if [[ "$python_available" != true ]]; then
-  printf 'Python environment not found at %s. Rebuild the container or run post-create.\n' "$python_bin" >&2
-  printf 'Local validation: NOT READY.\n' >&2
-  exit 2
-fi
-
-# -----------------------------------------------------------------------------
-# Validate fixtures, the three question sets, and the scorecard inputs.
-run_check "$python_bin" src/scripts/validate_fixtures.py
-run_check "$python_bin" src/scripts/questions.py
-run_check "$python_bin" src/scripts/build_scorecard.py
-
-# -----------------------------------------------------------------------------
-# Compile source, run focused agent/web tests, and parse browser JavaScript.
-run_check "$python_bin" -m compileall -q src scripts/switch-agent-version.py
-run_check "$python_bin" -m pytest -q src/agent/tests src/web/tests
-run_check node --check src/web/static/app.js
-
-# -----------------------------------------------------------------------------
-# Parse standalone JSON configuration files.
-for file in \
-  .devcontainer/devcontainer.json \
-  .vscode/mcp.json \
-  data/scorecard-guidance.json \
-  data/fine-tuning-review.json; do
-  "$python_bin" -m json.tool "$file" >/dev/null
-done
-
-# -----------------------------------------------------------------------------
-# Verify model deployments and the shared test config together.
-"$python_bin" - <<'PY'
-import json
-import yaml
-from pathlib import Path
-manifest = yaml.safe_load(Path("azure.yaml").read_text(encoding="utf-8"))
-assert manifest["name"] == "contoso-travel"
-assert manifest["infra"] == {"provider": "bicep", "path": "infra"}, manifest["infra"]
-assert "workflows" not in manifest
-assert set(manifest["services"]) == {"ai-project", "contoso-travel", "web"}
-assert manifest["services"]["ai-project"] == {"host": "azure.ai.project"}
-agent_service = manifest["services"]["contoso-travel"]
-assert agent_service["host"] == "azure.ai.agent"
-assert agent_service["language"] == "docker"
-assert agent_service["docker"] == {"path": "Dockerfile", "context": "../..", "remoteBuild": True}
-web_service = manifest["services"]["web"]
-assert web_service["project"] == "src/web/ContosoTravel.Web"
-assert web_service["host"] == "containerapp"
-assert web_service["language"] == "docker"
-assert web_service["docker"] == {"path": "Dockerfile", "context": "../../..", "remoteBuild": True}
-assert "env" not in web_service
-hooks = [(Path("."), manifest["hooks"][name]) for name in ("preprovision", "postprovision", "postup")]
-hooks.append((Path(agent_service["project"]), agent_service["hooks"]["postdeploy"]))
-for folder, hook in hooks:
-  for platform, shell, extension in (("posix", "sh", ".sh"), ("windows", "pwsh", ".ps1")):
-    assert hook[platform]["shell"] == shell and hook[platform]["run"].endswith(extension), hook
-    assert (folder / hook[platform]["run"]).resolve().is_file(), hook[platform]["run"]
-parameters = json.loads(Path("infra/main.parameters.json").read_text(encoding="utf-8"))["parameters"]
-capacity = {
-  deployment["name"]: deployment["sku"]["capacity"]
-  for deployment in parameters["deployments"]["value"]
+check_bash_syntax() {
+  local script count=0 status=0
+  for script in scripts/*.sh infra/hooks/*.sh .devcontainer/post-create.sh; do
+    "$BASH" -n "$script" || status=1
+    count=$((count + 1))
+  done
+  printf 'Checked %d bash scripts with bash %s.\n' "$count" "$BASH_VERSION"
+  return "$status"
 }
-assert capacity == {
-  "gpt-5.4": 300,
-  "gpt-5.4-mini": 300,
-  "gpt-4.1-mini": 100,
-  "model-router": 300,
-  "insights-judge": 500,
-}, capacity
-candidate_selector = manifest["services"]["contoso-travel"]["env"]["OPTIMIZATION_CANDIDATE_ID"]
-assert candidate_selector == "${CONTOSO_CONFIGURATION}"
-eval_config = yaml.safe_load(Path("src/agent/eval.yaml").read_text(encoding="utf-8"))
-assert eval_config["dataset"]["name"] == "contoso-travel-testing"
-assert eval_config["dataset"]["local_uri"] == "../../data/questions/testing.jsonl"
-assert eval_config["evaluators"] == [{"name": "contoso-travel-scorecard", "version": "1"}]
-assert eval_config["options"]["max_samples"] == 24
-assert eval_config["options"]["max_candidates"] == 3
-PY
 
-# -----------------------------------------------------------------------------
-# Check every shell entry point without executing its cloud operations.
-for script in .devcontainer/post-create.sh scripts/*.sh; do
-  bash -n "$script"
-done
-
-# -----------------------------------------------------------------------------
-# Compile every Bicep template into a temporary directory.
-bicep_output_dir="$(mktemp -d)"
-for template in infra/*.bicep; do
-  output="$bicep_output_dir/$(basename "${template%.bicep}").json"
-  if command -v az >/dev/null 2>&1; then
-    az bicep build --file "$template" --outfile "$output" >/dev/null
-  elif command -v bicep >/dev/null 2>&1; then
-    bicep build "$template" --outfile "$output" >/dev/null
-  elif [[ -x /tmp/bicep ]]; then
-    /tmp/bicep build "$template" --outfile "$output" >/dev/null
-  else
-    printf 'Bicep CLI not found. Rebuild the dev container before retrying.\n' >&2
-    printf 'Local validation: NOT READY.\n' >&2
-    exit 3
+check_powershell_syntax() {
+  if ! command -v pwsh >/dev/null 2>&1; then
+    printf 'Skipped: pwsh is not installed (optional on Linux and macOS).\n'
+    return 0
   fi
-done
+  pwsh -NoLogo -NoProfile -NonInteractive -Command '
+    $failed = 0
+    $files = @(Get-ChildItem -Path scripts, infra/hooks -Filter *.ps1 -File | Sort-Object FullName)
+    foreach ($file in $files) {
+        $tokens = $null
+        $errors = $null
+        [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+        foreach ($problem in $errors) {
+            $path = [System.IO.Path]::GetRelativePath($PWD.Path, $file.FullName) -replace "\\", "/"
+            Write-Output ("{0}:{1}: {2}" -f $path, $problem.Extent.StartLineNumber, $problem.Message)
+            $failed = 1
+        }
+    }
+    Write-Output ("Parsed {0} PowerShell scripts with PowerShell {1}." -f $files.Count, $PSVersionTable.PSVersion)
+    exit $failed'
+}
+
+# The compiled template goes nowhere; Bicep prints its errors and warnings on stderr.
+build_bicep() {
+  az bicep build --file infra/main.bicep --stdout >/dev/null
+}
+
+run_check 'Checking the tools' check_tools
+run_check 'Checking the configuration' contoso_app validate-repo config
+run_check 'Checking the repository layout and names' contoso_app validate-repo layout
+run_check 'Checking the question sets' contoso_app validate-questions
+run_check 'Checking the fixtures' contoso_app validate-fixtures
+if [[ "$quick" == true ]]; then
+  printf 'Building ContosoTravel.slnx, running the tests, and building the file-based apps... skipped (--quick).\n'
+else
+  run_check 'Building ContosoTravel.slnx' dotnet build ContosoTravel.slnx -c Release
+  run_check 'Running the tests' dotnet test --solution ContosoTravel.slnx -c Release --no-build
+  run_check 'Building the file-based apps without warnings' build_apps
+fi
+run_check 'Checking the bash syntax' check_bash_syntax
+run_check 'Checking the PowerShell syntax' check_powershell_syntax
+run_check 'Building infra/main.bicep' build_bicep
 printf 'Local validation: READY.\n'

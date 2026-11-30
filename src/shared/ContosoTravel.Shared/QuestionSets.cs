@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace ContosoTravel.Shared;
 
 /// <summary>
-/// The three BRK330 question sets in <c>data/questions</c>: exploring (study v1 and practice), training (teach the
+/// The three question sets in <c>data/questions</c>: exploring (study v1 and practice), training (teach the
 /// smaller model), and testing (score every version). Each set has one job, and the sets never share a question.
 /// </summary>
 /// <remarks>

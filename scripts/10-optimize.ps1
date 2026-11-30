@@ -1,0 +1,232 @@
+#Requires -Version 7.6
+<#
+.SYNOPSIS
+  Let Agent Optimizer try better instructions for the version you picked.
+.DESCRIPTION
+  The PowerShell twin of scripts/10-optimize.sh. Run it with: pwsh -File scripts/10-optimize.ps1 -Help
+#>
+[CmdletBinding(PositionalBinding = $false)]
+param(
+    [Parameter(Position = 0)] [string] $Phase,
+    [string] $FromLabel = 'v1',
+    [string] $Candidate,
+    [switch] $Watch,
+    [string] $Environment,
+    [switch] $Help,
+    [Parameter(ValueFromRemainingArguments)] [string[]] $UnknownArguments
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+
+$usage = @'
+Let Agent Optimizer try better instructions for the version you picked.
+
+Usage: pwsh -File scripts/10-optimize.ps1 PHASE [-FromLabel v1|v2|v2-quality|v2-alt] [-Candidate ID] [-Watch]
+                                          [-Environment contoso-travel-NNNNNN]
+
+Phases:
+  submit  Start one optimizer job (3 candidates) from the chosen version.
+          It practices on the 12 practice questions, never the testing ones.
+  status  Show the job and each candidate's practice score. Add -Watch to keep
+          checking until the job finishes.
+  apply   Download one candidate's files into src/agent/.agent_configs/<ID>/.
+
+Nothing goes live here. Read every candidate, then use scripts/11-promote.ps1 to
+turn the one you trust into v3 and retest it on the testing questions. The
+optimizer request is written by src/scripts/optimize-request.cs.
+'@
+if ($Help) {
+    Write-Host $usage
+    exit 0
+}
+if ($UnknownArguments) {
+    [Console]::Error.WriteLine("Unknown argument: $($UnknownArguments[0])")
+    [Console]::Error.WriteLine($usage)
+    exit 2
+}
+if (-not $Phase) {
+    Write-Host $usage
+    exit 0
+}
+
+. (Join-Path $PSScriptRoot '_common.ps1')
+try {
+    if ($Phase -cnotin 'submit', 'status', 'apply') {
+        Exit-Script 2 "Unknown phase: $Phase"
+    }
+    if ($Phase -ceq 'submit') {
+        Get-LabelKey $FromLabel | Out-Null
+    }
+    if ($Phase -ceq 'apply' -and -not $Candidate) {
+        Exit-Script 2 'Pass -Candidate <ID> from the status output.'
+    }
+
+    # State files have LF line endings and no byte order mark, so the bash twin can read them too.
+    function Read-TextFile {
+        param([Parameter(Mandatory)] [string] $Path)
+        ([string](Get-Content -LiteralPath $Path -Raw)) -replace '[\r\n]+\z', ''
+    }
+
+    function Write-TextFile {
+        param([Parameter(Mandatory)] [string] $Path, [Parameter(Mandatory)] [AllowEmptyString()] [string] $Text)
+        Set-Content -LiteralPath $Path -Value (($Text -replace "`r`n", "`n") + "`n") -NoNewline -Encoding utf8NoBOM
+    }
+
+    function Test-NonEmptyFile {
+        param([Parameter(Mandatory)] [string] $Path)
+        (Test-Path -LiteralPath $Path -PathType Leaf) -and (Get-Item -LiteralPath $Path).Length -gt 0
+    }
+
+    # Like cmp -s: both files exist and hold the same bytes.
+    function Test-SameFile {
+        param([Parameter(Mandatory)] [string] $Left, [Parameter(Mandatory)] [string] $Right)
+        (Test-Path -LiteralPath $Left -PathType Leaf) -and (Test-Path -LiteralPath $Right -PathType Leaf) -and
+        (Get-FileHash -LiteralPath $Left).Hash -ceq (Get-FileHash -LiteralPath $Right).Hash
+    }
+
+    # Like diff -rq: both folders hold the same files and folders with the same bytes.
+    function Test-SameFolder {
+        param([Parameter(Mandatory)] [string] $Left, [Parameter(Mandatory)] [string] $Right)
+        if (-not (Test-Path -LiteralPath $Left -PathType Container) -or -not (Test-Path -LiteralPath $Right -PathType Container)) {
+            return $false
+        }
+        $leftRoot = (Resolve-Path -LiteralPath $Left).ProviderPath
+        $rightRoot = (Resolve-Path -LiteralPath $Right).ProviderPath
+        $leftItems = @(Get-ChildItem -LiteralPath $leftRoot -Recurse -Force | ForEach-Object { [IO.Path]::GetRelativePath($leftRoot, $_.FullName) } | Sort-Object)
+        $rightItems = @(Get-ChildItem -LiteralPath $rightRoot -Recurse -Force | ForEach-Object { [IO.Path]::GetRelativePath($rightRoot, $_.FullName) } | Sort-Object)
+        if (($leftItems -join "`n") -cne ($rightItems -join "`n")) {
+            return $false
+        }
+        foreach ($item in $leftItems) {
+            $leftPath = Join-Path $leftRoot $item
+            if ((Test-Path -LiteralPath $leftPath -PathType Leaf) -and -not (Test-SameFile $leftPath (Join-Path $rightRoot $item))) {
+                return $false
+            }
+        }
+        $true
+    }
+
+    $session = Use-Environment $Environment
+    $stateDir = ($session.StateRoot -replace '\\', '/') + '/optimizer'
+    New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
+    $operationIdFile = "$stateDir/operation-id.txt"
+    $agentFolder = Join-Path $RepoRoot 'src/agent'
+
+    switch -CaseSensitive ($Phase) {
+        'submit' {
+            if (Test-NonEmptyFile $operationIdFile) {
+                Write-Host "Reusing optimizer job $(Read-TextFile $operationIdFile). Check it with: pwsh -File scripts/10-optimize.ps1 status"
+                exit 0
+            }
+            $version, $model, $agentConfig = Get-ContosoQuery -Name config-info -Arguments @('label', $FromLabel) -Query 'version,model,config'
+            if (-not $version) {
+                Exit-Script 9 "$FromLabel has not been built yet in $($session.Name)."
+            }
+            # Use the request schema, not the removed agent eval.yaml schema.
+            Invoke-ContosoApp optimize-request @('--version', $version, '--model', $model, '--config', $agentConfig) | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            $log = "$stateDir/submit.log"
+            $recordedVersion = Get-AzdValue AGENT_CONTOSO_TRAVEL_VERSION
+            $sourceMetadata = "src/agent/.agent_configs/$agentConfig/metadata.yaml"
+            Copy-Item -LiteralPath $sourceMetadata -Destination "$stateDir/source-metadata.yaml" -Force
+            try {
+                azd env set AGENT_CONTOSO_TRAVEL_VERSION $version | Out-Null
+                Write-Host "Starting the optimizer from $FromLabel (contoso-travel version $version, model $model)..."
+                Push-Location -LiteralPath $agentFolder
+                try {
+                    azd ai agent optimize --agent contoso-travel --config .eval-practice/request.yaml --no-wait --no-prompt 2>&1 |
+                        ForEach-Object { "$_" } | Tee-Object -FilePath (Join-Path $RepoRoot $log)
+                }
+                finally {
+                    Pop-Location
+                }
+                $operationId = Select-String -LiteralPath $log -Pattern 'opt_[A-Za-z0-9_-]+' -AllMatches -CaseSensitive |
+                    ForEach-Object { $_.Matches.Value } | Select-Object -Last 1
+                if (-not $operationId) {
+                    Exit-Script 8 "No optimizer job ID returned; read $log."
+                }
+                Write-TextFile $operationIdFile $operationId
+                Write-TextFile "$stateDir/from-label.txt" $FromLabel
+                Write-Host "Optimizer job started: $operationId"
+                Write-Host 'Check it with: pwsh -File scripts/10-optimize.ps1 status'
+            }
+            finally {
+                Copy-Item -LiteralPath "$stateDir/source-metadata.yaml" -Destination $sourceMetadata -Force
+                azd env set AGENT_CONTOSO_TRAVEL_VERSION $recordedVersion | Out-Null
+            }
+        }
+
+        'status' {
+            if (-not (Test-NonEmptyFile $operationIdFile)) {
+                Exit-Script 9 'Run submit first.'
+            }
+            $operationId = Read-TextFile $operationIdFile
+            $statusFile = Join-Path $RepoRoot "$stateDir/status.json"
+            # Passing --project-endpoint returns an empty result; azd resolves the project itself.
+            $watchFlag = @(if ($Watch) { '--watch' })
+            Push-Location -LiteralPath $agentFolder
+            try {
+                azd ai agent optimize status $operationId @watchFlag --no-prompt
+                azd ai agent optimize status $operationId --output json --no-prompt > $statusFile
+            }
+            finally {
+                Pop-Location
+            }
+            Write-Host ''
+            Write-Host "Full details saved to $stateDir/status.json"
+            Write-Host 'Read every candidate before choosing one. A higher practice score is a hint, not proof.'
+            Write-Host 'Download one with: pwsh -File scripts/10-optimize.ps1 apply -Candidate <ID>'
+        }
+
+        'apply' {
+            Copy-Item -LiteralPath azure.yaml -Destination "$stateDir/azure.yaml.before-apply" -Force
+            # optimize apply also rewrites the baseline config; keep every existing version's files as they were.
+            $savedConfigs = "$stateDir/agent_configs.before-apply"
+            if (Test-Path -LiteralPath $savedConfigs) {
+                Remove-Item -LiteralPath $savedConfigs -Recurse -Force
+            }
+            Copy-Item -LiteralPath src/agent/.agent_configs -Destination $savedConfigs -Recurse -Force
+            Push-Location -LiteralPath $agentFolder
+            try {
+                azd ai agent optimize apply --agent contoso-travel --candidate $Candidate --no-prompt
+            }
+            finally {
+                Pop-Location
+            }
+            if (-not (Test-SameFile azure.yaml "$stateDir/azure.yaml.before-apply")) {
+                Copy-Item -LiteralPath "$stateDir/azure.yaml.before-apply" -Destination azure.yaml -Force
+                Write-Host 'Kept azure.yaml unchanged; versions pick their config through CONTOSO_CONFIGURATION.'
+            }
+            $savedFolders = Get-ChildItem -LiteralPath $savedConfigs -Directory -Force | Where-Object { -not $_.Name.StartsWith('.') } | Sort-Object Name
+            foreach ($saved in $savedFolders) {
+                if ($saved.Name -ceq $Candidate) {
+                    continue
+                }
+                $current = "src/agent/.agent_configs/$($saved.Name)"
+                if (-not (Test-SameFolder $saved.FullName $current)) {
+                    if (Test-Path -LiteralPath $current) {
+                        Remove-Item -LiteralPath $current -Recurse -Force
+                    }
+                    Copy-Item -LiteralPath $saved.FullName -Destination $current -Recurse -Force
+                    Write-Host "Kept .agent_configs/$($saved.Name) unchanged; the candidate lives in its own folder."
+                }
+            }
+            if (-not (Test-NonEmptyFile "src/agent/.agent_configs/$Candidate/metadata.yaml")) {
+                Exit-Script 10 "Candidate files did not arrive in src/agent/.agent_configs/$Candidate/."
+            }
+            Write-Host "Candidate files: src/agent/.agent_configs/$Candidate/"
+            Write-Host 'Compare its instructions.md with the baseline, then run:'
+            Write-Host "  pwsh -File scripts/11-promote.ps1 deploy -Candidate $Candidate"
+        }
+    }
+}
+catch [System.Management.Automation.NativeCommandExitException] {
+    # Like set -e in the bash twin: a failed command ends the script with its exit code.
+    exit $_.Exception.ExitCode
+}
+finally {
+    Pop-Location
+}

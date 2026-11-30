@@ -13,7 +13,7 @@ public class AzdEnvTests
         Environment.SetEnvironmentVariable(prefix + "PROCESS_ONLY", "from-process");
         try
         {
-            var loaded = new AzdEnv("brk330-123456", null, new Dictionary<string, string> { [prefix + "BOTH"] = "from-azd", [prefix + "EMPTY"] = "" }, error: null);
+            var loaded = new AzdEnv("contoso-travel-123456", null, new Dictionary<string, string> { [prefix + "BOTH"] = "from-azd", [prefix + "EMPTY"] = "" }, error: null);
             var unavailable = new AzdEnv(null, null, new Dictionary<string, string>(), "No azd environment is selected in this project.");
 
             Assert.Equal("from-azd", loaded.TryGet(prefix + "BOTH"));
