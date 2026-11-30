@@ -32,6 +32,19 @@ public sealed class PythonJsonTests
             text);
     }
 
+    [Fact]
+    public void Indented_form_matches_json_dumps_with_indent()
+    {
+        var value = JsonNode.Parse(Sample);
+
+        Assert.Equal(
+            "{\n  \"b\": [\n    1,\n    1.5,\n    -0.0,\n    1e+16,\n    1e-05,\n    0.1,\n    100,\n    100.0,\n    true,\n    null\n  ],\n  \"a\": \"\\u00e9\\u6771\\ud83d\\ude00\\u007f\\t\\\"\\\\/\",\n  \"\\ue000\": 1,\n  \"\\ud83d\\ude00\": 2,\n  \"A\": {\n    \"z\": {},\n    \"y\": []\n  }\n}",
+            PythonJson.Dumps(value, indent: 2));
+        Assert.Equal(
+            "{\n\"A\": {\n\"y\": [],\n\"z\": {}\n},\n\"a\": \"\u00e9\u6771\ud83d\ude00\u007f\\t\\\"\\\\/\",\n\"b\": [\n1,\n1.5,\n-0.0,\n1e+16,\n1e-05,\n0.1,\n100,\n100.0,\ntrue,\nnull\n],\n\"\ue000\": 1,\n\"\ud83d\ude00\": 2\n}",
+            PythonJson.Dumps(value, ensureAscii: false, sortKeys: true, indent: 0));
+    }
+
     [Theory]
     [InlineData(0.0, "0.0")]
     [InlineData(-0.0, "-0.0")]

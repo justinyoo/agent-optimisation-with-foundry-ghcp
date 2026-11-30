@@ -14,7 +14,8 @@ namespace ContosoTravel.Agent.Tools;
 /// returned to the model (<c>json.dumps(value, ensure_ascii=False)</c>), and the booking reference hashes
 /// <c>Dumps(itinerary, sortKeys: true, itemSeparator: ",", keySeparator: ":")</c>, the canonical form
 /// <c>json.dumps(itinerary, sort_keys=True, separators=(",", ":"))</c>. Matching byte for byte keeps the model
-/// input and the reservation references identical to the Python agent.
+/// input and the reservation references identical to the Python agent. The session scripts write their saved JSON
+/// files with <c>Dumps(value, indent: 2)</c>, Python's <c>json.dumps(value, indent=2)</c>.
 /// </para>
 /// <para>
 /// Numbers keep Python's int/float distinction. A number parsed from JSON text is a float when the literal has a
@@ -27,18 +28,27 @@ namespace ContosoTravel.Agent.Tools;
 /// </remarks>
 public static class PythonJson
 {
-    /// <summary>Serializes a JSON value like <c>json.dumps(value, ensure_ascii=..., sort_keys=..., separators=(...))</c>.</summary>
+    /// <summary>Serializes a JSON value like <c>json.dumps(value, ensure_ascii=..., sort_keys=..., separators=(...), indent=...)</c>.</summary>
+    /// <param name="value">The value to write.</param>
+    /// <param name="ensureAscii">Escape every character outside U+0020..U+007E.</param>
+    /// <param name="sortKeys">Write object keys in code point order.</param>
+    /// <param name="itemSeparator">The text between items; null is Python's default, <c>", "</c>, or <c>","</c> with <paramref name="indent"/>.</param>
+    /// <param name="keySeparator">The text between a key and its value.</param>
+    /// <param name="indent">
+    /// Null writes everything on one line. A number starts every item of a non-empty array or object on a new line,
+    /// indented by that many spaces per level (0 adds the line breaks only); empty ones stay <c>[]</c> and <c>{}</c>.
+    /// </param>
     public static string Dumps(
         JsonNode? value,
         bool ensureAscii = true,
         bool sortKeys = false,
-        string itemSeparator = ", ",
-        string keySeparator = ": ")
+        string? itemSeparator = null,
+        string keySeparator = ": ",
+        int? indent = null)
     {
-        ArgumentNullException.ThrowIfNull(itemSeparator);
         ArgumentNullException.ThrowIfNull(keySeparator);
-        var writer = new Writer(new StringBuilder(), ensureAscii, sortKeys, itemSeparator, keySeparator);
-        writer.WriteNode(value);
+        var writer = new Writer(new StringBuilder(), ensureAscii, sortKeys, itemSeparator ?? (indent is null ? ", " : ","), keySeparator, indent is { } spaces ? Math.Max(0, spaces) : null);
+        writer.WriteNode(value, depth: 0);
         return writer.ToString();
     }
 
@@ -49,9 +59,9 @@ public static class PythonJson
         : double.IsNegativeInfinity(value) ? "-Infinity"
         : PyNumber.Repr(value);
 
-    private sealed class Writer(StringBuilder builder, bool ensureAscii, bool sortKeys, string itemSeparator, string keySeparator)
+    private sealed class Writer(StringBuilder builder, bool ensureAscii, bool sortKeys, string itemSeparator, string keySeparator, int? indent)
     {
-        public void WriteNode(JsonNode? node)
+        public void WriteNode(JsonNode? node, int depth)
         {
             switch (node)
             {
@@ -59,21 +69,27 @@ public static class PythonJson
                     builder.Append("null");
                     break;
                 case JsonObject obj:
-                    WriteObject(obj);
+                    WriteObject(obj, depth);
                     break;
                 case JsonArray array:
-                    WriteArray(array);
+                    WriteArray(array, depth);
                     break;
                 case JsonValue value:
-                    WriteValue(value);
+                    WriteValue(value, depth);
                     break;
             }
         }
 
         public override string ToString() => builder.ToString();
 
-        private void WriteObject(JsonObject obj)
+        private void WriteObject(JsonObject obj, int depth)
         {
+            if (obj.Count == 0)
+            {
+                builder.Append("{}");
+                return;
+            }
+
             IEnumerable<KeyValuePair<string, JsonNode?>> properties = sortKeys ? obj.OrderBy(p => p.Key, PyText.CodePointOrder) : obj;
             builder.Append('{');
             var first = true;
@@ -85,16 +101,24 @@ public static class PythonJson
                 }
 
                 first = false;
+                NewLine(depth + 1);
                 WriteString(key);
                 builder.Append(keySeparator);
-                WriteNode(item);
+                WriteNode(item, depth + 1);
             }
 
+            NewLine(depth);
             builder.Append('}');
         }
 
-        private void WriteArray(JsonArray array)
+        private void WriteArray(JsonArray array, int depth)
         {
+            if (array.Count == 0)
+            {
+                builder.Append("[]");
+                return;
+            }
+
             builder.Append('[');
             for (var i = 0; i < array.Count; i++)
             {
@@ -103,17 +127,28 @@ public static class PythonJson
                     builder.Append(itemSeparator);
                 }
 
-                WriteNode(array[i]);
+                NewLine(depth + 1);
+                WriteNode(array[i], depth + 1);
             }
 
+            NewLine(depth);
             builder.Append(']');
         }
 
-        private void WriteValue(JsonValue value)
+        // With an indent, every item starts on a new line, and the closing bracket returns to the parent's level.
+        private void NewLine(int depth)
+        {
+            if (indent is { } spaces)
+            {
+                builder.Append('\n').Append(' ', spaces * depth);
+            }
+        }
+
+        private void WriteValue(JsonValue value, int depth)
         {
             if (value.TryGetValue(out JsonElement element))
             {
-                WriteElement(element);
+                WriteElement(element, depth);
                 return;
             }
 
@@ -142,13 +177,13 @@ public static class PythonJson
             }
         }
 
-        private void WriteElement(JsonElement element)
+        private void WriteElement(JsonElement element, int depth)
         {
             switch (element.ValueKind)
             {
                 case JsonValueKind.Object:
                 case JsonValueKind.Array:
-                    WriteNode(Py.ToNode(element));
+                    WriteNode(Py.ToNode(element), depth);
                     break;
                 case JsonValueKind.String:
                     WriteString(element.GetString()!);

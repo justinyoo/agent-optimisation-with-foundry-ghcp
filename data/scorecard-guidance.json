@@ -1,5 +1,5 @@
 {
-  "name": "brk330-travel-scorecard",
+  "name": "contoso-travel-scorecard",
   "display_name": "Contoso Travel Scorecard",
   "description": "Scores how well the Contoso Travel Concierge serves employee travelers. Drafted from v1 traces, the Insights findings, and the guidance below, then reviewed by a person and locked before any version is scored.",
   "pass_threshold": 0.5,
