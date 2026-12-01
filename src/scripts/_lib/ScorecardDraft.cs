@@ -31,8 +31,8 @@ public static class ScorecardDraft
     /// <summary>The dataset name of a question set.</summary>
     public static string DatasetName(string set) => Datasets.First(pair => pair.Set == set).Dataset;
 
-    /// <summary>Python's <c>load_guidance</c> checks: every required key is set, and <c>pass_threshold</c> stays 0.5.</summary>
-    /// <exception cref="ScriptException">A check failed; the message is the Python one.</exception>
+    /// <summary>Python's <c>load_guidance</c> checks: every required key is set, and <c>pass_threshold</c> matches the locked scorecard's 0.7.</summary>
+    /// <exception cref="ScriptException">A check failed.</exception>
     public static JsonObject CheckGuidance(JsonNode? guidance)
     {
         var json = guidance as JsonObject ?? throw new ScriptException("scorecard guidance must be a JSON object");
@@ -44,9 +44,9 @@ public static class ScorecardDraft
             }
         }
 
-        if (json["pass_threshold"] is not JsonValue threshold || threshold.GetValueKind() != JsonValueKind.Number || PythonJson.Dumps(threshold) != "0.5")
+        if (json["pass_threshold"] is not JsonValue threshold || threshold.GetValueKind() != JsonValueKind.Number || PythonJson.Dumps(threshold) != "0.7")
         {
-            throw new ScriptException("scorecard pass_threshold must stay 0.5");
+            throw new ScriptException("scorecard pass_threshold must stay 0.7, the locked scorecard's");
         }
 
         return json;

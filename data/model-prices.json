@@ -1,0 +1,10 @@
+{
+  "currency": "USD",
+  "per_tokens": 1000000,
+  "checked": "2026-12-02",
+  "source": "https://azure.microsoft.com/pricing/details/azure-openai/ (Global deployment, under 272K context)",
+  "note": "Prices of the deployments whose answers report token usage. Model Router and the fine-tuned students bill by the models and tiers they run on; check their cost in the Foundry portal (the deployment's Monitor tab), and add a deployment here when you know its price.",
+  "deployments": {
+    "gpt-5.4": { "input": 2.5, "cached_input": 0.25, "output": 15 }
+  }
+}

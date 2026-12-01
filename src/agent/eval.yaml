@@ -16,7 +16,7 @@ options:
   eval_model: gpt-5.4-mini
   optimization_model: gpt-5.4
   max_candidates: 3
-  pass_threshold: 0.5
+  pass_threshold: 0.7
   max_samples: 24
   trace_days: 7
   generation_instruction: ../../data/scorecard-guidance.json

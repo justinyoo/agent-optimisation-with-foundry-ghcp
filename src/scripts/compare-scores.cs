@@ -13,16 +13,22 @@
 #:include _lib/PyStatistics.cs
 #:include _lib/VersionLabels.cs
 #:include _lib/ScoreComparison.cs
+#:include _lib/LockedScorecard.cs
+#:include _lib/Climb.cs
 
-// Compares scored versions using their actual Foundry evaluation results (step 07 compare). A port of
-// compare_scores.py: reads the runs recorded in .azure/<environment>/scores/runs.jsonl, downloads each run's output
-// items, and builds one comparison table (mean score, change vs v1, pass rate, levels, weakest area, speed, tokens) and
-// one table of scorecard dimensions. Read-only against Azure; writes both tables to .azure/<environment>/scores/summary.md.
+// Compares scored versions using their actual Foundry evaluation results (step 07 compare). Reads the runs recorded in
+// .azure/<environment>/scores/runs.jsonl, downloads each run's output items, and builds three tables: one row per
+// version (mean score, change vs v1, pass rate, levels, weakest area, speed, tokens), the climb (each version judged
+// against the best version so far: the paired difference over the testing questions with a 95% bootstrap interval, the
+// policy dimensions of data/scorecard.json, the cost per answer at the prices in data/model-prices.json, and whether it
+// became the new best), and the scorecard dimensions. Read-only against Azure; writes the tables and a Mermaid chart to
+// .azure/<environment>/scores/summary.md and the chart to climb.svg next to it.
 //
 //   dotnet run --file src/scripts/compare-scores.cs
 //
-// The tables and the notes go to stderr. stdout: one JSON line {"summary", "labels"} (summary.md relative to the
-// repository, with /). Exit codes: 0 done, 1 no runs recorded yet or an Azure call failed, 2 bad arguments, 130 Ctrl+C.
+// The tables and the notes go to stderr. stdout: one JSON line {"summary", "chart", "labels", "best"} (paths relative to
+// the repository, with /). Exit codes: 0 done, 1 no runs recorded yet or an Azure call failed, 2 bad arguments, 130
+// Ctrl+C.
 #pragma warning disable OPENAI001 // EvaluationClient is experimental in OpenAI 2.x.
 
 using System.CommandLine;
@@ -35,8 +41,9 @@ using OpenAI.Evals;
 
 var command = new RootCommand(
     "Compare scored versions using their actual Foundry evaluation results. Reads the runs recorded by step 07 from "
-    + ".azure/<environment>/scores/runs.jsonl, downloads each run's row results, and prints one comparison table. "
-    + "Read-only against Azure; writes a private summary under .azure/<environment>/scores/.");
+    + ".azure/<environment>/scores/runs.jsonl, downloads each run's row results, and prints the version table, the climb "
+    + "(each version against the best so far), and the scorecard dimensions. Read-only against Azure; writes a private "
+    + "summary and chart under .azure/<environment>/scores/.");
 command.SetAction((_, cancellationToken) => Compare.RunAsync(cancellationToken));
 
 return await ConsoleOutput.RunAsync(async cancellationToken =>
@@ -80,8 +87,11 @@ internal static class Compare
             levels[question.Id] = question.Level ?? "None";
         }
 
+        var scorecard = LockedScorecard.Load(root);
+        var prices = ModelPrices.Load(root);
         var evaluations = Foundry.CreateProjectClient(endpoint).ProjectOpenAIClient.GetEvaluationClient();
         var rows = new List<ScoreSummary>();
+        var attempts = new List<Attempt>();
         foreach (var (label, runs) in groups)
         {
             var items = new List<JsonObject>();
@@ -90,19 +100,30 @@ internal static class Compare
                 items.AddRange(await OutputItemsAsync(evaluations, Required(run, "eval_id"), Required(run, "run_id"), cancellationToken));
             }
 
-            rows.Add(ScoreComparison.Summarize(label, ScoreComparison.Version(runs), items, levels));
+            var version = ScoreComparison.Version(runs);
+            rows.Add(ScoreComparison.Summarize(label, version, items, levels));
+            attempts.Add(Attempt.From(label, version, items, prices));
         }
 
-        var output = ScoreComparison.Table(rows) + "\n\n" + ScoreComparison.DimensionTable(rows);
-        ConsoleOutput.Info(output);
-        ConsoleOutput.Info("\nQuality comes from the locked scorecard; speed and tokens are measured separately.");
-        ConsoleOutput.Info("A version is only an improvement if it keeps the policy decisions right. Check the policy dimensions.");
+        var steps = Climb.Walk(attempts, scorecard.PolicyDimensions);
+        var summary = Climb.Summary(steps, attempts);
+        var tables = ScoreComparison.Table(rows) + "\n\n" + Climb.Table(steps, prices.Currency) + "\n\n" + ScoreComparison.DimensionTable(rows);
+        ConsoleOutput.Info(tables);
+        ConsoleOutput.Info("\n" + summary);
+        ConsoleOutput.Info("Quality comes from the locked scorecard; speed, tokens, and cost are measured separately.");
+        ConsoleOutput.Info("A version is the new best only when it beats the best so far beyond the noise (its whole 95% interval is above zero) and no policy dimension went down.");
+        var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         var summaryFile = Path.Combine(folder, "summary.md");
-        File.WriteAllText(summaryFile, output + "\n", new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        var chartFile = Path.Combine(folder, "climb.svg");
+        File.WriteAllText(summaryFile, tables + "\n\n" + summary + "\n\n" + Climb.Mermaid(steps) + "\n", utf8);
+        File.WriteAllText(chartFile, Climb.Svg(steps), utf8);
+        ConsoleOutput.Info($"Chart: {Path.GetRelativePath(root, chartFile).Replace('\\', '/')}");
         ConsoleOutput.Result(new JsonObject
         {
             ["summary"] = Path.GetRelativePath(root, summaryFile).Replace('\\', '/'),
+            ["chart"] = Path.GetRelativePath(root, chartFile).Replace('\\', '/'),
             ["labels"] = new JsonArray([.. rows.Select(row => (JsonNode?)row.Label)]),
+            ["best"] = steps.Count > 0 ? steps[^1].Best : null,
         });
         return 0;
     }

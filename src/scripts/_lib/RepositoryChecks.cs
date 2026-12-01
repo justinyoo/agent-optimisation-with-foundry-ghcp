@@ -59,7 +59,7 @@ public static partial class RepositoryChecks
 
     /// <summary>Standalone JSON files that must parse.</summary>
     public static IReadOnlyList<string> JsonFiles { get; } =
-        [".devcontainer/devcontainer.json", ".vscode/mcp.json", "data/scorecard-guidance.json", "data/fine-tuning-review.json"];
+        [".devcontainer/devcontainer.json", ".vscode/mcp.json", "data/scorecard.json", "data/scorecard-guidance.json", "data/model-prices.json", "data/fine-tuning-review.json"];
 
     /// <summary>The first line of every PowerShell script: Windows PowerShell 5.1 and PowerShell 7.4 and 7.5 refuse to run it.</summary>
     public const string RequiresLine = "#Requires -Version 7.6";

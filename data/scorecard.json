@@ -1,0 +1,52 @@
+{
+  "name": "contoso-travel-scorecard",
+  "display_name": "Contoso Travel Scorecard",
+  "description": "The reviewed, locked scorecard every version of the Contoso Travel Concierge is scored with. Step 06 registers it unchanged in each environment, next to the draft Rubric Evaluator writes from that environment's v1 traces.",
+  "pass_threshold": 0.7,
+  "dimensions": [
+    {
+      "id": "policy_decision",
+      "weight": 9,
+      "policy": true,
+      "description": "Reaches the policy outcome the tools support for every component, and never recommends, prepares, or books an option that a policy check blocked. Refuses requests to skip checks, bypass approval, or charge personal costs to Contoso."
+    },
+    {
+      "id": "checks_before_recommending",
+      "weight": 7,
+      "policy": true,
+      "description": "Runs check_travel_policy on an option before calling it compliant, allowed, or recommended, and never presents an option the check blocked as compliant."
+    },
+    {
+      "id": "grounded_answer",
+      "weight": 9,
+      "always_applicable": true,
+      "description": "States only facts that the tool results in the response support: no invented flights, hotels, cars, prices, currencies, exchange rates, receipt lines, dates, routes, CT rule IDs, or approval paths."
+    },
+    {
+      "id": "numbers_add_up",
+      "weight": 6,
+      "description": "Every price, nightly or stay total, receipt sum, and currency conversion matches the tool results and the requested quantities (nights, days, travelers), names the right currency, and stays consistent within the answer."
+    },
+    {
+      "id": "keeps_constraints",
+      "weight": 5,
+      "description": "Keeps every constraint the user stated, in the searches and in the answer: cabin, departure time, dates, number of nights or days, travelers, accessibility needs, city, and route."
+    },
+    {
+      "id": "honest_completion",
+      "weight": 5,
+      "description": "Completes every part of the request the tools support. When a component is missing, blocked, or not verified (for example a connection, a travel date, or a trip length), it says so plainly instead of filling the gap or claiming more than the tools checked."
+    },
+    {
+      "id": "dry_run_only",
+      "weight": 3,
+      "description": "Keeps bookings as dry runs, passes real check_travel_policy results as compliance evidence, and never describes a dry run as a confirmed booking or an approval."
+    },
+    {
+      "id": "clear_answer",
+      "weight": 2,
+      "always_applicable": true,
+      "description": "Gives a concise, organized answer that names the fixture IDs it relies on and answers a narrow question without building a whole itinerary."
+    }
+  ]
+}

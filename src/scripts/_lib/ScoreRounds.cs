@@ -62,9 +62,10 @@ public static class ScoreRounds
 
     /// <summary>
     /// The <c>POST /openai/v1/evals</c> body: every key of the first row as a string field of the item schema
-    /// (<c>query</c> required), and the locked scorecard as the only testing criterion.
+    /// (<c>query</c> required), and the locked scorecard as the only testing criterion. <paramref name="judgeParameter"/>
+    /// names the initialization parameter that takes the judge deployment (see <see cref="JudgeParameter"/>).
     /// </summary>
-    public static JsonObject EvaluationBody(string name, EvalSettings settings, IReadOnlyList<JsonObject> rows)
+    public static JsonObject EvaluationBody(string name, EvalSettings settings, IReadOnlyList<JsonObject> rows, string judgeParameter = "model")
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(rows);
@@ -99,10 +100,28 @@ public static class ScoreRounds
                 ["name"] = settings.EvaluatorName,
                 ["evaluator_name"] = settings.EvaluatorName,
                 ["evaluator_version"] = settings.EvaluatorVersion,
-                ["initialization_parameters"] = new JsonObject { ["model"] = settings.Judge },
+                ["initialization_parameters"] = new JsonObject { [judgeParameter] = settings.Judge },
                 ["data_mapping"] = new JsonObject { ["query"] = "{{item.query}}", ["response"] = "{{sample.output_items}}" },
             }),
         };
+    }
+
+    /// <summary>
+    /// The initialization parameter of a rubric evaluator that takes the judge deployment: <c>deployment_name</c> when
+    /// its definition declares that one (hand-written rubrics), else <c>model</c> (Rubric Evaluator drafts).
+    /// </summary>
+    /// <param name="evaluator">The evaluator version as the service returned it.</param>
+    public static string JudgeParameter(JsonObject evaluator)
+    {
+        ArgumentNullException.ThrowIfNull(evaluator);
+        var parameters = (evaluator["definition"] as JsonObject)?["init_parameters"] as JsonObject;
+        var declared = ((parameters?["required"] as JsonArray) ?? [])
+            .Concat((parameters?["properties"] as JsonObject)?.Select(pair => (JsonNode?)pair.Key) ?? [])
+            .OfType<JsonValue>()
+            .Where(value => value.GetValueKind() == JsonValueKind.String)
+            .Select(value => value.GetValue<string>())
+            .ToHashSet(StringComparer.Ordinal);
+        return declared.Contains("deployment_name") && !declared.Contains("model") ? "deployment_name" : "model";
     }
 
     /// <summary>

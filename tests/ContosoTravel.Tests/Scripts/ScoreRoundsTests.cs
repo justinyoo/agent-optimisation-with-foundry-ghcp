@@ -80,4 +80,20 @@ public sealed class ScoreRoundsTests
         Assert.True(ScoreRounds.IsTerminal("canceled"));
         Assert.False(ScoreRounds.IsTerminal("in_progress"));
     }
+
+    [Theory]
+    [InlineData("""{"definition": {"init_parameters": {"required": ["model"], "properties": {"model": {}, "threshold": {}}}}}""", "model")]
+    [InlineData("""{"definition": {"init_parameters": {"required": ["deployment_name"], "properties": {"deployment_name": {}}}}}""", "deployment_name")]
+    [InlineData("""{"definition": {"type": "rubric"}}""", "model")]
+    public void Judge_parameter_follows_the_evaluator_definition(string evaluator, string expected)
+    {
+        var parameter = ScoreRounds.JudgeParameter(JsonNode.Parse(evaluator)!.AsObject());
+        var settings = new EvalSettings("contoso-travel", "gpt-5.4-mini", "contoso-travel-scorecard", "1", "testing.jsonl", null);
+        JsonObject[] rows = [new() { ["query"] = "q" }];
+
+        Assert.Equal(expected, parameter);
+        Assert.Equal(
+            $$"""{"{{expected}}":"gpt-5.4-mini"}""",
+            ScoreRounds.EvaluationBody("n", settings, rows, parameter)["testing_criteria"]![0]!["initialization_parameters"]!.ToJsonString());
+    }
 }

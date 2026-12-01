@@ -3,16 +3,19 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Turn v1's traces into a scorecard that defines a good answer.
+Register the locked scorecard and let Rubric Evaluator draft one from v1's traces.
 
 Usage: bash scripts/06-scorecard.sh [--check] [--environment contoso-travel-NNNNNN]
 
-Uploads the exploring and testing question sets, then asks Foundry to draft the
-contoso-travel-scorecard from four inputs: v1's exploring traces (step 04), the
-v1 agent itself, the exploring questions, and our guidance plus the Insights
-findings (step 05). An existing scorecard is reused, never replaced, so every
-version is graded the same way. --check runs the local checks only. The work is
-done by src/scripts/build-scorecard.cs.
+Uploads the exploring and testing question sets and registers data/scorecard.json
+as contoso-travel-scorecard: the reviewed, locked scorecard that step 07 scores
+every version with, the same in every environment. Then asks Foundry to draft
+contoso-travel-scorecard-draft from four inputs: v1's exploring traces (step 04),
+the v1 agent itself, the exploring questions, and our guidance plus the Insights
+findings (step 05), and shows how the draft compares with the locked scorecard.
+Without a v1 exploring run it skips the draft. Existing evaluators are reused,
+never replaced. --check runs the local checks only. The work is done by
+src/scripts/build-scorecard.cs.
 EOF
 }
 
@@ -32,13 +35,16 @@ done
 use_environment "$environment_arg"
 arguments=(--project-endpoint "$project_endpoint")
 if [[ "$apply" == true ]]; then
-  [[ -f "$state_root/questions/exploring-v1-latest.json" ]] || fail 9 'Run scripts/04-run-questions.sh first; the scorecard is built from those traces.'
-  [[ -f "$state_root/insights/findings.json" ]] || printf 'No saved Insights findings; drafting from traces and guidance only.\n'
+  if [[ ! -f "$state_root/questions/exploring-v1-latest.json" ]]; then
+    printf 'No v1 exploring run yet: registering the locked scorecard only. Run scripts/04-run-questions.sh, then this step again, to see the draft.\n'
+  elif [[ ! -f "$state_root/insights/findings.json" ]]; then
+    printf 'No saved Insights findings; drafting from traces and guidance only.\n'
+  fi
   arguments=(--apply "${arguments[@]}")
 fi
 contoso_app build-scorecard "${arguments[@]}" >/dev/null
 if [[ "$apply" == true ]]; then
-  printf 'Open the draft under %s/scorecard/ and read it before scoring anything.\n' "$state_root"
+  printf 'Both scorecards are saved under %s/scorecard/. Read the draft next to data/scorecard.json before scoring.\n' "$state_root"
 else
   printf 'Build the scorecard with: bash scripts/06-scorecard.sh\n'
 fi

@@ -11,18 +11,23 @@
 #:include _common/Foundry.cs
 #:include _lib/PyYaml.cs
 #:include _lib/ScorecardDraft.cs
+#:include _lib/LockedScorecard.cs
 
-// Builds the travel scorecard (rubric evaluator) from v1 traces (step 06). A port of build_scorecard.py. The default
-// is a local check of the question sets and data/scorecard-guidance.json. --apply uploads the testing and exploring
-// sets as the Foundry datasets contoso-travel-testing and contoso-travel-exploring (version 1, reused when it exists,
-// tagged with the file's SHA-256 so a changed file is reported), then drafts the scorecard from four sources: the v1
-// traces of step 04, the v1 agent, the exploring dataset, and the guidance plus the Insights findings of step 05. An
-// existing scorecard is reused, never replaced. The review copy goes to .azure/<environment>/scorecard/<name>-v<N>.json.
+// Registers the locked scorecard and drafts one from v1's traces (step 06). The default is a local check of the
+// question sets, data/scorecard.json, and data/scorecard-guidance.json. --apply uploads the testing and exploring sets
+// as the Foundry datasets contoso-travel-testing and contoso-travel-exploring (version 1, reused when it exists, tagged
+// with the file's SHA-256 so a changed file is reported), registers data/scorecard.json as the rubric evaluator
+// contoso-travel-scorecard (the one step 07 scores every version with; reused when it exists, tagged the same way),
+// and asks Rubric Evaluator to draft contoso-travel-scorecard-draft from four sources: the v1 traces of step 04, the v1
+// agent, the exploring dataset, and the guidance plus the Insights findings of step 05. Without a v1 exploring run it
+// skips the draft. It prints how the draft compares with the locked scorecard and saves both to
+// .azure/<environment>/scorecard/<name>-v<N>.json. Existing evaluators are reused, never replaced.
 //
 //   dotnet run --file src/scripts/build-scorecard.cs [-- --apply]
 //
-// stdout: one JSON line, {"check", "scorecard", "guidance_sha256"} for the local check, or {"datasets", "scorecard",
-// "version", "reused", "operation_id", "review_file"} with --apply. Exit codes: 0 done, 1 a check or Azure call failed,
+// stdout: one JSON line, {"check", "scorecard", "draft", "locked_sha256", "guidance_sha256"} for the local check, or
+// {"datasets", "scorecard", "version", "reused", "review_file", "draft"} with --apply, where draft is null or
+// {"name", "version", "reused", "operation_id", "review_file"}. Exit codes: 0 done, 1 a check or Azure call failed,
 // 2 bad arguments, 130 Ctrl+C.
 #pragma warning disable SCME0006 // EvaluatorGenerationJobs.CreateAsync returns the experimental System.ClientModel OperationResult.
 
@@ -38,15 +43,16 @@ using ContosoTravel.Agent.Tools;
 using ContosoTravel.Scripts;
 using ContosoTravel.Shared;
 
-var applyOption = new Option<bool>("--apply") { Description = "Upload question sets and draft the scorecard." };
+var applyOption = new Option<bool>("--apply") { Description = "Upload question sets, register the locked scorecard, and draft one." };
 var endpointOption = new Option<string?>("--project-endpoint") { Description = "Foundry project endpoint (default: FOUNDRY_PROJECT_ENDPOINT).", HelpName = "url" };
 var modelOption = new Option<string>("--model-deployment") { Description = "Deployment that drafts the scorecard.", HelpName = "name", DefaultValueFactory = _ => "gpt-5.4-mini" };
 var pollOption = new Option<int>("--poll-interval") { Description = "Seconds between draft status checks.", HelpName = "seconds", DefaultValueFactory = _ => 10 };
 var command = new RootCommand(
-    "Build the travel scorecard (rubric evaluator) from v1 traces. Without --apply, only the local inputs are checked. "
-    + "--apply uploads the testing and exploring question sets as Foundry datasets and drafts the scorecard from the v1 "
-    + "traces recorded by step 04, the Insights findings saved by step 05, and data/scorecard-guidance.json. It reuses "
-    + "an existing scorecard instead of creating a duplicate. Review the saved draft before scoring any version.")
+    "Register the locked travel scorecard and draft one from v1 traces. Without --apply, only the local inputs are "
+    + "checked. --apply uploads the testing and exploring question sets as Foundry datasets, registers "
+    + "data/scorecard.json as the scorecard every version is scored with, and drafts another from the v1 traces "
+    + "recorded by step 04, the Insights findings saved by step 05, and data/scorecard-guidance.json. It reuses "
+    + "existing evaluators instead of creating duplicates. Compare the draft with the locked scorecard.")
 {
     applyOption, endpointOption, modelOption, pollOption,
 };
@@ -95,13 +101,28 @@ internal static class Scorecard
             ConsoleOutput.Info($"{dataset}: {sets[set].Count} questions, SHA256 {TextHash.Sha256File(QuestionSets.PathFor(root, set))}");
         }
 
-        var name = Foundry.Text(guidance["name"]) ?? throw new ScriptException("scorecard guidance name must be text");
-        ConsoleOutput.Info($"Scorecard: {name} (guidance SHA256 {guidanceSha})");
+        var draftName = Foundry.Text(guidance["name"]) ?? throw new ScriptException("scorecard guidance name must be text");
+        var locked = LockedScorecard.Load(root);
+        var lockedSha = LockedScorecard.Sha256(root);
+        if (locked.Name == draftName)
+        {
+            throw new ScriptException($"data/scorecard-guidance.json drafts {draftName}, the name of the locked scorecard; give the draft its own name.");
+        }
+
+        ConsoleOutput.Info($"Locked scorecard: {locked.Name} ({locked.Dimensions.Count} dimensions, pass threshold {locked.PassThreshold}, SHA256 {lockedSha})");
+        ConsoleOutput.Info($"Draft: {draftName} (guidance SHA256 {guidanceSha})");
         ConsoleOutput.Info($"Judge deployment: {modelDeployment}");
         if (!apply)
         {
             ConsoleOutput.Info("Local check passed. No Azure changes made.");
-            ConsoleOutput.Result(new JsonObject { ["check"] = "passed", ["scorecard"] = name, ["guidance_sha256"] = guidanceSha });
+            ConsoleOutput.Result(new JsonObject
+            {
+                ["check"] = "passed",
+                ["scorecard"] = locked.Name,
+                ["draft"] = draftName,
+                ["locked_sha256"] = lockedSha,
+                ["guidance_sha256"] = guidanceSha,
+            });
             return 0;
         }
 
@@ -119,32 +140,91 @@ internal static class Scorecard
             datasets.Add((JsonNode)await UploadDatasetAsync(project.Datasets, dataset, QuestionSets.PathFor(root, set), cancellationToken));
         }
 
-        var (scorecard, operationId) = await DraftAsync(project, guidance, modelDeployment, pollInterval, root, environment, cancellationToken);
-        var scorecardName = Foundry.Text(scorecard["name"]) ?? name;
-        var version = Foundry.Text(scorecard["version"]) ?? scorecard["version"]?.ToJsonString() ?? "";
         var folder = Path.Combine(root, ".azure", environment, "scorecard");
         Directory.CreateDirectory(folder);
-        var reviewFile = Path.Combine(folder, $"{scorecardName}-v{version}.json");
-        File.WriteAllText(reviewFile, PythonJson.Dumps(scorecard, indent: 2) + "\n", Utf8);
-        ConsoleOutput.Info($"Scorecard ready: {scorecardName} v{version}");
-        ConsoleOutput.Info($"Review it in Foundry or in {Path.GetRelativePath(root, reviewFile).Replace('\\', '/')} before scoring any version.");
-        if (EvalConfigEvaluator(root) is { } expected && expected != (scorecardName, version))
+        var (scorecard, reused) = await RegisterLockedAsync(project, locked, lockedSha, cancellationToken);
+        var version = Foundry.Text(scorecard["version"]) ?? scorecard["version"]?.ToJsonString() ?? "";
+        var reviewFile = Save(folder, locked.Name, version, scorecard);
+        ConsoleOutput.Info($"{(reused ? "Reusing" : "Registered")} the locked scorecard {locked.Name} v{version}; step 07 scores every version with it.");
+        if (EvalConfigEvaluator(root) is { } expected && expected != (locked.Name, version))
         {
-            ConsoleOutput.Info(expected.Name == scorecardName
-                ? $"Note: src/agent/eval.yaml expects version {expected.Version}. Update it if you deliberately created a new version."
-                : $"Note: src/agent/eval.yaml scores with {expected.Name}, not {scorecardName}. Make them match before scoring.");
+            ConsoleOutput.Info(expected.Name == locked.Name
+                ? $"Note: src/agent/eval.yaml expects version {expected.Version}. Update it if you deliberately registered a new version."
+                : $"Note: src/agent/eval.yaml scores with {expected.Name}, not {locked.Name}. Make them match before scoring.");
+        }
+
+        JsonObject? draftResult = null;
+        if (await DraftAsync(project, guidance, modelDeployment, pollInterval, root, environment, cancellationToken) is ({ } draft, var operationId))
+        {
+            var draftVersion = Foundry.Text(draft["version"]) ?? draft["version"]?.ToJsonString() ?? "";
+            var draftFile = Save(folder, Foundry.Text(draft["name"]) ?? draftName, draftVersion, draft);
+            ConsoleOutput.Info($"Draft ready: {Foundry.Text(draft["name"]) ?? draftName} v{draftVersion}");
+            foreach (var line in LockedScorecard.Compare(draft, locked))
+            {
+                ConsoleOutput.Info(line);
+            }
+
+            ConsoleOutput.Info($"Read the draft in {draftFile}: which dimensions did Rubric Evaluator find in v1's traces, and does the locked scorecard cover them?");
+            draftResult = new JsonObject
+            {
+                ["name"] = Foundry.Text(draft["name"]) ?? draftName,
+                ["version"] = draftVersion,
+                ["reused"] = operationId is null,
+                ["operation_id"] = operationId,
+                ["review_file"] = draftFile,
+            };
         }
 
         ConsoleOutput.Result(new JsonObject
         {
             ["datasets"] = datasets,
-            ["scorecard"] = scorecardName,
+            ["scorecard"] = locked.Name,
             ["version"] = version,
-            ["reused"] = operationId is null,
-            ["operation_id"] = operationId,
-            ["review_file"] = Path.GetRelativePath(root, reviewFile).Replace('\\', '/'),
+            ["reused"] = reused,
+            ["review_file"] = reviewFile,
+            ["draft"] = draftResult,
         });
         return 0;
+
+        string Save(string directory, string evaluatorName, string evaluatorVersion, JsonObject evaluator)
+        {
+            var file = Path.Combine(directory, $"{evaluatorName}-v{evaluatorVersion}.json");
+            File.WriteAllText(file, PythonJson.Dumps(evaluator, indent: 2) + "\n", Utf8);
+            return Path.GetRelativePath(root, file).Replace('\\', '/');
+        }
+    }
+
+    // The locked scorecard is registered once per environment and then reused, so every version is scored with the same
+    // rubric. A registration from other content is reported but still reused: changing it mid-session would make the
+    // versions scored before and after incomparable.
+    private static async Task<(JsonObject Scorecard, bool Reused)> RegisterLockedAsync(
+        AIProjectClient project, LockedScorecardDefinition locked, string sha, CancellationToken cancellationToken)
+    {
+        var versions = new List<JsonObject>();
+        try
+        {
+            versions = await Foundry.ListAsync(project.Evaluators.GetVersionsAsync(locked.Name, (string?)null, 100, Foundry.Options(cancellationToken)), cancellationToken);
+        }
+        catch (ClientResultException ex) when (ex.Status == 404)
+        {
+        }
+
+        if (ScorecardDraft.LatestVersion(versions) is { } latest)
+        {
+            var recorded = Foundry.Text((latest["tags"] as JsonObject)?[LockedScorecard.ShaTag]);
+            if (recorded != sha)
+            {
+                ConsoleOutput.Warn(
+                    $"{locked.Name} v{Foundry.Text(latest["version"])} was registered from other content (SHA256 {recorded ?? "not recorded"}); "
+                    + $"{LockedScorecard.RelativePath} is {sha}. This environment keeps scoring with the registered version so its scores stay comparable.");
+            }
+
+            return (latest, true);
+        }
+
+        var created = Foundry.Object(await project.Evaluators.CreateVersionAsync(
+            locked.Name, Foundry.Content(LockedScorecard.CreateBody(locked, sha)), Foundry.Options(cancellationToken)));
+        return (created, false);
     }
 
     // Python reuses version 1 whenever it exists and never compares contents. This port also tags each upload with
@@ -190,8 +270,8 @@ internal static class Scorecard
         }
     }
 
-    // Returns the scorecard JSON and, for a new draft, the Operation-Id it was requested with.
-    private static async Task<(JsonObject Scorecard, string? OperationId)> DraftAsync(
+    // Returns the draft JSON and, for a new draft, the Operation-Id it was requested with; null without a v1 exploring run.
+    private static async Task<(JsonObject Scorecard, string? OperationId)?> DraftAsync(
         AIProjectClient project, JsonObject guidance, string modelDeployment, int pollInterval, string root, string environment, CancellationToken cancellationToken)
     {
         var name = Foundry.Text(guidance["name"])!;
@@ -213,7 +293,8 @@ internal static class Scorecard
         var windowFile = Path.Combine(root, ".azure", environment, "questions", "exploring-v1-latest.json");
         if (!File.Exists(windowFile))
         {
-            throw new ScriptException("No v1 exploring run found. Run step 04 with --set exploring --version 1 first.");
+            ConsoleOutput.Info("No v1 exploring run yet, so Rubric Evaluator has no traces to draft from. Run step 04, then this step again to see the draft.");
+            return null;
         }
 
         var (start, end) = ScorecardDraft.TraceWindow(JsonNode.Parse(File.ReadAllText(windowFile)));

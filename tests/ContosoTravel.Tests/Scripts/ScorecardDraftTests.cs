@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using ContosoTravel.Scripts;
+using ContosoTravel.Shared;
 using Xunit;
 
 namespace ContosoTravel.Tests.Scripts;
@@ -80,12 +81,23 @@ public sealed class ScorecardDraftTests
     }
 
     [Theory]
-    [InlineData("""{"description": "d", "suggested_dimensions": ["a"], "must_never": ["b"], "allow": ["c"], "pass_threshold": 0.5}""", "scorecard guidance is missing name")]
-    [InlineData("""{"name": "n", "description": "d", "suggested_dimensions": [], "must_never": ["b"], "allow": ["c"], "pass_threshold": 0.5}""", "scorecard guidance is missing suggested_dimensions")]
-    [InlineData("""{"name": "n", "description": "d", "suggested_dimensions": ["a"], "must_never": ["b"], "allow": ["c"], "pass_threshold": 0.6}""", "scorecard pass_threshold must stay 0.5")]
-    [InlineData("""{"name": "n", "description": "d", "suggested_dimensions": ["a"], "must_never": ["b"], "allow": ["c"], "pass_threshold": "0.5"}""", "scorecard pass_threshold must stay 0.5")]
+    [InlineData("""{"description": "d", "suggested_dimensions": ["a"], "must_never": ["b"], "allow": ["c"], "pass_threshold": 0.7}""", "scorecard guidance is missing name")]
+    [InlineData("""{"name": "n", "description": "d", "suggested_dimensions": [], "must_never": ["b"], "allow": ["c"], "pass_threshold": 0.7}""", "scorecard guidance is missing suggested_dimensions")]
+    [InlineData("""{"name": "n", "description": "d", "suggested_dimensions": ["a"], "must_never": ["b"], "allow": ["c"], "pass_threshold": 0.5}""", "scorecard pass_threshold must stay 0.7, the locked scorecard's")]
+    [InlineData("""{"name": "n", "description": "d", "suggested_dimensions": ["a"], "must_never": ["b"], "allow": ["c"], "pass_threshold": "0.7"}""", "scorecard pass_threshold must stay 0.7, the locked scorecard's")]
     public void CheckGuidance_rejects_what_load_guidance_rejected(string guidance, string message) =>
         Assert.Equal(message, Assert.Throws<ScriptException>(() => ScorecardDraft.CheckGuidance(JsonNode.Parse(guidance))).Message);
+
+    [Fact]
+    public void Repository_guidance_drafts_its_own_evaluator_next_to_the_locked_scorecard()
+    {
+        var guidance = ScorecardDraft.CheckGuidance(JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.FindRoot(), "data", "scorecard-guidance.json"))));
+        var locked = LockedScorecard.Load(RepositoryPaths.FindRoot());
+
+        Assert.Equal("contoso-travel-scorecard-draft", guidance["name"]!.GetValue<string>());
+        Assert.NotEqual(locked.Name, guidance["name"]!.GetValue<string>());
+        Assert.Equal(0.7, locked.PassThreshold);
+    }
 
     [Fact]
     public void OperationId_changes_exactly_when_the_request_changes()

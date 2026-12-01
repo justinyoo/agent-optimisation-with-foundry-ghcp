@@ -1,7 +1,7 @@
 #Requires -Version 7.6
 <#
 .SYNOPSIS
-  Turn v1's traces into a scorecard that defines a good answer.
+  Register the locked scorecard and let Rubric Evaluator draft one from v1's traces.
 .DESCRIPTION
   The PowerShell twin of scripts/06-scorecard.sh. Run it with: pwsh -File scripts/06-scorecard.ps1 -Help
 #>
@@ -17,16 +17,19 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
 $usage = @'
-Turn v1's traces into a scorecard that defines a good answer.
+Register the locked scorecard and let Rubric Evaluator draft one from v1's traces.
 
 Usage: pwsh -File scripts/06-scorecard.ps1 [-Check] [-Environment contoso-travel-NNNNNN]
 
-Uploads the exploring and testing question sets, then asks Foundry to draft the
-contoso-travel-scorecard from four inputs: v1's exploring traces (step 04), the
-v1 agent itself, the exploring questions, and our guidance plus the Insights
-findings (step 05). An existing scorecard is reused, never replaced, so every
-version is graded the same way. -Check runs the local checks only. The work is
-done by src/scripts/build-scorecard.cs.
+Uploads the exploring and testing question sets and registers data/scorecard.json
+as contoso-travel-scorecard: the reviewed, locked scorecard that step 07 scores
+every version with, the same in every environment. Then asks Foundry to draft
+contoso-travel-scorecard-draft from four inputs: v1's exploring traces (step 04),
+the v1 agent itself, the exploring questions, and our guidance plus the Insights
+findings (step 05), and shows how the draft compares with the locked scorecard.
+Without a v1 exploring run it skips the draft. Existing evaluators are reused,
+never replaced. -Check runs the local checks only. The work is done by
+src/scripts/build-scorecard.cs.
 '@
 if ($Help) {
     Write-Host $usage
@@ -45,9 +48,9 @@ try {
     $arguments = @('--project-endpoint', $session.ProjectEndpoint)
     if (-not $Check) {
         if (-not (Test-Path -LiteralPath "$stateRoot/questions/exploring-v1-latest.json" -PathType Leaf)) {
-            Exit-Script 9 'Run scripts/04-run-questions.ps1 first; the scorecard is built from those traces.'
+            Write-Host 'No v1 exploring run yet: registering the locked scorecard only. Run scripts/04-run-questions.ps1, then this step again, to see the draft.'
         }
-        if (-not (Test-Path -LiteralPath "$stateRoot/insights/findings.json" -PathType Leaf)) {
+        elseif (-not (Test-Path -LiteralPath "$stateRoot/insights/findings.json" -PathType Leaf)) {
             Write-Host 'No saved Insights findings; drafting from traces and guidance only.'
         }
         $arguments = @('--apply') + $arguments
@@ -60,7 +63,7 @@ try {
         Write-Host 'Build the scorecard with: pwsh -File scripts/06-scorecard.ps1'
     }
     else {
-        Write-Host "Open the draft under $stateRoot/scorecard/ and read it before scoring anything."
+        Write-Host "Both scorecards are saved under $stateRoot/scorecard/. Read the draft next to data/scorecard.json before scoring."
     }
 }
 catch [System.Management.Automation.NativeCommandExitException] {

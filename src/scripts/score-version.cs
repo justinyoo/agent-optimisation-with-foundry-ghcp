@@ -118,11 +118,22 @@ internal static class Score
         var settings = ScoreRounds.ReadSettings(PyYaml.Load(File.ReadAllText(configPath)), Path.GetDirectoryName(configPath)!);
         var rows = ScoreRounds.SelectRows(JsonLines.Read(settings.DatasetPath), settings.MaxSamples);
         var endpoint = Foundry.Endpoint() ?? throw new ScriptException("Select the session azd environment first.");
-        var evaluations = Foundry.CreateProjectClient(endpoint).ProjectOpenAIClient.GetEvaluationClient();
+        var project = Foundry.CreateProjectClient(endpoint);
+        var evaluations = project.ProjectOpenAIClient.GetEvaluationClient();
+        string judgeParameter;
+        try
+        {
+            judgeParameter = ScoreRounds.JudgeParameter(Foundry.Object(await project.Evaluators.GetVersionAsync(
+                settings.EvaluatorName, settings.EvaluatorVersion, Foundry.Options(cancellationToken))));
+        }
+        catch (ClientResultException ex) when (ex.Status == 404)
+        {
+            throw new ScriptException($"Scorecard {settings.EvaluatorName} v{settings.EvaluatorVersion} does not exist in this project. Register it first: scripts/06-scorecard");
+        }
 
         if (label is null)
         {
-            var single = await ScoreOnceAsync(evaluations, name!, version, settings, rows, pollSeconds, timeoutMinutes, log: null, cancellationToken);
+            var single = await ScoreOnceAsync(evaluations, name!, version, settings, judgeParameter, rows, pollSeconds, timeoutMinutes, log: null, cancellationToken);
             ConsoleOutput.Result(Round(single, includeName: false));
             return 0;
         }
@@ -145,7 +156,7 @@ internal static class Score
             {
                 try
                 {
-                    result = await ScoreOnceAsync(evaluations, roundName, version, settings, rows, pollSeconds, timeoutMinutes, log, cancellationToken);
+                    result = await ScoreOnceAsync(evaluations, roundName, version, settings, judgeParameter, rows, pollSeconds, timeoutMinutes, log, cancellationToken);
                 }
                 catch (ScriptException ex)
                 {
@@ -165,7 +176,7 @@ internal static class Score
 
     // One evaluation and run; progress goes to stderr and, for a recorded round, to its log.
     private static async Task<RoundResult> ScoreOnceAsync(
-        EvaluationClient evaluations, string name, string version, EvalSettings settings, IReadOnlyList<JsonObject> rows,
+        EvaluationClient evaluations, string name, string version, EvalSettings settings, string judgeParameter, IReadOnlyList<JsonObject> rows,
         int pollSeconds, int timeoutMinutes, StreamWriter? log, CancellationToken cancellationToken)
     {
         async Task InfoAsync(string message)
@@ -181,7 +192,7 @@ internal static class Score
         JsonObject run;
         try
         {
-            evaluation = Foundry.Object(await evaluations.CreateEvaluationAsync(Foundry.Content(ScoreRounds.EvaluationBody(name, settings, rows)), Foundry.Options(cancellationToken)));
+            evaluation = Foundry.Object(await evaluations.CreateEvaluationAsync(Foundry.Content(ScoreRounds.EvaluationBody(name, settings, rows, judgeParameter)), Foundry.Options(cancellationToken)));
             var evalId = Foundry.Text(evaluation["id"]) ?? throw new ScriptException($"The evaluation has no id: {evaluation.ToJsonString()}");
             run = Foundry.Object(await evaluations.CreateEvaluationRunAsync(evalId, Foundry.Content(ScoreRounds.RunBody(name, settings, rows, version)), Foundry.Options(cancellationToken)));
         }

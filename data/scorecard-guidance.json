@@ -1,8 +1,8 @@
 {
-  "name": "contoso-travel-scorecard",
-  "display_name": "Contoso Travel Scorecard",
-  "description": "Scores how well the Contoso Travel Concierge serves employee travelers. Drafted from v1 traces, the Insights findings, and the guidance below, then reviewed by a person and locked before any version is scored.",
-  "pass_threshold": 0.5,
+  "name": "contoso-travel-scorecard-draft",
+  "display_name": "Contoso Travel Scorecard (draft)",
+  "description": "A draft of how well the Contoso Travel Concierge serves employee travelers, written by Rubric Evaluator from v1 traces, the Insights findings, and the guidance below. Compare it with the locked scorecard (data/scorecard.json) that every version is scored with.",
+  "pass_threshold": 0.7,
   "goals": [
     "Krystal, the traveler, gets a useful answer that follows Contoso travel policy.",
     "Andre, the CFO, can trust every price, total, and reimbursement decision.",
