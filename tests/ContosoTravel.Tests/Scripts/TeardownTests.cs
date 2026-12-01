@@ -143,6 +143,10 @@ public sealed class TeardownTests
               fi
               [[ "$SCENARIO" != extra ]] || printf 'Microsoft.Storage/storageAccounts\t%s/storage\n' "$base" ;;
             "cognitiveservices account show "* )
+              # Like the real az: this command has no --ids option and needs the name and resource group.
+              [[ " $* " == *" --name cog "* && " $* " == *" --resource-group rg-contoso-travel-123456 "* \
+                && " $* " == *" --subscription sub "* ]] \
+                || { echo 'ERROR: the following arguments are required: --resource-group/-g, --name/-n' >&2; return 2; }
               [[ "$SCENARIO" != kind_failure ]] || return 1
               if [[ "$SCENARIO" == kind_other ]]; then echo OpenAI; else echo AIServices; fi ;;
             "cognitiveservices account deployment list")
@@ -210,7 +214,14 @@ public sealed class TeardownTests
                     if ($env:SCENARIO -eq 'extra') { "Microsoft.Storage/storageAccounts`t$base/storage" }
                 }
             } elseif ($args[2] -eq 'show') {
-                if ($env:SCENARIO -eq 'kind_failure') { $global:LASTEXITCODE = 1 }
+                # Like the real az: this command has no --ids option and needs the name and resource group.
+                $named = @{}
+                for ($i = 3; $i -lt $args.Count - 1; $i++) { if ("$($args[$i])".StartsWith('--')) { $named["$($args[$i])"] = "$($args[$i + 1])" } }
+                if ($named['--name'] -ne 'cog' -or $named['--resource-group'] -ne 'rg-contoso-travel-123456' -or $named['--subscription'] -ne 'sub') {
+                    [Console]::Error.WriteLine('ERROR: the following arguments are required: --resource-group/-g, --name/-n')
+                    $global:LASTEXITCODE = 2
+                }
+                elseif ($env:SCENARIO -eq 'kind_failure') { $global:LASTEXITCODE = 1 }
                 elseif ($env:SCENARIO -eq 'kind_other') { 'OpenAI' }
                 else { 'AIServices' }
             } elseif ($args[2] -eq 'deployment') {

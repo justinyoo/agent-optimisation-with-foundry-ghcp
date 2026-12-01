@@ -158,11 +158,12 @@ try {
     }
     if ($foundryOnly) {
         foreach ($id in $accounts) {
-            $kind = [string](az cognitiveservices account show --ids $id --query kind -o tsv)
+            # az cognitiveservices account show has no --ids option; it needs the name and resource group.
+            $account = $id.Split('/')[-1]
+            $kind = [string](az cognitiveservices account show --name $account --resource-group $resourceGroup --subscription $subscriptionId --query kind -o tsv)
             if ($LASTEXITCODE -ne 0 -or $kind -cne 'AIServices') {
                 Exit-Script 6 "Could not verify Foundry AIServices account $id."
             }
-            $account = $id.Split('/')[-1]
             $deployments = @(az cognitiveservices account deployment list --name $account --resource-group $resourceGroup --subscription $subscriptionId --query '[].name' -o tsv)
             if ($LASTEXITCODE -ne 0) { Exit-Script 6 "Could not verify model deployments for $id." }
             if ($deployments.Count -gt 0) { Exit-Script 6 "Model deployments remain in ${id}: $($deployments -join ', ')" }

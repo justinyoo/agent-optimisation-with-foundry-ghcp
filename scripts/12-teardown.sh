@@ -135,10 +135,12 @@ for project in ${projects[@]+"${projects[@]}"}; do
 done
 if [[ "$foundry_only" == true ]]; then
   for id in ${accounts[@]+"${accounts[@]}"}; do
-    kind="$(az cognitiveservices account show --ids "$id" --query kind -o tsv)" \
+    # az cognitiveservices account show has no --ids option; it needs the name and resource group.
+    account="${id##*/}"
+    kind="$(az cognitiveservices account show --name "$account" --resource-group "$resource_group" \
+      --subscription "$subscription_id" --query kind -o tsv)" \
       || fail 6 "Could not verify account $id."
     [[ "${kind//$'\r'/}" == AIServices ]] || fail 6 "Account $id is not a Foundry AIServices account."
-    account="${id##*/}"
     deployments="$(az cognitiveservices account deployment list --name "$account" --resource-group "$resource_group" \
       --subscription "$subscription_id" --query '[].name' -o tsv)" \
       || fail 6 "Could not verify model deployments for $id."
