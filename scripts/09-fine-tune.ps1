@@ -332,8 +332,13 @@ validation_file: local:$validationFile
 
         'agent' {
             $deploymentsUrl = Get-DeploymentsUrl
-            $studentState = [string](az rest --method get --url "$deploymentsUrl/${studentDeployment}?api-version=2025-06-01" `
-                    --query properties.provisioningState -o tsv)
+            # Read the state from the list, as deploy does: a deployment that does not exist yet reads as empty instead
+            # of failing az rest with Not Found.
+            $studentState = [string](az rest --method get --url "${deploymentsUrl}?api-version=2025-06-01" `
+                    --query "value[?name=='$studentDeployment'] | [0].properties.provisioningState" -o tsv)
+            if (-not $studentState) {
+                Exit-Script 21 "$studentDeployment is not deployed yet. Run: pwsh -File scripts/09-fine-tune.ps1 deploy"
+            }
             if ($studentState -cne 'Succeeded') {
                 Exit-Script 21 "$studentDeployment is not ready: $studentState"
             }

@@ -311,8 +311,11 @@ EOF
 
   agent)
     set_deployments_url
-    student_state="$(az rest --method get --url "$deployments_url/$student_deployment?api-version=2025-06-01" \
-      --query properties.provisioningState -o tsv)"
+    # Read the state from the list, as deploy does: a deployment that does not exist yet reads as empty instead of
+    # failing az rest with Not Found.
+    student_state="$(az rest --method get --url "$deployments_url?api-version=2025-06-01" \
+      --query "value[?name=='$student_deployment'] | [0].properties.provisioningState" -o tsv)"
+    [[ -n "$student_state" ]] || fail 21 "$student_deployment is not deployed yet. Run: bash scripts/09-fine-tune.sh deploy"
     [[ "$student_state" == "Succeeded" ]] || fail 21 "$student_deployment is not ready: $student_state"
     if [[ "$student_config" != student ]]; then
       mkdir -p "src/agent/.agent_configs/$student_config"
