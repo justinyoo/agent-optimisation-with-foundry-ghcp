@@ -47,7 +47,13 @@ try {
         if (-not (Test-SessionEnvironment $Environment)) {
             Exit-Script 2 'Environment must match contoso-travel-NNNNNN.'
         }
-        azd env select $Environment --no-prompt | Out-Null
+        # azd reports a missing environment on stdout, so say it here.
+        $PSNativeCommandUseErrorActionPreference = $false
+        azd env select $Environment --no-prompt *> $null
+        if ($LASTEXITCODE -ne 0) {
+            Exit-Script 2 "azd environment $Environment does not exist here. Create it with: pwsh -File scripts/02-setup.ps1"
+        }
+        $PSNativeCommandUseErrorActionPreference = $true
     }
     $arguments = @()
     if ([bool]$PSBoundParameters['Verbose']) {

@@ -78,7 +78,9 @@ use_environment() {
   azd auth login --check-status >/dev/null 2>&1 || fail 4 'Sign in first: azd auth login'
   if [[ -n "$requested" ]]; then
     is_session_environment "$requested" || fail 3 'Environment must match contoso-travel-NNNNNN.'
-    azd env select "$requested" >/dev/null
+    # azd reports a missing environment on stdout, so say it here.
+    azd env select "$requested" --no-prompt >/dev/null 2>&1 \
+      || fail 3 "azd environment $requested does not exist here. Create it with: bash scripts/02-setup.sh"
   fi
   environment_name="$(env_value AZURE_ENV_NAME)"
   is_session_environment "$environment_name" \
@@ -88,7 +90,8 @@ use_environment() {
     || fail 8 "Resource group ${resource_group:-(not provisioned yet)} is not a generated rg-contoso-travel-NNNNNN group."
   subscription_id="$(env_value AZURE_SUBSCRIPTION_ID)"
   [[ -n "$subscription_id" ]] || fail 3 "AZURE_SUBSCRIPTION_ID is not set in $environment_name."
-  az account set --subscription "$subscription_id"
+  az account set --subscription "$subscription_id" \
+    || fail 4 "Cannot select subscription $subscription_id. Sign in with an account that can use it: az login --use-device-code"
   project_endpoint="$(env_value FOUNDRY_PROJECT_ENDPOINT)"
   state_root=".azure/$environment_name"
   mkdir -p "$state_root"
