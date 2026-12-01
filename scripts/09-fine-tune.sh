@@ -163,7 +163,8 @@ case "$phase" in
     start_time="$(cat "$run_dir/generation-start.txt")"
     end_time="$(cat "$run_dir/generation-complete.txt" 2>/dev/null || utc_now)"
     workspace_resource_id="$(require_setting AZURE_LOG_ANALYTICS_WORKSPACE_RESOURCE_ID)"
-    workspace_id="$(az monitor log-analytics workspace show --ids "$workspace_resource_id" --query customerId -o tsv)"
+    # Git Bash on Windows rewrites an argument that starts with / into a Windows path; keep the resource ID intact.
+    workspace_id="$(MSYS_NO_PATHCONV=1 az monitor log-analytics workspace show --ids "$workspace_resource_id" --query customerId -o tsv)"
     # One line with single-quoted strings, so that az.cmd on Windows receives it intact; printed one clause per line.
     query="AppGenAIContent | where TimeGenerated between (datetime($start_time) .. (datetime($end_time) + 15m)) | where AgentName == 'contoso-travel' | where ModelName startswith '$teacher_model' | where isnotempty(InputMessages) and isnotempty(OutputMessages) | project TimeGenerated, TraceId, SpanId, ParentSpanId, AgentName, ModelName, RoleName, InputMessages, OutputMessages | order by TimeGenerated asc"
     newline=$'\n'
