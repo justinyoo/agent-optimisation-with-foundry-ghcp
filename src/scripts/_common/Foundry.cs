@@ -30,7 +30,11 @@ namespace ContosoTravel.Scripts;
 public static class Foundry
 {
     /// <summary>The Azure CLI sign-in, like the Python scripts' <c>AzureCliCredential</c>; the session scripts require <c>az login</c>.</summary>
-    public static AzureCliCredential Credential { get; } = new();
+    /// <remarks>
+    /// Azure.Identity stops <c>az account get-access-token</c> after 13 seconds by default, which a busy Windows machine
+    /// can exceed ("Azure CLI authentication timed out."), so this waits up to a minute, like <c>AzureRest.ForTenant</c>.
+    /// </remarks>
+    public static AzureCliCredential Credential { get; } = new(new AzureCliCredentialOptions { ProcessTimeout = TimeSpan.FromMinutes(1) });
 
     /// <summary>A project client whose requests are logged to stderr when <c>CONTOSO_HTTP_LOG=1</c>.</summary>
     public static AIProjectClient CreateProjectClient(string endpoint)
