@@ -37,4 +37,8 @@ if [[ "$apply" == true ]]; then
   arguments=(--apply "${arguments[@]}")
 fi
 contoso_app build-scorecard "${arguments[@]}" >/dev/null
-printf 'Open the draft under %s/scorecard/ and read it before scoring anything.\n' "$state_root"
+if [[ "$apply" == true ]]; then
+  printf 'Open the draft under %s/scorecard/ and read it before scoring anything.\n' "$state_root"
+else
+  printf 'Build the scorecard with: bash scripts/06-scorecard.sh\n'
+fi

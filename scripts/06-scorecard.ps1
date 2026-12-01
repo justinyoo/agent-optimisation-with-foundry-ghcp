@@ -56,7 +56,12 @@ try {
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }
-    Write-Host "Open the draft under $stateRoot/scorecard/ and read it before scoring anything."
+    if ($Check) {
+        Write-Host 'Build the scorecard with: pwsh -File scripts/06-scorecard.ps1'
+    }
+    else {
+        Write-Host "Open the draft under $stateRoot/scorecard/ and read it before scoring anything."
+    }
 }
 catch [System.Management.Automation.NativeCommandExitException] {
     # Like set -e in the bash twin: a failed command ends the script with its exit code.
