@@ -81,6 +81,8 @@ Each PowerShell option is the bash option in PascalCase, without the dashes (`--
 
 Phases and subcommands are the same words in both shells, for example `bash scripts/07-score.sh run --label v1` and `pwsh -File scripts/07-score.ps1 run -Label v1`.
 
+PowerShell binds the parameters itself, so it is a little more forgiving than bash (it accepts unambiguous shortened names, such as `-Rep 1`) and reports some mistakes itself: a parameter without its value, such as `-Repeats` at the end of the line, stops with PowerShell's own error and exit code 1, where bash says which value is missing and exits 2.
+
 ## How the scripts call the .NET apps
 
 The shell scripts only check their arguments, select the azd environment, and call the logic in order. The logic lives in .NET file-based apps under [`src/scripts/`](../src/scripts/README.md), plus [`src/training/trace-dataset.cs`](../src/training/trace-dataset.cs) for step 09. `contoso_app` in `_common.sh` and `Invoke-ContosoApp` in `_common.ps1` run one app the same way you would:
@@ -197,4 +199,4 @@ Step 12 shows the subscription, the environment, and the resource group, asks tw
 - **The group is gone:** it prints `Deleted and purged rg-contoso-travel-NNNNNN.` and exits 0. If azd reported an error anyway, the script exits with azd's code.
 - **The group is still there:** it lists the remaining resource types, keeps the local azd environment so that a rerun works, and exits 6. When only the Foundry account and its project remain, it explains why: Azure currently refuses to delete a Foundry account with its default project (`CannotDeleteDefaultProject`). That leftover has no model deployments and costs nothing. Run the script again later, or delete the resource group in the Azure portal once Azure fixes the issue.
 
-Other exit codes: 2 when it needs a terminal for the questions (pass `--yes`), 3 when it refuses the environment or resource group, 4 when the typed name doesn't match, and 5 when you don't approve the purge. [Teardown leaves the Foundry account and its project](../docs/troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project) and [`infra/README.md`](../infra/README.md#teardown) have the details.
+Other exit codes: 2 when it needs a terminal for the questions (pass `--yes`), 3 when it refuses the environment or resource group or `--environment` names an azd environment that doesn't exist, 4 when the typed name doesn't match, and 5 when you don't approve the purge. [Teardown leaves the Foundry account and its project](../docs/troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project) and [`infra/README.md`](../infra/README.md#teardown) have the details.

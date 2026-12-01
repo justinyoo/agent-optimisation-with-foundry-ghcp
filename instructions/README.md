@@ -321,7 +321,7 @@ By default this asks **v1** all 36 exploring questions **3 times each**, each in
 
 Want a quick try first? Add `--limit 4 --repeats 1` (PowerShell: `-Limit 4 -Repeats 1`).
 
-Short on prep time? Use `--repeats 2` (`-Repeats 2`). Each question still gets more than one answer, which is enough for Insights and the scorecard, and the run is a third shorter. You can also add `--parallel 3` (`-Parallel 3`) to ask three questions at once; it finishes much sooner, and timings get a little noisier because answers share model capacity. Expect roughly 20 seconds per answer one at a time, so the default 108 answers (36 × 3) take a while; start it and come back.
+Short on prep time? Use `--repeats 2` (`-Repeats 2`). Each question still gets more than one answer, which is enough for Insights and the scorecard, and the run is a third shorter. You can also add `--parallel 3` (`-Parallel 3`) to ask three questions at once; it finishes much sooner, and timings get a little noisier because answers share model capacity. Expect roughly 20 seconds per answer one at a time, so the default 108 answers (36 × 3) take a while; start it and come back. With `--parallel 3`, our run took about 9 minutes. Keep the computer awake until it finishes: answers that are in flight when it sleeps come back as errors.
 
 > 💬 **Ask Copilot (optional):** *"Summarize `.azure/<env>/questions/exploring-v1-*.md`. How do time, tokens, and tool calls change from easy to hard questions, and which outcomes stand out?"*
 
@@ -337,7 +337,7 @@ bash scripts/05-insights.sh
 pwsh -File scripts/05-insights.ps1
 ```
 
-This starts one Insights run over the last 3 hours of traces, using the `insights-judge` model that setup already deployed. It prints the findings and saves them (without any IDs) to `.azure/<env>/insights/findings.json`, so the next step can use them. If your questions ran longer ago, add `--lookback-hours 6` (PowerShell: `-LookbackHours 6`).
+This starts one Insights run over the last 3 hours of traces, using the `insights-judge` model that setup already deployed. It prints the findings and saves them (without any IDs) to `.azure/<env>/insights/findings.json`, so the next step can use them. The run prints nothing while Insights works; ours took about 15 minutes. If your questions ran longer ago, add `--lookback-hours 6` (PowerShell: `-LookbackHours 6`).
 
 > 💬 **Ask Copilot (optional):** *"Read `.azure/<env>/insights/findings.json`. Explain each finding in one plain sentence, ranked by how many traces it covers. Which look like instruction problems, and which look like tool or data problems?"*
 
@@ -378,7 +378,7 @@ This uploads the exploring and testing questions to Foundry as the datasets `con
 - the exploring questions and what a good answer to each looks like;
 - our guidance ([`data/scorecard-guidance.json`](../data/scorecard-guidance.json)) plus the Insights findings from step 4.
 
-The draft is saved under `.azure/<env>/scorecard/`. **Read it.** Each line should sound like something Contoso cares about (the right policy decision, checking before recommending, honest about gaps, numbers that add up), not generic "helpfulness." If a scorecard already exists, the script reuses it, so every version is graded exactly the same way.
+The draft is saved under `.azure/<env>/scorecard/`. The draft request can wait in the queue for several minutes before Rubric Evaluator starts; our first run took about 8 minutes in total. **Read it.** Each line should sound like something Contoso cares about (the right policy decision, checking before recommending, honest about gaps, numbers that add up), not generic "helpfulness." If a scorecard already exists, the script reuses it, so every version is graded exactly the same way.
 
 In Foundry you'll see **"Generated with input-quality warnings: The agent has no instructions."** That's expected. Rubric Evaluator can't read a hosted agent's instructions because they're packaged with its code, so the script passes the instructions and policy in the prompt source instead. If the dimensions are Contoso-specific, the warning is cosmetic; don't regenerate to get rid of it.
 
@@ -396,7 +396,7 @@ bash scripts/07-score.sh run --label v1
 pwsh -File scripts/07-score.ps1 run -Label v1
 ```
 
-This grades v1 on the **24 testing questions**, three times, with the Rubric Evaluator scorecard and the `gpt-5.4-mini` judge. Each round is a Foundry evaluation that calls v1 by its version number. v1 has never seen these questions; they use cities and receipts that appear nowhere else.
+This grades v1 on the **24 testing questions**, three times, with the Rubric Evaluator scorecard and the `gpt-5.4-mini` judge. Each round is a Foundry evaluation that calls v1 by its version number. v1 has never seen these questions; they use cities and receipts that appear nowhere else. One round took 4 to 7 minutes in our runs, so the default three rounds take about 15 to 20 minutes per version; `--repeats 1` (`-Repeats 1`) is enough for a quick rehearsal.
 
 > 💬 **Ask Copilot (optional):** *"Here's the output of `07-score compare`: [paste]. Where does v1 stand, what's its weakest dimension, and how much did the pass count change between rounds?"*
 
