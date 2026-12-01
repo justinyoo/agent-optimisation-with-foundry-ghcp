@@ -73,7 +73,9 @@ try {
             $PSNativeCommandUseErrorActionPreference = $false
             $state = [string](az rest --method get --url $url --query 'properties.routing.mode' -o tsv 2>$null)
             $PSNativeCommandUseErrorActionPreference = $true
-            if ($state.ToLowerInvariant() -ceq 'quality') {
+            # A deployment that does not exist yet prints nothing, and [string] of no output is $null, not '', so compare
+            # with -ieq instead of calling a method on it.
+            if ($state -ieq 'quality') {
                 Write-Host "Reusing $deployment (routing mode: quality)."
             }
             else {
