@@ -13,7 +13,7 @@ namespace ContosoTravel.Shared;
 /// A port of <c>src/scripts/questions.py</c>. <see cref="Validate(string)"/> returns the problems instead of exiting,
 /// with the Python messages, except that a test-only mention lists the terms rather than regular expressions.
 /// </remarks>
-/// <param name="Exploring">36 questions; the first 12 are the optimizer's practice questions.</param>
+/// <param name="Exploring">36 questions; the first 24 (eight per level) are the optimizer's practice questions.</param>
 /// <param name="Training">48 questions for collecting v1 answers to teach the smaller model.</param>
 /// <param name="Testing">24 questions kept aside to score every version the same way.</param>
 public sealed record QuestionSets(IReadOnlyList<Question> Exploring, IReadOnlyList<Question> Training, IReadOnlyList<Question> Testing)
@@ -48,7 +48,7 @@ public sealed record QuestionSets(IReadOnlyList<Question> Exploring, IReadOnlyLi
         ["rec-004"] = ["REC-004"],
     });
 
-    private const int PracticeQuestions = 12;
+    private const int PracticeQuestions = 24;
 
     private static readonly (string Term, Regex Pattern)[] TestOnlyPatterns =
         [.. TestOnly.Values.SelectMany(terms => terms).Select(term => (term, new Regex($@"\b{Regex.Escape(term)}\b", RegexOptions.CultureInvariant)))];

@@ -9,7 +9,7 @@ namespace ContosoTravel.Scripts;
 /// <summary>
 /// The Agent Optimizer request that <c>scripts/10-optimize.sh submit</c> sends with
 /// <c>azd ai agent optimize --config .eval-practice/request.yaml</c>: the request schema (not the removed
-/// <c>eval.yaml</c> schema), trained on the 12 practice questions only.
+/// <c>eval.yaml</c> schema), trained on the 24 practice questions only.
 /// </summary>
 public static class OptimizeRequest
 {
@@ -17,7 +17,7 @@ public static class OptimizeRequest
     public const string DisplayName = "contoso-travel-practice";
 
     /// <summary>The number of practice questions in the exploring set.</summary>
-    public const int PracticeQuestions = 12;
+    public const int PracticeQuestions = 24;
 
     /// <summary>The rows of a JSON Lines question set whose <c>practice</c> value is truthy, as Python reads them.</summary>
     /// <exception cref="ScriptException">A line is not a JSON object.</exception>
@@ -64,7 +64,7 @@ public static class OptimizeRequest
     /// <param name="model">The model deployment that version uses.</param>
     /// <param name="instructions">The version's instructions (the starting system prompt).</param>
     /// <param name="practice">The practice questions, sent inline as test cases.</param>
-    /// <exception cref="ScriptException">There are not exactly 12 practice questions, the instructions are empty, or a setting is missing.</exception>
+    /// <exception cref="ScriptException">There are not exactly 24 practice questions, the instructions are empty, or a setting is missing.</exception>
     public static JsonObject Build(JsonObject settings, string version, string model, string instructions, IReadOnlyList<JsonObject> practice)
     {
         ArgumentNullException.ThrowIfNull(settings);

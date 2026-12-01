@@ -22,19 +22,22 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Let Agent Optimizer try better instructions for the version you picked.
 
-Usage: pwsh -File scripts/10-optimize.ps1 PHASE [-FromLabel v1|v2|v2-quality|v2-alt] [-Candidate ID] [-Watch]
+Usage: pwsh -File scripts/10-optimize.ps1 PHASE [-FromLabel LABEL] [-Candidate ID] [-Watch]
                                           [-Environment contoso-travel-NNNNNN]
 
 Phases:
-  submit  Start one optimizer job (3 candidates) from the chosen version.
-          It practices on the 12 practice questions, never the testing ones.
-  status  Show the job and each candidate's practice score. Add -Watch to keep
-          checking until the job finishes.
+  submit  Start one optimizer job (4 candidates) from the chosen version: your
+          best version so far, v1 for the first round. It practices on the 24
+          practice questions, never the testing ones. A second round from
+          another version (for example -FromLabel v3-tools) starts a new job
+          and keeps the first job's files under optimizer/runs/.
+  status  Show the current job and each candidate's practice score. Add -Watch
+          to keep checking until the job finishes.
   apply   Download one candidate's files into src/agent/.agent_configs/<ID>/.
 
 Nothing goes live here. Read every candidate, then use scripts/11-promote.ps1 to
-turn the one you trust into v3 and retest it on the testing questions. The
-optimizer request is written by src/scripts/optimize-request.cs.
+turn the one you trust into v3 (v4 in the second round) and retest it on the
+testing questions. The optimizer request is written by src/scripts/optimize-request.cs.
 '@
 if ($Help) {
     Write-Host $usage
@@ -116,8 +119,21 @@ try {
     switch -CaseSensitive ($Phase) {
         'submit' {
             if (Test-NonEmptyFile $operationIdFile) {
-                Write-Host "Reusing optimizer job $(Read-TextFile $operationIdFile). Check it with: pwsh -File scripts/10-optimize.ps1 status"
-                exit 0
+                $previousId = Read-TextFile $operationIdFile
+                $previousLabel = if (Test-NonEmptyFile "$stateDir/from-label.txt") { Read-TextFile "$stateDir/from-label.txt" } else { 'v1' }
+                if ($previousLabel -ceq $FromLabel) {
+                    Write-Host "Reusing optimizer job $previousId from $previousLabel. Check it with: pwsh -File scripts/10-optimize.ps1 status"
+                    exit 0
+                }
+                # A new round from another version: keep the previous job's files, then start a new job.
+                $archive = "$stateDir/runs/$previousId"
+                New-Item -ItemType Directory -Force -Path $archive | Out-Null
+                foreach ($file in 'operation-id.txt', 'from-label.txt', 'submit.log', 'status.json', 'source-metadata.yaml') {
+                    if (Test-Path -LiteralPath "$stateDir/$file") {
+                        Move-Item -LiteralPath "$stateDir/$file" -Destination "$archive/$file" -Force
+                    }
+                }
+                Write-Host "Kept optimizer job $previousId (from $previousLabel) in $archive."
             }
             $version, $model, $agentConfig = Get-ContosoQuery -Name config-info -Arguments @('label', $FromLabel) -Query 'version,model,config'
             if (-not $version) {
@@ -217,9 +233,14 @@ try {
             if (-not (Test-NonEmptyFile "src/agent/.agent_configs/$Candidate/metadata.yaml")) {
                 Exit-Script 10 "Candidate files did not arrive in src/agent/.agent_configs/$Candidate/."
             }
+            # 11-promote deploy keeps the toolset of the version this job started from.
+            $fromLabel = if (Test-NonEmptyFile "$stateDir/from-label.txt") { Read-TextFile "$stateDir/from-label.txt" } else { 'v1' }
+            New-Item -ItemType Directory -Force -Path "$stateDir/candidates" | Out-Null
+            Write-TextFile "$stateDir/candidates/$Candidate.from-label" $fromLabel
+            $promoteLabel = if (Get-VersionFor v3) { 'v4' } else { 'v3' }
             Write-Host "Candidate files: src/agent/.agent_configs/$Candidate/"
-            Write-Host 'Compare its instructions.md with the baseline, then run:'
-            Write-Host "  pwsh -File scripts/11-promote.ps1 deploy -Candidate $Candidate"
+            Write-Host 'Compare its instructions.md with the instructions of the version it started from, then run:'
+            Write-Host "  pwsh -File scripts/11-promote.ps1 deploy -Candidate $Candidate -Label $promoteLabel"
         }
     }
 }

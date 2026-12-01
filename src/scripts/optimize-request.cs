@@ -11,7 +11,7 @@
 
 // Writes the Agent Optimizer request for one agent version: the port of the heredoc Python in
 // scripts/10-optimize.sh submit. Reads src/agent/eval.yaml (agent name, evaluators, optimizer and eval models,
-// max_candidates), the version's config folder (its instructions are the starting system prompt), and the 12 practice
+// max_candidates), the version's config folder (its instructions are the starting system prompt), and the 24 practice
 // questions of data/questions/exploring.jsonl (never the testing set). Writes src/agent/.eval-practice/request.yaml
 // exactly as yaml.safe_dump(request, sort_keys=False) did, and practice.jsonl as json.dumps lines. Calls no service.
 //
@@ -19,7 +19,7 @@
 //
 // Then: (cd src/agent && azd ai agent optimize --agent contoso-travel --config .eval-practice/request.yaml --no-wait --no-prompt)
 // stdout: one JSON line {"request_file", "practice_file", "display_name", "version", "model", "config", "practice_rows"},
-// or the --query fields as text lines. Exit codes: 0 written, 1 bad inputs (not 12 practice questions, empty
+// or the --query fields as text lines. Exit codes: 0 written, 1 bad inputs (not 24 practice questions, empty
 // instructions, missing settings or config folder), 2 bad arguments.
 using System.CommandLine;
 using System.CommandLine.Invocation;
@@ -39,7 +39,7 @@ var rootOption = new Option<DirectoryInfo>("--root")
     HelpName = "dir",
 };
 var command = new RootCommand(
-    "Writes src/agent/.eval-practice/request.yaml, the Agent Optimizer request for one agent version, from the 12 "
+    "Writes src/agent/.eval-practice/request.yaml, the Agent Optimizer request for one agent version, from the 24 "
     + "practice questions. Calls no service.");
 foreach (var builtIn in command.Options.OfType<VersionOption>().ToList())
 {

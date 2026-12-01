@@ -45,6 +45,18 @@ public class OptimizeRequestTests
         {"name": "P-10", "practice": true, "query": "on", "level": "No"}
         {"name": "P-11", "practice": true, "query": "#hashtag start", "empty": [], "map": {}}
         {"name": "P-12", "practice": true, "query": "Ends with a space ", "deep": {"list": [1, "two", false]}}
+        {"name": "P-13", "practice": true, "query": "Plain practice question 13"}
+        {"name": "P-14", "practice": true, "query": "Plain practice question 14"}
+        {"name": "P-15", "practice": true, "query": "Plain practice question 15"}
+        {"name": "P-16", "practice": true, "query": "Plain practice question 16"}
+        {"name": "P-17", "practice": true, "query": "Plain practice question 17"}
+        {"name": "P-18", "practice": true, "query": "Plain practice question 18"}
+        {"name": "P-19", "practice": true, "query": "Plain practice question 19"}
+        {"name": "P-20", "practice": true, "query": "Plain practice question 20"}
+        {"name": "P-21", "practice": true, "query": "Plain practice question 21"}
+        {"name": "P-22", "practice": true, "query": "Plain practice question 22"}
+        {"name": "P-23", "practice": true, "query": "Plain practice question 23"}
+        {"name": "P-24", "practice": true, "query": "Plain practice question 24"}
         {"name": "X-01", "practice": false, "query": "Not a practice question"}
 
         {"name": "X-02", "query": "No practice flag", "practice": ""}
@@ -139,6 +151,42 @@ public class OptimizeRequestTests
                     - 1
                     - two
                     - false
+                - name: P-13
+                  practice: true
+                  query: Plain practice question 13
+                - name: P-14
+                  practice: true
+                  query: Plain practice question 14
+                - name: P-15
+                  practice: true
+                  query: Plain practice question 15
+                - name: P-16
+                  practice: true
+                  query: Plain practice question 16
+                - name: P-17
+                  practice: true
+                  query: Plain practice question 17
+                - name: P-18
+                  practice: true
+                  query: Plain practice question 18
+                - name: P-19
+                  practice: true
+                  query: Plain practice question 19
+                - name: P-20
+                  practice: true
+                  query: Plain practice question 20
+                - name: P-21
+                  practice: true
+                  query: Plain practice question 21
+                - name: P-22
+                  practice: true
+                  query: Plain practice question 22
+                - name: P-23
+                  practice: true
+                  query: Plain practice question 23
+                - name: P-24
+                  practice: true
+                  query: Plain practice question 24
             evaluators:
             - name: contoso-travel-scorecard
               version: '2'
@@ -156,22 +204,23 @@ public class OptimizeRequestTests
 
         Assert.Equal(ExpectedYaml, PyYaml.Dump(request));
         var lines = OptimizeRequest.PracticeJsonLines(practice).Split('\n');
-        Assert.Equal(13, lines.Length);
+        Assert.Equal(25, lines.Length);
         Assert.Equal("""{"name": "P-04", "practice": true, "query": "Prices in \u20ac and \u201cquotes\u201d", "expected_behavior": "Use 'single' and \"double\" quotes"}""", lines[3]);
         Assert.Equal("""{"name": "P-12", "practice": true, "query": "Ends with a space ", "deep": {"list": [1, "two", false]}}""", lines[11]);
-        Assert.Equal("", lines[12]);
+        Assert.Equal("""{"name": "P-24", "practice": true, "query": "Plain practice question 24"}""", lines[23]);
+        Assert.Equal("", lines[24]);
     }
 
     [Fact]
-    public void Build_RejectsAnyPracticeCountButTwelveAndEmptyInstructions()
+    public void Build_RejectsAnyPracticeCountButTwentyFourAndEmptyInstructions()
     {
         var settings = Assert.IsType<JsonObject>(PyYaml.Load(EvalYaml));
         var practice = OptimizeRequest.PracticeRows(Questions);
 
-        var tooFew = Assert.Throws<ScriptException>(() => OptimizeRequest.Build(settings, "3", "gpt-5.4", Instructions, [.. practice.Take(11)]));
+        var tooFew = Assert.Throws<ScriptException>(() => OptimizeRequest.Build(settings, "3", "gpt-5.4", Instructions, [.. practice.Take(23)]));
         var empty = Assert.Throws<ScriptException>(() => OptimizeRequest.Build(settings, "3", "gpt-5.4", " \n", practice));
 
-        Assert.Equal("expected 12 practice rows, found 11", tooFew.Message);
+        Assert.Equal("expected 24 practice rows, found 23", tooFew.Message);
         Assert.Equal("baseline instructions must not be empty", empty.Message);
     }
 }

@@ -40,7 +40,7 @@ public sealed class QuestionSetsTests : IDisposable
 
         var trainingQuery = QuestionSets.LoadSet(copy, "training")[0].Query;
         EditRows("exploring", rows => rows
-            .Where(row => (string?)row["name"] != "E-09")
+            .Where(row => (string?)row["name"] != "E-11")
             .Select(row => (string?)row["name"] == "E-02" ? With(row, "query", ((string)row["query"]!).Replace("Boston", "Toronto", StringComparison.Ordinal)) : row));
         EditRows("testing", rows => rows.Select(row => (string?)row["name"] == "T-01" ? With(row, "query", trainingQuery) : row));
         var portal = Path.Combine(copy, "data", "portal-prompts.json");

@@ -5,19 +5,22 @@ usage() {
   cat <<'EOF'
 Let Agent Optimizer try better instructions for the version you picked.
 
-Usage: bash scripts/10-optimize.sh PHASE [--from-label v1|v2|v2-quality|v2-alt] [--candidate ID] [--watch]
+Usage: bash scripts/10-optimize.sh PHASE [--from-label LABEL] [--candidate ID] [--watch]
                                   [--environment contoso-travel-NNNNNN]
 
 Phases:
-  submit  Start one optimizer job (3 candidates) from the chosen version.
-          It practices on the 12 practice questions, never the testing ones.
-  status  Show the job and each candidate's practice score. Add --watch to keep
-          checking until the job finishes.
+  submit  Start one optimizer job (4 candidates) from the chosen version: your
+          best version so far, v1 for the first round. It practices on the 24
+          practice questions, never the testing ones. A second round from
+          another version (for example --from-label v3-tools) starts a new job
+          and keeps the first job's files under optimizer/runs/.
+  status  Show the current job and each candidate's practice score. Add --watch
+          to keep checking until the job finishes.
   apply   Download one candidate's files into src/agent/.agent_configs/<ID>/.
 
 Nothing goes live here. Read every candidate, then use scripts/11-promote.sh to
-turn the one you trust into v3 and retest it on the testing questions. The
-optimizer request is written by src/scripts/optimize-request.cs.
+turn the one you trust into v3 (v4 in the second round) and retest it on the
+testing questions. The optimizer request is written by src/scripts/optimize-request.cs.
 EOF
 }
 
@@ -54,8 +57,19 @@ operation_id_file="$state_dir/operation-id.txt"
 case "$phase" in
   submit)
     if [[ -s "$operation_id_file" ]]; then
-      printf 'Reusing optimizer job %s. Check it with: bash scripts/10-optimize.sh status\n' "$(cat "$operation_id_file")"
-      exit 0
+      previous_id="$(cat "$operation_id_file")"
+      previous_label="$(cat "$state_dir/from-label.txt" 2>/dev/null || printf v1)"
+      if [[ "$previous_label" == "$from_label" ]]; then
+        printf 'Reusing optimizer job %s from %s. Check it with: bash scripts/10-optimize.sh status\n' "$previous_id" "$previous_label"
+        exit 0
+      fi
+      # A new round from another version: keep the previous job's files, then start a new job.
+      archive="$state_dir/runs/$previous_id"
+      mkdir -p "$archive"
+      for file in operation-id.txt from-label.txt submit.log status.json source-metadata.yaml; do
+        [[ ! -e "$state_dir/$file" ]] || mv "$state_dir/$file" "$archive/$file"
+      done
+      printf 'Kept optimizer job %s (from %s) in %s.\n' "$previous_id" "$previous_label" "$archive"
     fi
     label_info="$(contoso_app config-info label "$from_label" --query version,model,config)"
     {
@@ -121,8 +135,13 @@ case "$phase" in
       fi
     done
     [[ -s "src/agent/.agent_configs/$candidate/metadata.yaml" ]] || fail 10 "Candidate files did not arrive in src/agent/.agent_configs/$candidate/."
+    # 11-promote deploy keeps the toolset of the version this job started from.
+    mkdir -p "$state_dir/candidates"
+    cat "$state_dir/from-label.txt" 2>/dev/null > "$state_dir/candidates/$candidate.from-label" || printf 'v1\n' > "$state_dir/candidates/$candidate.from-label"
+    promote_label=v3
+    [[ -z "$(version_for v3)" ]] || promote_label=v4
     printf 'Candidate files: src/agent/.agent_configs/%s/\n' "$candidate"
-    printf 'Compare its instructions.md with the baseline, then run:\n'
-    printf '  bash scripts/11-promote.sh deploy --candidate %s\n' "$candidate"
+    printf 'Compare its instructions.md with the instructions of the version it started from, then run:\n'
+    printf '  bash scripts/11-promote.sh deploy --candidate %s --label %s\n' "$candidate" "$promote_label"
     ;;
 esac

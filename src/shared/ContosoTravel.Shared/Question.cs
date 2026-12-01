@@ -41,7 +41,7 @@ public sealed class Question
     /// <summary><c>train</c> or <c>validation</c> (training).</summary>
     public string? Split { get; }
 
-    /// <summary>True for the optimizer's practice questions, the first twelve exploring rows.</summary>
+    /// <summary>True for the optimizer's practice questions, the first 24 exploring rows.</summary>
     public bool Practice { get; }
 
     /// <summary>What a good answer does (exploring and testing).</summary>

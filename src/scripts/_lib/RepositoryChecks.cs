@@ -152,7 +152,7 @@ public static partial class RepositoryChecks
             }
 
             Expect(problems, "src/agent/eval.yaml", "options.max_samples", Get(evaluation, "options", "max_samples"), 24);
-            Expect(problems, "src/agent/eval.yaml", "options.max_candidates", Get(evaluation, "options", "max_candidates"), 3);
+            Expect(problems, "src/agent/eval.yaml", "options.max_candidates", Get(evaluation, "options", "max_candidates"), 4);
         }
 
         foreach (var file in JsonFiles)
