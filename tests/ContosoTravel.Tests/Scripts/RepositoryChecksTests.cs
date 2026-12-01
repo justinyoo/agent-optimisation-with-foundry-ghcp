@@ -66,6 +66,46 @@ public sealed class RepositoryChecksTests : IDisposable
         Assert.Contains(problems, problem => problem.StartsWith("data/fine-tuning-review.json is not valid JSON", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("'2'", true)]
+    [InlineData("'12'", true)]
+    [InlineData("'v2'", false)]
+    [InlineData("2", false)]
+    [InlineData("'0'", false)]
+    [InlineData("'01'", false)]
+    public void Configuration_AcceptsAnyQuotedScorecardVersionNumber(string version, bool accepted)
+    {
+        var repository = RepositoryPaths.FindRoot();
+        foreach (var file in RepositoryChecks.JsonFiles.Concat(["azure.yaml", "infra/main.parameters.json", "src/agent/eval.yaml"]))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, file))!);
+            File.Copy(Path.Combine(repository, file), Path.Combine(root, file));
+        }
+
+        Directory.CreateDirectory(Path.Combine(root, "infra", "hooks"));
+        foreach (var hook in Directory.GetFiles(Path.Combine(repository, "infra", "hooks")))
+        {
+            File.Copy(hook, Path.Combine(root, "infra", "hooks", Path.GetFileName(hook)));
+        }
+
+        var evaluation = Path.Combine(root, "src", "agent", "eval.yaml");
+        var text = File.ReadAllText(evaluation);
+        Assert.Contains("version: '1'", text, StringComparison.Ordinal);
+        File.WriteAllText(evaluation, text.Replace("version: '1'", $"version: {version}", StringComparison.Ordinal));
+
+        var problems = RepositoryChecks.Configuration(root);
+
+        if (accepted)
+        {
+            Assert.Empty(problems);
+        }
+        else
+        {
+            var problem = Assert.Single(problems);
+            Assert.StartsWith("src/agent/eval.yaml: evaluators should be one scorecard", problem, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void LayoutChecks_FlagExtraInfraEntries_RoleGuids_MissingTwins_RequiresLines_AndExecutableBits()
     {

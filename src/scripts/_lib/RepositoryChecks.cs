@@ -138,7 +138,20 @@ public static partial class RepositoryChecks
         {
             Expect(problems, "src/agent/eval.yaml", "dataset.name", Get(evaluation, "dataset", "name"), "contoso-travel-testing");
             Expect(problems, "src/agent/eval.yaml", "dataset.local_uri", Get(evaluation, "dataset", "local_uri"), "../../data/questions/testing.jsonl");
-            Expect(problems, "src/agent/eval.yaml", "evaluators", Get(evaluation, "evaluators"), new JsonArray(new JsonObject { ["name"] = "contoso-travel-scorecard", ["version"] = "1" }));
+            // Step 06 creates version '1' in a fresh environment; after deliberately creating a newer scorecard version,
+            // you point eval.yaml at it (build-scorecard says so), so any quoted version number is accepted.
+            if (Get(evaluation, "evaluators") is not JsonArray { Count: 1 } evaluators
+                || evaluators[0] is not JsonObject { Count: 2 } scorecard
+                || Text(Get(scorecard, "name")) != "contoso-travel-scorecard"
+                || Text(Get(scorecard, "version")) is not { Length: > 0 } version
+                || version[0] == '0'
+                || !version.All(char.IsAsciiDigit))
+            {
+                problems.Add(
+                    "src/agent/eval.yaml: evaluators should be one scorecard, [{\"name\":\"contoso-travel-scorecard\",\"version\":\"<number>\"}] with a quoted version number such as '1'; "
+                    + $"found {Get(evaluation, "evaluators")?.ToJsonString() ?? "nothing"}.");
+            }
+
             Expect(problems, "src/agent/eval.yaml", "options.max_samples", Get(evaluation, "options", "max_samples"), 24);
             Expect(problems, "src/agent/eval.yaml", "options.max_candidates", Get(evaluation, "options", "max_candidates"), 3);
         }

@@ -2,7 +2,7 @@
 
 > **What does `azd up` create in Azure, and who gets which role?** This folder holds the Bicep that `azd provision` and `azd up` deploy with the core Bicep provider (`infra.provider: bicep` in [`azure.yaml`](../azure.yaml)): the Foundry account and project, the model deployments, the container registry, monitoring, the web portal on Azure Container Apps, and every role assignment. You do not run anything here; the numbered scripts in [`scripts/`](../scripts/README.md) run azd for you.
 
-> **`scripts/` or `src/scripts/`?** The root [`scripts/`](../scripts/README.md) folder holds the shell entry points you run, one per step (`bash scripts/02-setup.sh`). [`src/scripts/`](../src/scripts/README.md) holds the application code those steps call; you rarely run it directly.
+> **`scripts/` or `src/scripts/`?** The root [`scripts/`](../scripts/README.md) folder holds the shell entry points you run, one bash and one PowerShell script per step (`bash scripts/02-setup.sh` or `pwsh -File scripts/02-setup.ps1`). [`src/scripts/`](../src/scripts/README.md) holds the application code those steps call; you rarely run it directly.
 
 ## Files
 
@@ -150,8 +150,8 @@ The assignments follow the current [Microsoft Foundry RBAC guidance](https://lea
 
 ### Validation
 
-- `scripts/preflight.sh` checks sign-in, the subscription, the model catalog, and quota before anything is created.
-- `scripts/03-check.sh` checks the five model deployments, the agent, web health, and the web identity's assignments, and shows recent trace counts (informational; they never fail the check).
+- `scripts/preflight` (`.sh` or `.ps1`) checks sign-in, the subscription, the model catalog, and quota before anything is created.
+- `scripts/03-check` (`.sh` or `.ps1`) checks the five model deployments, the agent, web health, and the web identity's assignments, and shows recent trace counts (informational; they never fail the check).
 - Fine-tuning and evaluation commands use the presenter's identity and the roles above; preflight stops when required access is unavailable.
 
 Do not copy role GUIDs into app modules.
