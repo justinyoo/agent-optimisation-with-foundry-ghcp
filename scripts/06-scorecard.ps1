@@ -62,8 +62,11 @@ try {
     if ($Check) {
         Write-Host 'Build the scorecard with: pwsh -File scripts/06-scorecard.ps1'
     }
-    else {
+    elseif (Test-Path -LiteralPath "$stateRoot/questions/exploring-v1-latest.json" -PathType Leaf) {
         Write-Host "Both scorecards are saved under $stateRoot/scorecard/. Read the draft next to data/scorecard.json before scoring."
+    }
+    else {
+        Write-Host "The locked scorecard is saved under $stateRoot/scorecard/. Score v1 with: pwsh -File scripts/07-score.ps1 run -Label v1"
     }
 }
 catch [System.Management.Automation.NativeCommandExitException] {

@@ -7,8 +7,10 @@ Make it work                01 validate -> 02 setup -> 03 check
 Understand where it struggles   04 run questions -> 05 insights
 Make it better              06 scorecard -> 07 score v1
                             08 model router (v2)   -> 07 score v2
-                            09 fine-tune (v2-alt)  -> 07 score v2-alt
-Make it scale               10 optimize -> 11 promote (v3) -> 07 score v3 -> 07 compare
+                            09 fine-tune (v2-alt)  -> 07 score v2-alt (optional)
+Make it scale               10 optimize -> 11 promote (v3)     -> 07 score v3
+                            11 promote tools (v3-tools)        -> 07 score v3-tools
+                            10 optimize again -> 11 promote (v4) -> 07 score v4 -> 07 compare
 Clean up                    12 teardown
 ```
 
@@ -25,12 +27,12 @@ Run every script from the repository root: `bash scripts/02-setup.sh` in bash, o
 | 03 | [`03-check.sh`](03-check.sh) | [`03-check.ps1`](03-check.ps1) | Nothing (reads only) | Checks the environment and resource-group names, the five model deployments, the agent's live version, the portal's health and latest revision, the portal identity's roles and registry, and the roles Agent Insights needs. Shows the trace counts of the last 24 hours, which never fail the check. |
 | 04 | [`04-run-questions.sh`](04-run-questions.sh) | [`04-run-questions.ps1`](04-run-questions.ps1) | Billable model calls | Asks one version a whole question set (default: v1, exploring set, 3 times each) so its traces are ready to study. |
 | 05 | [`05-insights.sh`](05-insights.sh) | [`05-insights.ps1`](05-insights.ps1) | Billable analysis | Runs Agent Insights over recent traces with `insights-judge` and saves the findings. |
-| 06 | [`06-scorecard.sh`](06-scorecard.sh) | [`06-scorecard.ps1`](06-scorecard.ps1) | Uploads datasets; billable draft | Drafts the scorecard from v1's traces, the agent, the exploring questions, and the Insights findings. Reuses it if it exists. |
-| 07 | [`07-score.sh`](07-score.sh) | [`07-score.ps1`](07-score.ps1) | Billable scoring in `run`; reads only in `compare` | Scores one version on the 24 testing questions, or prints the comparison tables. |
+| 06 | [`06-scorecard.sh`](06-scorecard.sh) | [`06-scorecard.ps1`](06-scorecard.ps1) | Uploads datasets, registers the scorecard; billable draft | Registers the locked scorecard, [`data/scorecard.json`](../data/scorecard.json), that step 07 grades every version with, then lets Rubric Evaluator draft one from v1's traces, the agent, the exploring questions, and the Insights findings, and compares the two. Reuses both if they exist. |
+| 07 | [`07-score.sh`](07-score.sh) | [`07-score.ps1`](07-score.ps1) | Billable scoring in `run`; reads only in `compare` | Scores one version on the 24 testing questions with the locked scorecard, or prints the comparison tables: the versions, the climb against the best version so far with 95% intervals and cost per answer, and the scorecard dimensions, with a staircase chart. |
 | 08 | [`08-model-router.sh`](08-model-router.sh) | [`08-model-router.ps1`](08-model-router.ps1) | New agent version; quality mode also adds a model deployment | Builds v2: same instructions, Model Router picks the model (Balanced). Quality mode builds v2-quality on a Quality-mode router. |
 | 09 | [`09-fine-tune.sh`](09-fine-tune.sh) | [`09-fine-tune.ps1`](09-fine-tune.ps1) | Billable job, model deployment, new agent version | Builds a smaller model taught from a teacher's reviewed answers: v2-alt from v1 (default), or v3-student and v3-tools-student from v3 and v3-tools. |
-| 10 | [`10-optimize.sh`](10-optimize.sh) | [`10-optimize.ps1`](10-optimize.ps1) | Billable optimizer job | Lets Agent Optimizer propose three instruction changes from the version you pick, using practice questions only. |
-| 11 | [`11-promote.sh`](11-promote.sh) | [`11-promote.ps1`](11-promote.ps1) | New agent version; `go-live` switches the portal | Turns a reviewed candidate into v3, optionally runs v3's instructions on Model Router (`router`) or with fixed tools (`tools`), or switches the portal to the version you choose (`go-live`). |
+| 10 | [`10-optimize.sh`](10-optimize.sh) | [`10-optimize.ps1`](10-optimize.ps1) | Billable optimizer job | Lets Agent Optimizer propose four instruction changes from the version you pick, using the 24 practice questions only. Run it again from the best version so far for a second round. |
+| 11 | [`11-promote.sh`](11-promote.sh) | [`11-promote.ps1`](11-promote.ps1) | New agent version; `go-live` switches the portal | Turns a reviewed candidate into v3 (or v4 after a second optimizer round), runs v3's instructions with toolset 2 (`tools`) or, optionally, on Model Router (`router`), or switches the portal to the version you choose (`go-live`). |
 | 12 | [`12-teardown.sh`](12-teardown.sh) | [`12-teardown.ps1`](12-teardown.ps1) | Deletes the environment | Asks twice, then runs `azd down --force --purge` and checks any remaining resources; see [Teardown](#teardown). |
 
 Helpers you do not run directly:
@@ -95,21 +97,22 @@ The first run of an app builds it, which takes a few seconds to a minute; later 
 
 ## Version labels
 
-Every change creates a new, unchangeable agent version. The scripts remember which version is which in the azd environment (`CONTOSO_VERSION_<LABEL>`, with `CONTOSO_MODEL_<LABEL>` and `CONTOSO_CONFIG_<LABEL>`), so you only need to remember the labels.
+Every change creates a new, unchangeable agent version. The scripts remember which version is which in the azd environment (`CONTOSO_VERSION_<LABEL>`, with `CONTOSO_MODEL_<LABEL>`, `CONTOSO_CONFIG_<LABEL>`, and `CONTOSO_TOOLSET_<LABEL>`), so you only need to remember the labels. The toolset is the generation of the agent's tools a version runs with: 1, the original tools, or 2, the fixed tools (see [`src/agent/README.md`](../src/agent/README.md#toolsets)).
 
-| Label | What changed | Built by | Model |
-|---|---|---|---|
-| v1 | Starting point | 02 | `gpt-5.4` |
-| v2 | Model choice | 08 | `model-router` (Balanced routing) |
-| v2-quality | Model choice, Quality routing | 08, quality mode | `model-router-quality` (Quality routing, capacity 300) |
-| v2-alt | Smaller trained model | 09 | `contoso-student` (fine-tuned `gpt-4.1-mini`) |
-| v3 | Instructions, proposed by the optimizer and reviewed by you | 11 `deploy` | The model of the version you optimized |
-| v3-router | v3's instructions on Model Router (optional) | 11 `router` | `model-router` (Balanced) |
-| v3-student | v3's instructions on a model fine-tuned from v3's answers (optional) | 09 with teacher v3 | `contoso-student-v3` (fine-tuned `gpt-4.1-mini`) |
-| v3-tools | v3's instructions and model with fixed tools and data (optional) | 11 `tools` | The model of v3 |
-| v3-tools-student | v3-tools on a model fine-tuned from v3-tools' answers (optional) | 09 with teacher v3-tools | `contoso-student-v3-tools` (fine-tuned `gpt-4.1-mini`) |
+| Label | What changed | Built by | Model | Toolset |
+|---|---|---|---|---|
+| v1 | Starting point: the day-one instructions | 02 | `gpt-5.4` | 1 |
+| v2 | Model choice | 08 | `model-router` (Balanced routing) | v1's |
+| v2-quality | Model choice, Quality routing | 08, quality mode | `model-router-quality` (Quality routing, capacity 300) | v1's |
+| v2-alt | Smaller trained model | 09 | `contoso-student` (fine-tuned `gpt-4.1-mini`) | the teacher's |
+| v3 | Instructions, proposed by the optimizer and reviewed by you | 11 `deploy` | The model of the version you optimized | that version's |
+| v3-router | v3's instructions on Model Router (optional) | 11 `router` | `model-router` (Balanced) | v3's |
+| v3-student | v3's instructions on a model fine-tuned from v3's answers (optional) | 09 with teacher v3 | `contoso-student-v3` (fine-tuned `gpt-4.1-mini`) | v3's |
+| v3-tools | v3's instructions and model with the fixed tools | 11 `tools` | The model of v3 | 2 |
+| v3-tools-student | v3-tools on a model fine-tuned from v3-tools' answers (optional) | 09 with teacher v3-tools | `contoso-student-v3-tools` (fine-tuned `gpt-4.1-mini`) | 2 |
+| v4 | Instructions again, from a second optimizer round | 11 `deploy --label v4` | The model of the version you optimized | that version's |
 
-v2 and v2-alt both start from v1 and change one thing each. Only `go-live` (or the activate option of steps 08 and 09) changes what the portal uses.
+Every version changes one thing from the version it starts from. Only `go-live` (or the activate option of steps 08 and 09) changes what the portal uses.
 
 ## Getting started
 

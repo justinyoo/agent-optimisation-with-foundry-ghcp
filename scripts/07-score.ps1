@@ -22,15 +22,18 @@ $usage = @'
 Score versions on the testing questions with the same scorecard, then compare.
 
 Usage:
-  pwsh -File scripts/07-score.ps1 run -Label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student [-Repeats N] [-Environment contoso-travel-NNNNNN]
+  pwsh -File scripts/07-score.ps1 run -Label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [-Repeats N] [-Environment contoso-travel-NNNNNN]
   pwsh -File scripts/07-score.ps1 compare [-Environment contoso-travel-NNNNNN]
 
 run      Scores one version on the 24 testing questions (default 3 repeats, so
          one noisy answer does not decide the result). Records each run in
          .azure/<environment>/scores/runs.jsonl. Billable.
-compare  Prints one table: mean score, change vs v1, pass rate, easy/medium/hard,
-         weakest area, speed, and tokens. A second table shows each scorecard
-         dimension's average per version. Read-only.
+compare  Prints three tables: each version (mean score, change vs v1, pass rate,
+         easy/medium/hard, weakest area, speed, tokens), the climb (each version
+         against the best version so far, with a 95% interval, the policy
+         dimensions, the cost per answer, and whether it is the new best), and
+         each scorecard dimension's average per version. Saves summary.md and
+         the climb.svg chart under .azure/<environment>/scores/. Read-only.
 
 Scoring runs in src/scripts/score-version.cs and the comparison in
 src/scripts/compare-scores.cs.
@@ -56,7 +59,7 @@ try {
     }
     if ($Phase -ceq 'run') {
         if (-not $Label) {
-            Exit-Script 2 'Pass -Label v1, v2, v2-quality, v2-alt, v3, v3-router, v3-student, v3-tools, or v3-tools-student.'
+            Exit-Script 2 'Pass -Label v1, v2, v2-quality, v2-alt, v3, v3-router, v3-student, v3-tools, v3-tools-student, or v4.'
         }
         if ($Repeats -cnotmatch '\A[1-9][0-9]*\z') {
             Exit-Script 2 'Repeats must be a whole number of at least 1.'

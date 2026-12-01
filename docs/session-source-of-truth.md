@@ -17,10 +17,10 @@ The session follows four acts:
 
 | Act | Question | What we do | Product moments |
 |---|---|---|---|
-| 1. Make it work | Can we ship it? | Build and deploy the concierge on one frontier model (`gpt-5.4`). This is **v1**. | GitHub Copilot, Foundry skills, Hosted Agents |
+| 1. Make it work | Can we ship it? | Build and deploy the concierge on one frontier model (`gpt-5.4`) with day-one instructions and the original tools (toolset 1). This is **v1**. | GitHub Copilot, Foundry skills, Hosted Agents |
 | 2. Understand where it struggles | Where does it go wrong, and why? | Ask v1 the exploring questions several times, read the traces, and let Insights group the patterns. | Traces, Agent Insights |
-| 3. Make it better | Is a change actually better? | Turn the traces into a scorecard. Score v1 on testing questions it has never seen. Change one thing at a time: Model Router (**v2**) or a fine-tuned smaller model (**v2-alt**). Keep what helps. | Evaluations, Model Router, fine-tuning |
-| 4. Make it scale | Can we keep improving without doing it all by hand? | Let Agent Optimizer propose instruction changes from the best version. A person reviews them, retests the one they trust (**v3**) on the testing questions, and decides whether it goes live. | Agent Optimizer |
+| 3. Make it better | Is a change actually better? | Score v1 with the locked scorecard on testing questions it has never seen, and see Rubric Evaluator draft a scorecard from the traces. Change one thing at a time: Model Router (**v2**), optionally a fine-tuned smaller model (**v2-alt**). Keep what clearly helps. | Evaluations, Model Router, fine-tuning |
+| 4. Make it scale | Can we keep improving without doing it all by hand? | Let Agent Optimizer propose instruction changes from the best version so far. A person reviews them and retests the one they trust (**v3**). Fix the tools the traces pointed at (**v3-tools**), then run the optimizer again (**v4**). Every step is retested on the testing questions, and a person decides what goes live. | Agent Optimizer |
 
 "Scale" means scaling the improvement process, not traffic.
 
@@ -29,11 +29,11 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 ## Rules that keep the comparison fair
 
 1. **Separate the questions.** Exploring questions are for learning, training questions are for teaching, and testing questions are for grading. They never share a question, and the testing set uses scenarios (cities, receipts) that appear nowhere else. [`src/scripts/validate-questions.cs`](../src/scripts/validate-questions.cs) enforces this.
-2. **Build the scorecard from evidence.** The scorecard is drafted from v1's own traces, the agent, the exploring questions, and the Insights findings, then reviewed by a person. It is not hand-written in advance.
-3. **Use the same test for every version.** Same 24 testing questions, same scorecard version (the one [`src/agent/eval.yaml`](../src/agent/eval.yaml) pins), same judge (`gpt-5.4-mini`), same pass threshold (0.5). If any of these change, rescore every version.
-4. **Ask more than once.** Questions run three times in steps 04 and 07, so one noisy answer does not decide anything.
-5. **Change one thing per version.** v2 changes only the model. v2-alt changes only the model, to a smaller one trained on reviewed v1 answers. v3 changes only the instructions.
-6. **Report quality, speed, and cost separately.** A faster or cheaper version is only better if it keeps the policy decisions right.
+2. **Grade with a reviewed, locked scorecard.** [`data/scorecard.json`](../data/scorecard.json) was reviewed against v1's traces and the Insights findings and stays the same in every environment, so scores from different runs mean the same thing. Rubric Evaluator also drafts a scorecard from v1's own traces, the agent, the exploring questions, and the Insights findings in every run; a person compares the draft with the locked one.
+3. **Use the same test for every version.** Same 24 testing questions, same scorecard version (the one [`src/agent/eval.yaml`](../src/agent/eval.yaml) pins), same judge (`gpt-5.4-mini`), same pass threshold (0.7). If any of these change, rescore every version.
+4. **Ask more than once, and don't move on noise.** Questions run three times in steps 04 and 07, so one noisy answer does not decide anything. A version becomes the best so far only when the 95% interval of its paired difference from the current best is above zero and no policy dimension went down.
+5. **Change one thing per version.** v2 changes only the model. v2-alt changes only the model, to a smaller one trained on reviewed v1 answers. v3 and v4 change only the instructions. v3-tools changes only the tools, from toolset 1 to toolset 2.
+6. **Report quality, speed, and cost separately.** A faster or cheaper version is only better if it keeps the policy decisions right. `07-score compare` shows the cost per answer next to the climb.
 7. **A person decides.** Nothing goes live without a human choosing it with step 11 `go-live` (`bash scripts/11-promote.sh go-live --label <label>` or `pwsh -File scripts/11-promote.ps1 go-live -Label <label>`).
 
 ## Demo 1: Make it work, and see where it struggles
@@ -53,20 +53,22 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 
 **After slide 29.**
 
-- Show the scorecard drafted from v1's traces (step 06). Read the dimensions aloud; they should sound like Contoso's needs, not generic quality.
+- Show the scorecard Rubric Evaluator drafted from v1's traces (step 06) next to the locked scorecard. Read the dimensions aloud; they should sound like Contoso's needs, not generic quality.
 - Show v1's score on the testing questions (step 07).
 - Live lever: **v2, Model Router**. Same instructions; the router picks a model per request.
 - Reference lever: **v2-alt, fine-tuned student**. A smaller model trained on reviewed v1 answers to the training questions. Run it before the session; show the result.
-- Compare with step 07 `compare`. Keep the version that keeps policy decisions right at an acceptable speed and cost. Keeping v1 is a valid outcome.
+- Compare with step 07 `compare`: the climb table and the staircase chart. Keep the version that clearly goes up and keeps the policy decisions right at an acceptable speed and cost. Keeping v1 is a valid outcome.
 
 ## Demo 3: Make it scale
 
 **After slide 35.**
 
-- Run Agent Optimizer from the chosen version. It practices on the 12 practice questions only, never the testing set.
-- Show the three candidates and what each one changed.
+- Run Agent Optimizer from the best version so far. It practices on the 24 practice questions only, never the testing set.
+- Show the four candidates and what each one changed.
 - A person reads the candidates, picks one, and turns it into v3 (step 11 `deploy`).
 - Retest v3 on the testing questions (step 07). Only then decide whether it goes live.
+- Fix the tools: v3's instructions and model with toolset 2 (step 11 `tools`, **v3-tools**), retested the same way.
+- Climb again: a second optimizer round from the best version so far, reviewed and deployed as **v4**, retested the same way. The staircase chart shows the whole climb.
 
 The optimizer's own practice scores are hints for review, not results. The only comparable numbers come from step 07.
 
@@ -149,7 +151,7 @@ The self-paced path needs Microsoft Foundry in an Azure subscription. There is n
 
 ## Repository principles
 
-- `data/` holds `fixtures/`, `questions/`, and three small JSON files: the portal prompts, the scorecard guidance, and the fine-tuning review rules.
+- `data/` holds `fixtures/`, `questions/`, and small JSON files: the portal prompts, the locked scorecard, the scorecard guidance, the model prices, and the fine-tuning review rules.
 - The numbered steps in `scripts/` are the single workflow, each as a bash and a PowerShell script. Everything they call lives in `src/`.
 - The agent and portal images copy `data/fixtures/` as it is; no generated copy is tracked.
 - Attendee guidance lives in `instructions/`, and reference material in `docs/`.

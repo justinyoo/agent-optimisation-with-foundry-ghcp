@@ -43,8 +43,10 @@ if [[ "$apply" == true ]]; then
   arguments=(--apply "${arguments[@]}")
 fi
 contoso_app build-scorecard "${arguments[@]}" >/dev/null
-if [[ "$apply" == true ]]; then
+if [[ "$apply" != true ]]; then
+  printf 'Build the scorecard with: bash scripts/06-scorecard.sh\n'
+elif [[ -f "$state_root/questions/exploring-v1-latest.json" ]]; then
   printf 'Both scorecards are saved under %s/scorecard/. Read the draft next to data/scorecard.json before scoring.\n' "$state_root"
 else
-  printf 'Build the scorecard with: bash scripts/06-scorecard.sh\n'
+  printf 'The locked scorecard is saved under %s/scorecard/. Score v1 with: bash scripts/07-score.sh run --label v1\n' "$state_root"
 fi

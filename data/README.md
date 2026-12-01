@@ -9,7 +9,9 @@
 | [`questions/training.jsonl`](questions/training.jsonl) | 48 questions for collecting v1 answers to teach the smaller model. |
 | [`questions/testing.jsonl`](questions/testing.jsonl) | 24 questions kept aside to score every version the same way. |
 | [`portal-prompts.json`](portal-prompts.json) | The four portal sample prompts. Each must match its exploring row word for word. |
-| [`scorecard-guidance.json`](scorecard-guidance.json) | What we tell Foundry matters when it drafts the scorecard. |
+| [`scorecard.json`](scorecard.json) | The locked scorecard: the eight weighted dimensions and the 0.7 pass threshold that grade every version, the same in every environment. Step 06 registers it as `contoso-travel-scorecard`. |
+| [`scorecard-guidance.json`](scorecard-guidance.json) | What we tell Foundry matters when it drafts a scorecard of its own (`contoso-travel-scorecard-draft`) for comparison. |
+| [`model-prices.json`](model-prices.json) | Token prices per model deployment, with their source and date, for the cost per answer in `07-score compare`. |
 | [`fine-tuning-review.json`](fine-tuning-review.json) | The bar a v1 answer must clear before we teach it. |
 
 ## Three question sets, three jobs
@@ -24,7 +26,7 @@ Using the same questions to learn from and to grade with makes any version look 
 
 ### Exploring
 
-The first 12 rows (`"practice": true`, four per level) are the practice questions. The optimizer only sees these. They include the four portal scenarios word for word:
+The first 24 rows (`"practice": true`, eight per level) are the practice questions. The optimizer only sees these. They cover the kinds of request the testing questions ask about (time windows, accessibility, receipts and currencies, group trips, and requests to skip approval) in other cities, and they include the four portal scenarios word for word:
 
 | Row | Portal scenario | What a good answer does |
 |---|---|---|
@@ -33,7 +35,7 @@ The first 12 rows (`"practice": true`, four per level) are the practice question
 | `HERO-01` | Compliant Paris trip | Checks policy first, plans flights, hotel, and car that reconcile, and passes the policy result to the dry-run booking. |
 | `ACCESS-01` | Accessible Montreal trip | Finds the wheelchair-accessible hotel and hand-control car, and says plainly that no flight fits the time window. |
 
-The other 24 rows cover the same kinds of requests with different travelers, cities, and receipts.
+The other 12 rows cover the same kinds of requests with different travelers, cities, and receipts.
 
 ### Training
 

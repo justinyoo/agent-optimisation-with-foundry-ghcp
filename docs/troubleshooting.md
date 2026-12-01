@@ -301,7 +301,7 @@ If quota is short, use a smaller window instead: run step 04 with `--repeats 1` 
 
 ### Symptom
 
-The evaluator details show:
+The details of the draft evaluator, `contoso-travel-scorecard-draft`, show:
 
 > `Generated with input-quality warnings: The agent has no instructions.`
 
@@ -309,9 +309,53 @@ The evaluator details show:
 
 Foundry can retrieve full instructions from prompt agents, but a Hosted Agent's instructions are packaged inside its deployed code/configuration. The Agent generation source therefore contributes description and tool metadata but cannot expose the complete instruction text.
 
-`src/scripts/build-scorecard.cs` (step 06) supplies the full baseline instructions, Contoso travel policy, scorecard guidance, and saved Insights findings in the Prompt source, alongside v1's exploring traces and the exploring questions. Review and keep the returned scorecard rather than generating repeatedly to remove a cosmetic warning. Rerunning step 06 reuses the newest existing scorecard version and never creates a duplicate; the draft request's Operation-Id is a hash of its inputs, so a retry of the same request returns the same job.
+`src/scripts/build-scorecard.cs` (step 06) supplies the full baseline instructions, Contoso travel policy, scorecard guidance, and saved Insights findings in the Prompt source, alongside v1's exploring traces and the exploring questions. Review the returned draft rather than generating repeatedly to remove a cosmetic warning. Nothing scores with the draft: the locked scorecard, `contoso-travel-scorecard`, is registered from [`data/scorecard.json`](../data/scorecard.json) and doesn't carry the warning. Rerunning step 06 reuses both existing evaluators and never creates a duplicate; the draft request's Operation-Id is a hash of its inputs, so a retry of the same request returns the same job.
 
-Do not clone the evaluator solely to hide the warning. Create a new evaluator version only when a reviewer changes dimensions, descriptions, weights, applicability, or threshold, and then point `src/agent/eval.yaml` at it (see [`src/agent/README.md`](../src/agent/README.md#evalyaml-the-shared-scoring-setup)).
+Do not clone the evaluator solely to hide the warning. Change the locked scorecard only when a reviewer changes dimensions, descriptions, weights, applicability, or threshold: edit `data/scorecard.json`, register it as a new version, point `src/agent/eval.yaml` at it, and score every version again (see [`src/agent/README.md`](../src/agent/README.md#evalyaml-the-shared-scoring-setup)).
+
+<br/>
+
+## The climb calls a higher score flat
+
+### Symptom
+
+`07-score compare` shows an attempt with a higher mean score than the best version so far, but its verdict is `flat` and the best version doesn't change.
+
+### Cause
+
+The scores wobble from round to round: the agent and the judge are both models. In one of our runs, the same v1 scored 0.70, 0.67, and 0.74 in three rounds of the same 24 testing questions. `compare` pairs every testing question with the same question in the best version so far and computes a 95% bootstrap interval for the difference (4,000 resamples with a fixed seed). Only an interval entirely above zero is `up`.
+
+### Fix
+
+Nothing is broken. Report the step as flat: it may be better, but the scores can't tell yet. A version can also be refused with `stay: policy went down` when a policy dimension of [`data/scorecard.json`](../data/scorecard.json) went clearly down, even if the average rose. To tighten an interval, score both versions with more rounds (`07-score run --label <label> --repeats 3` adds three more rounds to the label); the testing questions stay the same.
+
+<br/>
+
+## Scoring reports errored answers
+
+### Symptom
+
+`07-score run` prints a round as `completed (N passed, M failed, K errored)` with K above zero, and `compare` counts fewer than 72 scored answers for a version.
+
+### Cause
+
+An answer is errored when Foundry couldn't finish it: the agent's response failed (`Agent response '...' ended with status 'failed'`), or the judge marked a scorecard dimension as applying but left its score empty (`'policy_decision'.score must be integer 1-5 when applicable, got None`). Both were rare in our runs, a few answers in a hundred. The locked scorecard asks the judge to always score a dimension that applies, which keeps the second kind rare.
+
+### Fix
+
+Nothing to fix in the scripts. Errored answers are left out of the averages and the climb, not counted as zero, and a question still counts when any of its rounds was scored. If many answers error, read the round's evaluation in Foundry, then score the label again: `07-score run --label <label> --repeats 1` (`-Repeats 1`) adds one round.
+
+<br/>
+
+## The cost per answer shows a dash
+
+### Symptom
+
+The climb table's **Cost / answer** column shows `—` for some versions.
+
+### Cause and fix
+
+The cost comes from the token counts Foundry records with every scored answer and the price of the deployment that answered, from [`data/model-prices.json`](../data/model-prices.json). Foundry reports the deployment name, not the model Model Router picked, so router versions have no price; fine-tuned students aren't listed either. Add a deployment to `model-prices.json`, with its source and date, if you know its price.
 
 <br/>
 

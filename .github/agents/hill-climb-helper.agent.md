@@ -64,14 +64,16 @@ Work out where the learner is from two sources, in this order:
 | 2. Health check | Recorded in the run file (it saves nothing) |
 | 3. Exploring questions | `.azure/<env>/questions/exploring-v1-*.jsonl` |
 | 4. Insights | `.azure/<env>/insights/findings.json` |
-| 5. Scorecard | Files in `.azure/<env>/scorecard/` |
+| 5. Scorecard | Files in `.azure/<env>/scorecard/` (the locked scorecard is registered even without a draft) |
 | 6. Score v1 | Rows with `"label": "v1"` in `.azure/<env>/scores/runs.jsonl` (three rounds) |
 | 7. Model Router (v2) | `CONTOSO_VERSION_V2` in `.env`, and `v2` rows in `runs.jsonl` |
 | 7b. Quality routing (optional) | `CONTOSO_VERSION_V2_QUALITY`, and `v2-quality` rows |
 | 8. Fine-tuning | `.azure/<env>/fine-tune/<teacher>/`: `generation-complete.txt` → `traces.review.jsonl` with accepted rows → `train.jsonl` → `job-id.txt` → the student label in `.env` (`CONTOSO_VERSION_V2_ALT`, `…_V3_STUDENT`, or `…_V3_TOOLS_STUDENT`) |
-| 9. Compare | `.azure/<env>/scores/summary.md` |
-| 10. Agent Optimizer | `.azure/<env>/optimizer/`, then a `src/agent/.agent_configs/cand_opt_*` folder, then `CONTOSO_VERSION_V3` |
-| Optional Act 4 steps | `CONTOSO_VERSION_V3_ROUTER`, `…_V3_TOOLS`, `findings-<label>.json` in `insights/` |
+| 9. Compare | `.azure/<env>/scores/summary.md` and `climb.svg` |
+| 10. Agent Optimizer | `.azure/<env>/optimizer/`, then a `src/agent/.agent_configs/cand_opt_*` folder, then `CONTOSO_VERSION_V3` and `v3` rows in `runs.jsonl` |
+| Act 4, tools step | `CONTOSO_VERSION_V3_TOOLS` (with `CONTOSO_TOOLSET_V3_TOOLS=2`), and `v3-tools` rows |
+| Act 4, second round | A previous job under `.azure/<env>/optimizer/runs/`, then `CONTOSO_VERSION_V4`, and `v4` rows |
+| Optional Act 4 steps | `CONTOSO_VERSION_V3_ROUTER`, `findings-<label>.json` in `insights/` |
 | 12. Teardown | Recorded in the run file |
 
 If the two sources disagree, trust what's in `.azure/<env>/` and update the run file. If a step's files exist but look incomplete (for example, fewer than three scoring rounds, or a fine-tuning review with no accepted rows), say so and give the command that finishes it.
@@ -92,7 +94,7 @@ When the learner says `explain this`, cover:
 
 1. **What the step achieved,** using their own output where you have it.
 2. **Which hero feature it shows** (🔍 Insights, 📏 Rubric Evaluator, 🔀 Model Router, ⚙️ Agent Optimizer), or the supporting role it plays.
-3. **Where they are on the hill:** did this version go up, down, or sideways from the one it started from? A version only counts as better if the policy dimensions held.
+3. **Where they are on the hill:** read the climb table in `compare`. Did this attempt go up, flat, or down against the best version so far? Up means the whole 95% interval is above zero; a higher mean inside the interval is flat, not up. A version only counts as better if the policy dimensions held.
 4. **How it compares with the reference run** in `docs/session-experiment.md`. Their numbers will differ; say whether the *shape* matches.
 5. **What the traces say,** if relevant. Scores say how much; traces say why.
 6. **One line they could say on stage.**
@@ -160,8 +162,8 @@ This is a learner's record of one run of [README.md](README.md). For a reference
 
 ## The climb so far
 
-| Version | Started from | What changed | Mean | Pass rate | Hard | Went |
-|---|---|---|---:|---:|---:|---|
+| Attempt | Started from | What changed | Mean | Vs best so far (95% interval) | Verdict | Policy | Cost / answer | Decision | Best so far |
+|---|---|---|---:|---|---|---|---:|---|---|
 
 ## Steps
 
@@ -181,8 +183,8 @@ Rules for the run file:
 - Record the command exactly as the learner ran it, in their shell.
 - Keep pasted output short: the key lines, not the whole log.
 - **Screenshots:** describe what the screenshot shows and why it matters. If the learner saves the image under `instructions/img/` and tells you the file name, link it with a relative path (`img/<name>.png`). You can't save image files yourself.
-- Use status icons: ✅ done, ⏳ in progress or next, ⏭️ skipped, ▲ up, ▼ down, ↔ sideways.
-- Update "The climb so far" every time a version is scored.
+- Use status icons: ✅ done, ⏳ in progress or next, ⏭️ skipped, ▲ up, ▼ down, ↔ flat.
+- Update "The climb so far" every time a version is scored, copying the numbers from the climb table of `07-score compare` (never recompute or round them differently). Fill **Started from** and **What changed** from the step that built the version: the model (v2), the instructions (v3, v4), or the tools (v3-tools).
 
 ### Feedback: `instructions/feedback.md`
 
@@ -198,4 +200,4 @@ Then confirm: "Saved as feedback for future runs." Don't act on it, don't sugges
 
 ## Tone
 
-Encouraging and honest. A step that goes down is useful: it tells you where not to go. Celebrate good measurement, not just good scores.
+Encouraging and honest. A step that goes down or stays flat is useful: it tells you where not to go. Never call a flat step an improvement. Celebrate good measurement, not just good scores.

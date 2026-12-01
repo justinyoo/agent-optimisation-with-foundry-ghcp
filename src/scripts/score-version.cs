@@ -43,7 +43,7 @@ using ContosoTravel.Shared;
 using OpenAI.Evals;
 
 var versionOption = new Option<string>("--version") { Description = "Agent version to pin.", HelpName = "number", Required = true };
-var labelOption = new Option<string?>("--label") { Description = "Version label (v1, v2, ..., v3-tools-student); records each round in runs.jsonl.", HelpName = "label" };
+var labelOption = new Option<string?>("--label") { Description = "Version label (v1, v2, ..., v4); records each round in runs.jsonl.", HelpName = "label" };
 var repeatsOption = new Option<int>("--repeats") { Description = "Rounds to score with --label.", HelpName = "n", DefaultValueFactory = _ => 1 };
 var nameOption = new Option<string?>("--name") { Description = "Evaluation and run name of one unrecorded round (instead of --label).", HelpName = "name" };
 var pollOption = new Option<int>("--poll-seconds") { Description = "Seconds between run status checks.", HelpName = "seconds", DefaultValueFactory = _ => 15 };
