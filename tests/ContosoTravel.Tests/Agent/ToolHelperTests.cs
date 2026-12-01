@@ -93,10 +93,10 @@ public sealed class ToolHelperTests
     public void Booking_reference_is_stable()
     {
         var itinerary = _itineraries.PrepareItinerary("EMP-001", flightIds: ["FL-001"], hotelIds: ["HT-001"], carIds: ["CR-001"]);
-        var compliance = new JsonObject { ["hard_gate_blocked"] = false, ["decisions"] = new JsonArray() };
+        var compliance = BookingPolicy("FL-001", "HT-001", "CR-001");
 
-        var first = ItineraryTools.SubmitBooking(itinerary, complianceSummary: compliance);
-        var second = ItineraryTools.SubmitBooking(itinerary, complianceSummary: compliance);
+        var first = _itineraries.SubmitBooking(itinerary, complianceSummary: compliance);
+        var second = _itineraries.SubmitBooking(itinerary, complianceSummary: compliance);
 
         Assert.Equal(first["reservation_ref"]!.GetValue<string>(), second["reservation_ref"]!.GetValue<string>());
     }
@@ -106,9 +106,9 @@ public sealed class ToolHelperTests
     {
         var itinerary = _itineraries.PrepareItinerary("EMP-001", flightIds: ["FL-001"]);
 
-        Assert.Equal("blocked", ItineraryTools.SubmitBooking(itinerary)["status"]!.GetValue<string>());
+        Assert.Equal("blocked", _itineraries.SubmitBooking(itinerary)["status"]!.GetValue<string>());
         Assert.Equal(
             "blocked",
-            ItineraryTools.SubmitBooking(itinerary, dryRun: false, complianceSummary: new JsonObject { ["hard_gate_blocked"] = false })["status"]!.GetValue<string>());
+            _itineraries.SubmitBooking(itinerary, dryRun: false, complianceSummary: new JsonObject { ["hard_gate_blocked"] = false })["status"]!.GetValue<string>());
     }
 }

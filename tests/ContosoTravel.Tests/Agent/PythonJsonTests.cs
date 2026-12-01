@@ -68,7 +68,7 @@ public sealed class PythonJsonTests
     {
         var itinerary = new ItineraryTools(Store).PrepareItinerary("EMP-001", flightIds: ["FL-001"], hotelIds: ["HT-001"], carIds: ["CR-001"]);
 
-        var booking = ItineraryTools.SubmitBooking(itinerary, complianceSummary: new JsonObject { ["hard_gate_blocked"] = false, ["decisions"] = new JsonArray() });
+        var booking = new ItineraryTools(Store).SubmitBooking(itinerary, complianceSummary: BookingPolicy("FL-001", "HT-001", "CR-001"));
 
         Assert.Equal("CT-DRY-43387DB45C", booking["reservation_ref"]!.GetValue<string>());
         Assert.Equal("1289.0", PythonJson.Dumps(itinerary["estimated_cost_usd"]));

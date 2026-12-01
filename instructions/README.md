@@ -4,17 +4,6 @@
 
 This guide takes the Contoso Travel concierge from "it works" to "we know it's better, and we can keep making it better." Every step uses real Microsoft Foundry resources, so the results you see are your own.
 
-> [!NOTE]
-> **Want to see the whole story first?** The [slides and demo clips](../delivery-resources/README.md) walk through a complete run, from the first build to the final comparison. To browse the deck with its speaker notes, run this from the repository root (the same command works in bash and PowerShell) and open the link it prints. In Codespaces, the forwarded port opens in your browser:
->
-> ```bash
-> npx @marp-team/marp-cli@latest --server delivery-resources/slides
-> ```
->
-> Then select `index.md`. Press `P` in the deck to open the presenter view with notes.
-
----
-
 ## Start here: let GitHub Copilot lead you through it
 
 We encourage you to open GitHub Copilot Chat and ask the default agent to help you run the workshop step by step. Paste this prompt to get started, with your shell filled in:
@@ -197,7 +186,7 @@ It ends with `Local validation: READY.` A tool that is missing or too old is nam
 Run every command from the repository root. Everything these scripts make (answers, traces, review sheets, scores, job IDs) is saved under `.azure/<environment>/`, which is never committed.
 
 > [!IMPORTANT]
-> These steps create resources that cost money until you delete them. `12-teardown` cleans everything up; see [Clean up](#clean-up) for an Azure issue that can leave an empty Foundry account behind for a while.
+> These steps create resources that may cost money until you delete them. See [Clean up](#clean-up) for an Azure issue that can leave a Foundry account and its resource group behind.
 
 ---
 
@@ -741,7 +730,7 @@ pwsh -File scripts/12-teardown.ps1
 It shows the subscription, the environment, and the resource group, asks you to type the group's full name, and then asks once more before it runs `azd down --force --purge`. Before azd deletes anything, the `predown` hook deletes every model deployment, because Azure won't delete a Foundry account that still has one. Azure can take up to an hour to delete the resource group. When it's gone, the script prints `Deleted and purged rg-contoso-travel-NNNNNN.`
 
 > [!NOTE]
-> **The Foundry account can stay behind (November 2026).** Azure currently refuses to delete a Foundry account together with its default project (`CannotDeleteDefaultProject`). azd deletes everything else, then gives up on the account after up to an hour. The script then lists what is left, keeps your local azd environment, and exits with code 6. What remains has no model deployments and costs nothing. Run the same command again later, or delete the resource group in the Azure portal once Azure fixes the issue. See [Teardown leaves the Foundry account and its project](../docs/troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project) and [`infra/README.md`](../infra/README.md#teardown).
+> **The Foundry account can stay behind (November 2026).** Azure can refuse to delete a Foundry account with its default project. If the script verifies that only Foundry accounts/projects remain and their model deployments are gone, it can report **limited success** (exit 0), provided azd succeeded or reported the recognized default-project timeout. The resource group and listed resources still exist and may incur costs, including hosted-agent usage. Check Azure billing and retry cleanup later. Other failures or failed checks remain failures. azd output appears after it finishes. See [troubleshooting](../docs/troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project).
 
 ---
 
@@ -758,7 +747,7 @@ It shows the subscription, the environment, and the resource group, asks you to 
 | Rate-limit errors while asking questions | Wait a minute and rerun; each run saves its own time window, so partial runs don't get mixed in. |
 | The portal shows the wrong version | Run `11-promote go-live` with the label you want (`--label` or `-Label`), then start a new conversation. |
 | Fine-tuning fails with "contains invalid schema" | See the "Good to know" note in step 8. |
-| Teardown exits with code 6 and leaves the Foundry account | See [Clean up](#clean-up). Nothing there costs money; rerun `12-teardown` later. |
+| Teardown reports limited success or exits with code 6 | See [Clean up](#clean-up), inspect the output and check Azure billing; retry cleanup later. |
 
 > 💬 **Ask Copilot (optional):** *"This command failed: [paste the command and output]. What went wrong, and what's the safest next step? Check `docs/troubleshooting.md` first."*
 

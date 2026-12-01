@@ -416,16 +416,14 @@ Step 10 `submit` with `--from-label <label>` (`-FromLabel <label>`) temporarily 
 
 ### Symptom
 
-Step 12 prints `Azure can take up to an hour to delete rg-contoso-travel-NNNNNN.`, `azd down` works for up to about an hour and then fails, and the script ends with exit code 6:
+Step 12 can take up to an hour. Azure may fail to delete the Foundry account and its default project. If the script verifies that only Foundry accounts/projects remain, with no model deployments, and azd succeeded or reported the recognized default-project timeout, it exits 0 with a limited success warning:
 
 ```text
-rg-contoso-travel-NNNNNN is not fully torn down (azd down exit code <code>). Remaining resources:
-  Microsoft.CognitiveServices/accounts
-  Microsoft.CognitiveServices/accounts/projects
-Azure is refusing to delete the Foundry account with its default project (CannotDeleteDefaultProject). This is an Azure platform issue outside this repository.
-The remaining account has no model deployments and incurs no charge.
-Run this script again later, or delete rg-contoso-travel-NNNNNN in the Azure portal once Azure resolves it.
-The local azd environment contoso-travel-NNNNNN is kept so that the rerun works.
+rg-contoso-travel-NNNNNN still exists (azd down exit code 1). Remaining resources:
+  Microsoft.CognitiveServices/accounts <account ID>
+  Microsoft.CognitiveServices/accounts/projects <project ID>
+Limited success: only the Foundry accounts/projects above remain in rg-contoso-travel-NNNNNN; no model deployments were listed.
+The resource group and these resources still exist and may incur costs (including hosted-agent usage). Check Azure billing and retry cleanup later. azd exit code: 1.
 ```
 
 The resource group's deletion fails with `ResourceGroupDeletionTimeout` and rolls back. Deleting the resources yourself fails too:
@@ -441,11 +439,11 @@ Model deployments block the account's deletion as well (`CannotDeleteAccountWith
 
 ### What is left
 
-Only the resource group with the Foundry account (`cog-<token>`) and its default project. The `predown` hook already deleted every model deployment, including the ones that steps 08 and 09 added, so nothing left behind is billed. azd deleted everything else: the web app, the Container Apps environment, the registry, monitoring, and the role assignments; `--purge` force-deleted the Log Analytics workspace.
+The limited-success message means the resource group and the listed Foundry accounts/projects remain, and the model-deployment queries returned no deployments. It does not guarantee that all charges have stopped: check Azure billing and hosted-agent usage. Other resources, deployments, failed queries, an empty list with the group still present, or an unrecognized azd error cause a nonzero exit instead. azd output is displayed after it finishes.
 
 ### What to do
 
-- Run step 12 again later. It reuses the local azd environment it kept, and once Azure resolves the issue it finishes with `Deleted and purged rg-contoso-travel-NNNNNN.`
+- Check the listed resources and Azure billing, then run step 12 again later if the local azd environment is still available. Once the group is gone and azd succeeds, it prints `Deleted and purged rg-contoso-travel-NNNNNN.`
 - Or delete the resource group in the Azure portal once Azure resolves it, then remove the local environment with `azd env remove contoso-travel-NNNNNN`. That deletes only the local files under `.azure/contoso-travel-NNNNNN/`, including the steps' saved outputs.
 - Don't retry other deletion paths; the ones above were tested and fail the same way. A new environment gets a new random suffix and new resource names, so the leftover doesn't block another run.
 

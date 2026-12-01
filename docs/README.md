@@ -9,11 +9,10 @@
 | [`troubleshooting.md`](troubleshooting.md) | Verified failure modes and fixes: shells and tools, provisioning and image builds, Agent Insights prerequisites, RBAC scope guidance, and teardown. |
 | [`session-experiment.md`](session-experiment.md) | Sanitized results, optimizer candidates, and fine-tuning observations from one walkthrough. |
 
-> **Where you are:** `docs/` contains supporting context and troubleshooting. Speakers should start in [`delivery-resources/`](../delivery-resources/README.md), choose the recorded-demo or live-reproduction path, and return here when they need deeper reference material.
+> **Where you are:** `docs/` contains supporting context and troubleshooting. Start with the workshop instructions and return here when you need deeper reference material.
 
 The core folders to know are:
 
-1. **Deliver the session** - start under [`../delivery-resources/`](../delivery-resources/README.md).
-2. **Reproduce the demo** - follow [`../instructions/`](../instructions/README.md).
-3. **Set up infrastructure and RBAC** - run the numbered steps under [`../scripts/`](../scripts/README.md) in bash or PowerShell; [`../infra/`](../infra/README.md) describes what they deploy and who gets which role.
-4. **See what the agent is asked** - read the question sets and fixtures under [`../data/`](../data/README.md).
+1. **Reproduce the demo** - follow [`../instructions/`](../instructions/README.md).
+2. **Set up infrastructure and RBAC** - run the numbered steps under [`../scripts/`](../scripts/README.md) in bash or PowerShell; [`../infra/`](../infra/README.md) describes what they deploy and who gets which role.
+3. **See what the agent is asked** - read the question sets and fixtures under [`../data/`](../data/README.md).

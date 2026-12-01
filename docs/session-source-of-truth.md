@@ -72,15 +72,14 @@ The optimizer's own practice scores are hints for review, not results. The only 
 
 ## Delivery
 
-- All three demos have prerecorded voice-over videos. Presenters can play them or mute them and narrate live.
-- Each runbook includes a transcript, timecoded beats, expected duration, and transition cues.
+- Prepare recordings or a live walkthrough for each demo against the current .NET implementation.
 - Insights wording, routing choices, scores, training results, and optimizer candidates vary between runs. Report what you measured; never force a canonical outcome.
 - Edit out idle cloud time, but never fake continuity or results.
 - Target edited lengths: Demo 1 four minutes, Demo 2 six minutes, Demo 3 five minutes.
 
 ## Copilot recording prompt
 
-Use GitHub Copilot Agent mode in VS Code from a clean checkpoint, with the Microsoft Learn MCP server enabled. Copilot must pause before creating, deploying, or deleting cloud resources. The clips in `delivery-resources/` were recorded with the earlier Python version of the concierge; a new recording follows the .NET stack below.
+Use GitHub Copilot Agent mode in VS Code from a clean checkpoint, with the Microsoft Learn MCP server enabled. Copilot must pause before creating, deploying, or deleting cloud resources. A new recording follows the .NET stack below.
 
 ```text
 Build the "Make it work" checkpoint for the Contoso Travel concierge.
@@ -137,14 +136,14 @@ The self-paced path needs Microsoft Foundry in an Azure subscription. There is n
 
 - Azure subscription with billing, and permission to create a resource group, deploy resources, and assign roles.
 - `eastus2`, or another region that has every model in [`infra/README.md`](../infra/README.md#models-and-capacity) with enough quota. Preflight checks this.
-- GitHub Codespaces or the Dev Container. It includes the .NET 11 SDK, Azure CLI with Bicep, the Azure Developer CLI and its extensions, the GitHub CLI, PowerShell 7, and Node.js for the slide preview. The same tools installed locally work too; on Windows, the scripts need PowerShell 7.6 or later.
+- GitHub Codespaces or the Dev Container. It includes the .NET 11 SDK, Azure CLI with Bicep, the Azure Developer CLI and its extensions, the GitHub CLI, and PowerShell 7. The same tools installed locally work too; on Windows, the scripts need PowerShell 7.6 or later.
 - GitHub Copilot and the Microsoft Learn MCP server, to rebuild the recorded Copilot workflow.
 - Agent Optimizer in the target project. It's generally available, so no preview sign-up is needed.
 - A commitment to run step 12 when finished.
 
 ### Safety
 
-- Setup creates a new `rg-contoso-travel-<number>` resource group; teardown deletes only that group, after two confirmations. Azure currently can leave the group's Foundry account and its default project behind, without model deployments or charges; see [troubleshooting](troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project).
+- Setup creates a new `rg-contoso-travel-<number>` resource group; teardown deletes only that group, after two confirmations. Azure can leave the group's Foundry account and its default project behind; check the remaining resources and potential charges as described in [troubleshooting](troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project).
 - The scripts refuse every other resource group.
 - Private outputs (answers, traces, review sheets, job IDs, scores) stay under the ignored `.azure/<environment>/` folder. Do not commit them.
 
@@ -153,7 +152,7 @@ The self-paced path needs Microsoft Foundry in an Azure subscription. There is n
 - `data/` holds `fixtures/`, `questions/`, and three small JSON files: the portal prompts, the scorecard guidance, and the fine-tuning review rules.
 - The numbered steps in `scripts/` are the single workflow, each as a bash and a PowerShell script. Everything they call lives in `src/`.
 - The agent and portal images copy `data/fixtures/` as it is; no generated copy is tracked.
-- Attendee guidance lives in `instructions/`, reference material in `docs/`, presenter material in `delivery-resources/`.
+- Attendee guidance lives in `instructions/`, and reference material in `docs/`.
 - Follow the latest Microsoft Foundry quickstarts for SDKs, tooling, deployment, evaluation, optimization, tracing, and cleanup.
 
 ## Remaining delivery work

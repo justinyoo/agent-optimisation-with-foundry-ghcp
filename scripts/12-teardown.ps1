@@ -29,11 +29,11 @@ contoso-travel-NNNNNN and resource groups other than rg-<environment> in the
 rg-contoso-travel-NNNNNN namespace. Unless you pass -Yes, it asks twice: the
 full resource-group name, then an explicit y/N purge approval.
 
-Azure can take up to an hour to delete the resource group. If the group is
-still there afterwards, the script lists what is left, keeps the local azd
-environment, and exits 6; run it again later. Azure currently refuses to
-delete a Foundry account with its default project (CannotDeleteDefaultProject),
-which leaves the account and its project behind (see infra/README.md).
+Azure can take up to an hour to delete the resource group. Output from azd is
+shown after it finishes. If only Foundry accounts/projects remain, the script
+checks each account for model deployments and reports a limited success only
+when azd succeeded or reported the recognized default-project deletion timeout.
+Other errors, remaining deployments, and failed checks remain failures.
 '@
 if ($Help) {
     Write-Host $usage
@@ -96,11 +96,16 @@ try {
     }
 
     Write-Host "Azure can take up to an hour to delete $resourceGroup."
+    Write-Host 'azd output will be displayed when it finishes.'
     $PSNativeCommandUseErrorActionPreference = $false
-    azd down --force --purge --no-prompt
+    $downOutput = @(azd down --force --purge --no-prompt 2>&1 | ForEach-Object { "$_" })
     $status = $LASTEXITCODE
-    $exists = [string](az group exists --name $resourceGroup --subscription $subscriptionId) -eq 'true'
-    if (-not $exists) {
+    $downOutput | ForEach-Object { Write-Host $_ }
+    $exists = [string](az group exists --name $resourceGroup --subscription $subscriptionId)
+    if ($LASTEXITCODE -ne 0 -or $exists -cnotin @('true', 'false')) {
+        Exit-Script 6 "Could not verify whether $resourceGroup exists (azd down exit code $status)."
+    }
+    if ($exists -ceq 'false') {
         if ($status -ne 0) {
             Exit-Script $status "azd down failed (exit code $status) after deleting $resourceGroup. Fix the error above, then run this script again."
         }
@@ -108,26 +113,67 @@ try {
         exit 0
     }
 
-    # The group survived: list what is left and explain the known platform issue.
-    $remaining = @(az resource list --resource-group $resourceGroup --subscription $subscriptionId --query '[].type' -o tsv 2>$null |
-            ForEach-Object { "$_".Trim() } | Where-Object { $_ })
-    [Console]::Error.WriteLine("$resourceGroup is not fully torn down (azd down exit code $status). Remaining resources:")
-    foreach ($type in $remaining) {
-        [Console]::Error.WriteLine("  $type")
+    $knownTimeout = $false
+    $defaultProjectError = '"message": "{\"error\":{\"code\":\"CannotDeleteDefaultProject\",\"message\":\"Could not delete project because it is the default project for the account. The default project can only be deleted as part of deleting the account.\"}}"'
+    if ($status -ne 0 -and ($downOutput -match '^ERROR CODE: ResourceGroupDeletionTimeout$') -and
+        ($downOutput | Where-Object { $_.Contains($defaultProjectError) }) -and
+        @($downOutput -match '^ERROR:').Count -eq 1 -and @($downOutput -match '\(x\) Failed:').Count -eq 1) {
+        $unexpected = @($downOutput | Where-Object {
+            $_ -notmatch '^\s*$|^Deleting all resources and deployed code on Azure \(azd down\)$|^Local application code is not deleted when running .azd down.\.$|^Discovering resources to delete\.\.\.$|^Deleting your resources can take some time\.$|^Purging Log Analytics Workspace: |^\s*\(✓\) Done: Purging Log Analytics Workspace: |^Deleting resource group |^\s*\(x\) Failed: Failed deleting resource group |^ERROR: deleting infrastructure: error deleting Azure resources: deleting resource groups: deleting resource group: |^-+$|^RESPONSE 409: 409 Conflict$|^ERROR CODE: ResourceGroupDeletionTimeout$|^\s*[{}\[\],]+\s*$|^\s*"error": \{$|^\s*"code": "ResourceGroupDeletionTimeout",?$|^\s*"message": "Deletion of resource group .*|^\s*"details": \[$|^\s*"target": ".*/providers/Microsoft.CognitiveServices/accounts/.*",?$|^\s*"message": .*CannotDeleteDefaultProject|^TraceID: |^Deleting model deployment |^Foundry account .* has no model deployments; azd down deletes it with |^Foundry account .* is already deleted\.$|^No Foundry account .*nothing to delete first\.$' -or
+            ($_ -match 'error|failed|failure|"code"' -and $_ -notmatch '^\s*\(x\) Failed: Failed deleting resource group |^ERROR: deleting infrastructure: error deleting Azure resources: deleting resource groups: deleting resource group: |^ERROR CODE: ResourceGroupDeletionTimeout\s*$|^\s*"error": \{|^\s*"code": "ResourceGroupDeletionTimeout",?\s*$|^\s*"message": .*CannotDeleteDefaultProject')
+        })
+        $knownTimeout = $unexpected.Count -eq 0
     }
-    if (-not $remaining) {
-        [Console]::Error.WriteLine('  (none listed; Azure may still be deleting the group)')
+
+    $remainingOutput = @(az resource list --resource-group $resourceGroup --subscription $subscriptionId --query '[].[type,id]' -o tsv)
+    if ($LASTEXITCODE -ne 0) {
+        Exit-Script 6 "Could not list resources in $resourceGroup (azd down exit code $status)."
     }
-    $foundryTypes = @('Microsoft.CognitiveServices/accounts', 'Microsoft.CognitiveServices/accounts/projects')
-    if ($remaining -and -not ($remaining | Where-Object { $foundryTypes -notcontains $_ })) {
-        [Console]::Error.WriteLine('Azure is refusing to delete the Foundry account with its default project (CannotDeleteDefaultProject). This is an Azure platform issue outside this repository.')
-        [Console]::Error.WriteLine('The remaining account has no model deployments and incurs no charge.')
-        [Console]::Error.WriteLine("Run this script again later, or delete $resourceGroup in the Azure portal once Azure resolves it.")
-        [Console]::Error.WriteLine("The local azd environment $environmentName is kept so that the rerun works.")
+    [Console]::Error.WriteLine("$resourceGroup still exists (azd down exit code $status). Remaining resources:")
+    $foundryOnly = $true
+    $accounts = @()
+    $projects = @()
+    foreach ($line in $remainingOutput) {
+        [Console]::Error.WriteLine("  $line")
+        $parts = "$line".Split("`t")
+        if ($parts.Count -ne 2 -or -not $parts[1]) { $foundryOnly = $false; continue }
+        $prefix = "/subscriptions/$subscriptionId/resourceGroups/$resourceGroup/providers/Microsoft.CognitiveServices/accounts/"
+        switch ($parts[0]) {
+            'Microsoft.CognitiveServices/accounts' {
+                if ($parts[1] -notmatch "^$([regex]::Escape($prefix))[^/]+$") { $foundryOnly = $false }
+                $accounts += $parts[1]
+            }
+            'Microsoft.CognitiveServices/accounts/projects' {
+                if ($parts[1] -notmatch "^$([regex]::Escape($prefix))[^/]+/projects/[^/]+$") { $foundryOnly = $false }
+                $projects += $parts[1]
+            }
+            default { $foundryOnly = $false }
+        }
     }
-    else {
-        [Console]::Error.WriteLine("Fix the problem above, then run this script again. The local azd environment $environmentName is kept.")
+    if (-not $remainingOutput) { [Console]::Error.WriteLine('  (none listed; Azure may still be deleting the group)') }
+    if (-not $accounts) { $foundryOnly = $false }
+    foreach ($project in $projects) {
+        $parent = $project -replace '(?i)/projects/[^/]+$', ''
+        if ($accounts -notcontains $parent) { $foundryOnly = $false }
     }
+    if ($foundryOnly) {
+        foreach ($id in $accounts) {
+            $kind = [string](az cognitiveservices account show --ids $id --query kind -o tsv)
+            if ($LASTEXITCODE -ne 0 -or $kind -cne 'AIServices') {
+                Exit-Script 6 "Could not verify Foundry AIServices account $id."
+            }
+            $account = $id.Split('/')[-1]
+            $deployments = @(az cognitiveservices account deployment list --name $account --resource-group $resourceGroup --subscription $subscriptionId --query '[].name' -o tsv)
+            if ($LASTEXITCODE -ne 0) { Exit-Script 6 "Could not verify model deployments for $id." }
+            if ($deployments.Count -gt 0) { Exit-Script 6 "Model deployments remain in ${id}: $($deployments -join ', ')" }
+        }
+        if ($status -eq 0 -or $knownTimeout) {
+            [Console]::Error.WriteLine("Limited success: only the Foundry accounts/projects above remain in $resourceGroup; no model deployments were listed.")
+            [Console]::Error.WriteLine("The resource group and these resources still exist and may incur costs (including hosted-agent usage). Check Azure billing and retry cleanup later. azd exit code: $status.")
+            exit 0
+        }
+    }
+    [Console]::Error.WriteLine("Teardown is incomplete or azd reported another failure. Investigate the output above; retry cleanup for $resourceGroup.")
     exit 6
 }
 finally {

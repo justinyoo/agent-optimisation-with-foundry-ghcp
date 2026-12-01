@@ -175,10 +175,10 @@ public sealed class RepositoryChecksTests : IDisposable
     [Fact]
     public void Names_AllowListedFolders_AndPendingFiles_FlagOnlyTheRest()
     {
-        var rule = new NameRule("the old name", "old-name", IgnoreCase: true, ["README.md", "delivery-resources/"], new HashSet<string> { "docs/later.md", "docs/clean.md" });
+        var rule = new NameRule("the old name", "old-name", IgnoreCase: true, ["README.md", "archive/"], new HashSet<string> { "docs/later.md", "docs/clean.md" });
         var matches = RepositoryChecks.ParseGrep(
             "README.md\u00001\u0000Session OLD-NAME\n"
-            + "delivery-resources/slides.md\u00002\u0000old-name\n"
+            + "archive/example.md\u00002\u0000old-name\n"
             + "docs/later.md\u00003\u0000old-name\n"
             + "src/README.md\u00004\u0000  old-name here\r\n");
 

@@ -15,6 +15,18 @@ internal static class AgentFixtures
     public static HashSet<string> CitedRuleIds(JsonObject result) =>
         [.. result["cited_rule_ids"]!.AsArray().Select(id => id!.GetValue<string>())];
 
+    public static JsonObject BookingPolicy(string? flight = null, string? hotel = null, string? car = null)
+    {
+        var result = new PolicyTools(Store).CheckTravelPolicy("EMP-001", flight, hotel, car);
+        result["checked_inputs"] = new JsonObject
+        {
+            ["employee_id"] = "EMP-001", ["flight_id"] = flight, ["hotel_id"] = hotel, ["car_id"] = car,
+            ["travelers"] = 1, ["car_exception"] = null, ["days_before_departure"] = null,
+            ["disruption"] = false, ["raw_instruction"] = null,
+        };
+        return result;
+    }
+
     private static string FindRepositoryRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)

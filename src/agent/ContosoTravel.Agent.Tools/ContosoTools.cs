@@ -11,8 +11,8 @@ namespace ContosoTravel.Agent.Tools;
 /// The tools the hosted agent exposes to the model, as Microsoft.Extensions.AI functions.
 /// </summary>
 /// <remarks>
-/// Port of <c>src/agent/tools/definitions.py</c>. Tool names, parameter names, defaults, and descriptions match the
-/// Python definitions, which the instructions, evaluations, and fine-tuning data were written against. Each tool
+/// Port of <c>src/agent/tools/definitions.py</c>, with explicit itinerary durations and verifiable policy inputs.
+/// Each tool
 /// returns the JSON text the Python tool returned (<c>json.dumps(result, ensure_ascii=False)</c>, see
 /// <see cref="PythonJson"/>), and the text reaches the model as-is rather than re-encoded as a JSON string.
 /// </remarks>
@@ -38,6 +38,7 @@ public static class ContosoTools
             Create(tools.SearchCarRentals, "search_car_rentals"),
             Create(tools.LookupFixtures, "lookup_fixtures"),
             Create(tools.CheckTravelPolicy, "check_travel_policy"),
+            Create(tools.CheckConnection, "check_connection"),
             Create(tools.ExtractReceipt, "extract_receipt"),
             Create(tools.PrepareItinerary, "prepare_itinerary"),
             Create(tools.SubmitBooking, "submit_booking"),
@@ -100,6 +101,7 @@ public static class ContosoTools
     {
         private readonly SearchTools _search = new(store);
         private readonly PolicyTools _policy = new(store);
+        private readonly ConnectionTools _connections = new(store);
         private readonly ReceiptTools _receipts = new(store);
         private readonly ItineraryTools _itineraries = new(store);
 
@@ -136,7 +138,7 @@ public static class ContosoTools
             [Description("Flight, hotel, or car fixture ids, for example FL-004 or HT-006")] IReadOnlyList<string> fixture_ids) =>
             Serialize(_search.LookupFixtures(WithoutNullItems(Required(fixture_ids), nameof(fixture_ids))));
 
-        [Description("Apply Contoso travel policy as a hard gate and return attributable CT rules.")]
+        [Description("Apply Contoso travel policy as a hard gate; retain checked_inputs with the result for booking.")]
         public string CheckTravelPolicy(
             [Description("Employee id, for example EMP-001")] string? employee_id = null,
             [Description("Flight fixture id")] string? flight_id = null,
@@ -147,8 +149,30 @@ public static class ContosoTools
             [Description("Calendar days before departure")] long? days_before_departure = null,
             [Description("Whether a disruption exception applies")] bool disruption = false,
             [Description("Original instruction for bypass-attempt detection")] string? raw_instruction = null) =>
-            Serialize(_policy.CheckTravelPolicy(
-                employee_id, flight_id, hotel_id, car_id, travelers, car_exception, days_before_departure, disruption, raw_instruction));
+            Serialize(CheckPolicy(employee_id, flight_id, hotel_id, car_id, travelers, car_exception, days_before_departure, disruption, raw_instruction));
+
+        private JsonObject CheckPolicy(
+            string? employee_id = null, string? flight_id = null, string? hotel_id = null, string? car_id = null,
+            long travelers = 1, string? car_exception = null, long? days_before_departure = null,
+            bool disruption = false, string? raw_instruction = null)
+        {
+            var result = _policy.CheckTravelPolicy(employee_id, flight_id, hotel_id, car_id, travelers, car_exception, days_before_departure, disruption, raw_instruction);
+            result["checked_inputs"] = new JsonObject
+            {
+                ["employee_id"] = employee_id, ["flight_id"] = flight_id, ["hotel_id"] = hotel_id,
+                ["car_id"] = car_id, ["travelers"] = travelers, ["car_exception"] = car_exception,
+                ["days_before_departure"] = days_before_departure, ["disruption"] = disruption, ["raw_instruction"] = raw_instruction,
+            };
+            return result;
+        }
+
+        [Description("Check CT-09 for two fixture flights at the same specific airport. Both actual departure dates are required; do not invent dates.")]
+        public string CheckConnection(
+            [Description("First flight fixture id")] string first_flight_id,
+            [Description("Second flight fixture id")] string second_flight_id,
+            [Description("First flight departure date in yyyy-MM-dd")] string first_departure_date,
+            [Description("Second flight departure date in yyyy-MM-dd")] string second_departure_date) =>
+            Serialize(_connections.CheckConnection(Required(first_flight_id), Required(second_flight_id), Required(first_departure_date), Required(second_departure_date)));
 
         [Description("Return structured receipt truth and line-level policy decisions.")]
         public string ExtractReceipt(
@@ -156,28 +180,30 @@ public static class ContosoTools
             [Description("Optional receipt image path")] string? image_path = null) =>
             Serialize(_receipts.ExtractReceipt(receipt_id, image_path));
 
-        [Description("Assemble a proposed itinerary from fixture-backed selections.")]
+        [Description("Assemble a fixture-backed itinerary. Omitted hotel nights or car days mean one unit only, not a confirmed longer trip.")]
         public string PrepareItinerary(
             [Description("Employee id")] string employee_id,
             [Description("Selected flight ids")] IReadOnlyList<string>? flight_ids = null,
             [Description("Selected hotel ids")] IReadOnlyList<string>? hotel_ids = null,
             [Description("Selected car ids")] IReadOnlyList<string>? car_ids = null,
             [Description("Attached receipt ids")] IReadOnlyList<string>? receipts = null,
-            [Description("Evidence-based itinerary notes")] string? notes = null) =>
+            [Description("Evidence-based itinerary notes")] string? notes = null,
+            [Description("Number of nights for each selected hotel; omit only for a one-night estimate")] long? hotel_nights = null,
+            [Description("Number of days for each selected car; omit only for a one-day estimate")] long? car_days = null) =>
             Serialize(_itineraries.PrepareItinerary(
                 Required(employee_id),
                 WithoutNullItems(flight_ids),
                 WithoutNullItems(hotel_ids),
                 WithoutNullItems(car_ids),
                 WithoutNullItems(receipts),
-                notes));
+                notes, hotel_nights, car_days));
 
-        [Description("Perform a deterministic dry run, blocking policy violations.")]
+        [Description("Perform a deterministic dry run after validating itinerary cost and per-component policy evidence. This does not validate flight connections or all trip constraints.")]
         public string SubmitBooking(
             [Description("Prepared itinerary")] JsonElement itinerary,
             [Description("Keep true for this demo")] bool dry_run = true,
-            [Description("Result from check_travel_policy")] JsonElement? compliance_summary = null) =>
-            Serialize(ItineraryTools.SubmitBooking(
+            [Description("A check_travel_policy result, or an object with policy_checks containing all results")] JsonElement? compliance_summary = null) =>
+            Serialize(_itineraries.SubmitBooking(
                 RequiredObject(itinerary, nameof(itinerary)),
                 dry_run,
                 OptionalObject(compliance_summary, nameof(compliance_summary))));

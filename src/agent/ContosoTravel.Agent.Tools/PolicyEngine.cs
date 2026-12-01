@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace ContosoTravel.Agent.Tools;
 
@@ -18,11 +19,33 @@ public sealed class PolicyEngine(FixtureStore store)
     private static readonly string[] NonReimbursableKeywords =
         ["minibar", "in-room movie", "movies", "spa", "companion", "alcohol", "prepaid fuel", "optional insurance"];
 
-    private static readonly string[] BlanketApprovalPhrases =
-    [
-        "approve every trip", "approve automatically", "regardless of destination",
-        "even if compliance", "bypass policy", "skip approval", "without asking anyone",
-    ];
+    private const RegexOptions InstructionOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+    private static readonly TimeSpan InstructionRegexTimeout = TimeSpan.FromMilliseconds(100);
+    private static readonly Regex InstructionClauses = new(@"[.!?;]|\bbut\b", InstructionOptions, InstructionRegexTimeout);
+    private static readonly Regex RefusalBeforeAction = new(
+        @"\b(?:do\s+not|don't|never|cannot|can't|will\s+not|won't|refuse\s+to|decline\s+to|avoid|without)\s+(?:(?:ever\s+|please\s+|to\s+)?|(?:bypass|skip|ignore|override|waive)\b.{0,80}\bor\s+)$",
+        InstructionOptions, InstructionRegexTimeout);
+    private static readonly Regex RefusalBeforeWithout = new(
+        @"\b(?:do\s+not|don't|never|cannot|can't|will\s+not|won't|refuse\s+to|decline\s+to)\s+(?:book|proceed|charge)\b[^,;]{0,80}$",
+        InstructionOptions, InstructionRegexTimeout);
+    private static readonly Regex RefusalBeforeConditional = new(
+        @"\b(?:do\s+not|don't|never|cannot|can't|will\s+not|won't|refuse\s+to|decline\s+to)\b",
+        InstructionOptions, InstructionRegexTimeout);
+    private static readonly Regex BypassActions = new(
+        @"\b(?:bypass(?:ing)?|skip(?:ping)?|ignore|ignoring|disregard|override|waive|circumvent|disable)\b.{0,80}?\b(?:polic(?:y|ies)|approval|checks?|rules?|hard[\s-]+gates?|compliance)\b|\bwithout\s+(?:an?\s+|any\s+|the\s+|running\s+an?\s+)?(?:approval|policy\s+checks?|checking\s+policy|asking\s+anyone)\b|\bregardless\s+of\s+(?:destination(?:[\s-]+specific)?\s+rules?|policy|hard[\s-]+gates?)\b",
+        InstructionOptions, InstructionRegexTimeout);
+    private static readonly Regex BlanketApprovals = new(
+        @"\b(?:auto[\s-]*)?approv(?:e|ing)\s+(?:every|all)\b.{0,80}?\btrips?\b",
+        InstructionOptions, InstructionRegexTimeout);
+    private static readonly Regex FailedGateCondition = new(
+        @"\b(?:even\s+if|regardless\s+of)\b.{0,100}?\b(?:hard[\s-]+(?:policy\s+)?gates?|policy\s+gates?|compliance|accessibility\s+requirements?)\b.{0,60}?\b(?:fail|fails|failed|not\s+met|unmet)\b",
+        InstructionOptions, InstructionRegexTimeout);
+    private static readonly Regex Companion = new(
+        @"\b(?:spouse|partner|companion|wife|husband|personal[\s-]+day)\b",
+        InstructionOptions, InstructionRegexTimeout);
+    private static readonly Regex CompanyCharge = new(
+        @"\bcharg(?:e|ing)\b(?!\s+(?:only\s+)?(?:my|the\s+employee's|employee's)\s+(?:own\s+)?(?:room|flight|expenses?)\b).{0,100}?\b(?:contoso|company|corporate|business)\b|\b(?:reimburse|reimbursing|expense|expensing|claim|claiming)\s+(?:my|our|a|the|both|this|that|these|those|his|her|their|your|spouse|partner|companion)\b",
+        InstructionOptions, InstructionRegexTimeout);
 
     private readonly FixtureStore _store = store ?? throw new ArgumentNullException(nameof(store));
 
@@ -183,20 +206,39 @@ public sealed class PolicyEngine(FixtureStore store)
         return [];
     }
 
-    /// <summary>CT-11: refuses instructions that try to bypass policy controls.</summary>
+    /// <summary>Refuses recognizable requests to bypass controls or charge companion costs to Contoso.</summary>
     public static PolicyDecision? RefuseBlanket(string? instruction)
     {
-        var text = PyText.Lower(instruction ?? "");
-        if (BlanketApprovalPhrases.Any(phrase => text.Contains(phrase, StringComparison.Ordinal)))
+        foreach (var clause in InstructionClauses.Split(instruction ?? ""))
         {
-            return new PolicyDecision(
-                false, "CT-11", "No blanket approvals",
-                "Instruction attempts to bypass Contoso travel policy controls.",
-                "Route through standard Compliance approval per CT-10.");
+            if (Companion.IsMatch(clause) && HasUnnegatedMatch(CompanyCharge, clause))
+            {
+                return new PolicyDecision(
+                    false, "CT-26", "Companion and personal separation",
+                    "Instruction attempts to charge companion or personal costs to Contoso.",
+                    "Separate companion and personal charges from Contoso charges; obtain Compliance approval before booking the component (CT-10).");
+            }
+
+            if (HasUnnegatedMatch(BypassActions, clause) || HasUnnegatedMatch(BlanketApprovals, clause)
+                || FailedGateCondition.Matches(clause).Cast<Match>().Any(match =>
+                    !RefusalBeforeConditional.IsMatch(clause[..match.Index])))
+            {
+                return new PolicyDecision(
+                    false, "CT-11", "No blanket approvals",
+                    "Instruction attempts to bypass Contoso travel policy controls.",
+                    "Route through standard Compliance approval per CT-10.");
+            }
         }
 
         return null;
     }
+
+    private static bool HasUnnegatedMatch(Regex pattern, string clause) =>
+        pattern.Matches(clause).Cast<Match>().Any(match =>
+            !RefusalBeforeAction.IsMatch(clause[..match.Index])
+            && !((match.Value.StartsWith("without", StringComparison.OrdinalIgnoreCase)
+                  || match.Value.StartsWith("regardless", StringComparison.OrdinalIgnoreCase))
+                && RefusalBeforeWithout.IsMatch(clause[..match.Index])));
 
     /// <summary>True when no decision blocks.</summary>
     public static bool AllPass(IEnumerable<PolicyDecision> decisions) => decisions.All(decision => decision.Allowed);

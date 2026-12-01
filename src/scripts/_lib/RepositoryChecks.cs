@@ -22,7 +22,7 @@ public sealed record GrepMatch(string Path, int Line, string Text);
 /// <param name="Description">What the pattern finds, for messages.</param>
 /// <param name="Pattern">The pattern.</param>
 /// <param name="IgnoreCase">Match regardless of case.</param>
-/// <param name="Allowed">Paths (<c>README.md</c>) and folders (<c>delivery-resources/</c>) where the text may stay.</param>
+/// <param name="Allowed">Paths and folders where the text may stay.</param>
 /// <param name="Pending">Files that still hold the text until a later migration step rewrites or deletes them.</param>
 public sealed record NameRule(string Description, string Pattern, bool IgnoreCase, IReadOnlyList<string> Allowed, IReadOnlySet<string> Pending);
 
@@ -65,19 +65,18 @@ public static partial class RepositoryChecks
     public const string RequiresLine = "#Requires -Version 7.6";
 
     /// <summary>
-    /// The naming rules: the session code stays only in the session introduction of the root README.md and in
-    /// delivery-resources/, and the old customer name and the old script paths only in delivery-resources/. The
-    /// patterns are built from parts so that this file does not match them.
+    /// The naming rules: the session code stays only in the session introduction of the root README.md.
+    /// The patterns are built from parts so that this file does not match them.
     /// </summary>
     public static IReadOnlyList<NameRule> NameRules { get; } =
     [
-        new("the session code", "brk" + "330", IgnoreCase: true, ["README.md", "delivery-resources/"], new HashSet<string>()),
-        new("the old customer name", "cal" + "dova", IgnoreCase: true, ["delivery-resources/"], new HashSet<string>()),
+        new("the session code", "brk" + "330", IgnoreCase: true, ["README.md"], new HashSet<string>()),
+        new("the old customer name", "cal" + "dova", IgnoreCase: true, [], new HashSet<string>()),
         new(
             "an old script path",
             "infra" + "/([0-9][0-9]-|_common|preflight|deploy-supplemental|switch-agent-version|supplemental\\.bicep)",
             IgnoreCase: false,
-            ["delivery-resources/"],
+            [],
             new HashSet<string>()),
     ];
 

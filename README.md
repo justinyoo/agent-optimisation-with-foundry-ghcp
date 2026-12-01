@@ -22,7 +22,7 @@ You need agents to meet cost & quality targets, but model choices & costs keep s
 
 ### 🚀 Getting started
 
-If you will be delivering this session, see the [`delivery-resources/`](delivery-resources/README.md) folder for the checklist and presenter materials. If you want to reproduce the demos, pick a path below.
+To reproduce the demos, pick a path below.
 
 #### In a guided session
 
@@ -51,7 +51,7 @@ bash scripts/02-setup.sh
 pwsh -File scripts/02-setup.ps1
 ```
 
-Setup checks your tools, signs you in if needed, checks model quota, and runs `azd up` in a new environment named `contoso-travel-NNNNNN` (resource group `rg-contoso-travel-NNNNNN`). It prints the portal's URL when it finishes. Plain `azd up` works too, in an environment you create with `azd env new contoso-travel-NNNNNN --subscription <subscription-id> --location eastus2`. The resources cost money until you run step 12, `scripts/12-teardown`. The [instructions](instructions/README.md) cover every step, and [`scripts/README.md`](scripts/README.md) lists the scripts.
+Setup checks your tools, signs you in if needed, checks model quota, and runs `azd up` in a new environment named `contoso-travel-NNNNNN` (resource group `rg-contoso-travel-NNNNNN`). It prints the portal's URL when it finishes. Plain `azd up` works too, in an environment you create with `azd env new contoso-travel-NNNNNN --subscription <subscription-id> --location eastus2`. The resources cost money; run step 12, `scripts/12-teardown`, and check any resources that remain for potential charges. The [instructions](instructions/README.md) cover every step, and [`scripts/README.md`](scripts/README.md) lists the scripts.
 
 ### 🎯 Learning outcomes
 
