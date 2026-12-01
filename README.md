@@ -17,8 +17,8 @@ You need agents to meet cost & quality targets, but model choices & costs keep s
 > **Storyline:** Contoso is a fictional company whose travel program needs an AI concierge that can keep meeting quality, policy, latency, and cost targets as models and requirements change. Contoso Travel, the company's in-house travel desk, is building that concierge on Microsoft Foundry. In this breakout, we follow the AI engineer's optimization journey in four acts:
 > - **Make it work** with GitHub Copilot, Foundry skills, and a Hosted Agent
 > - **Understand where it struggles** with traces and Insights in Foundry
-> - **Make it better** with a trace-based scorecard, Model Router, and fine-tuning
-> - **Make it scale** with Agent Optimizer, with a person deciding what goes live
+> - **Make it better** with a locked scorecard, Rubric Evaluator, Model Router, and fine-tuning
+> - **Make it scale** with Agent Optimizer and fixed tools, climbing one measured step at a time, with a person deciding what goes live
 
 ### 🚀 Getting started
 

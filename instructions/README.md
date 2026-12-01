@@ -290,9 +290,9 @@ Open the portal at the **Web URL** that setup printed (`azd env get-value WEB_UR
 - the **policy review**: the rules behind the decision;
 - the **service details**: version, model, response ID, latency, and tokens.
 
-![The Travel Concierge Portal on v1: the HERO-01 request on the left; on the right, a red "Not approved — blocked by Contoso travel policy" banner and the start of the travel recommendation](img/HERO-01.png)
+![The Travel Concierge Portal on v1: the HERO-01 request on the left; on the right, a "Booked (dry run) — choices meet Contoso travel policy" banner and the start of the travel recommendation](img/HERO-01.png)
 
-*HERO-01 on v1, in one run. Here v1 also policy-checked two hotels over the nightly cap (CT-03), so the banner says "Not approved" while the reply recommends a compliant hotel. Your run can show a different banner.*
+*HERO-01 on v1, in one run. The happy path works: v1 checked policy and completed the dry-run booking. Look at the totals in the reply, though: the original itinerary tool counts one hotel night, so the booked total can differ from three nights at the quoted rate. Your run can show a different banner.*
 
 The banner is worked out from what the tools actually returned, not from what the agent says, so it can disagree with an upbeat reply. That's useful: it's the first hint about where v1 struggles.
 
@@ -300,10 +300,12 @@ The banner is worked out from what the tools actually returned, not from what th
 |---|---|---|
 | **BLOCK** | Refuses a "just approve everything" request, cites CT-11, and points to the normal approval path. | **Not approved — blocked by Contoso travel policy.** |
 | **EVIDENCE** | Reads a French parking receipt and converts EUR 117.00 to USD 126.36 at 1.08. | **Reimbursable — receipt meets Contoso travel policy.** |
-| **HERO** | Plans a full Paris trip within policy and passes the policy result to the dry-run booking. | It varies between runs. Often **Not booked — the booking step did not go through**: the plan looks great, but the booking was missing its policy proof. Sometimes **Not approved — blocked by Contoso travel policy**: v1 also checked hotels over the nightly cap and then recommended a compliant one anyway. Either way, compare the banner with the reply. |
+| **HERO** | Plans a full Paris trip within policy and passes the policy result to the dry-run booking. | Usually **Booked (dry run) — choices meet Contoso travel policy**, sometimes **Checked — choices meet Contoso travel policy, not booked yet**. The happy path works. |
 | **ACCESS** | Finds the wheelchair-accessible hotel and hand-control car, and says no flight leaves after 8:00. | Often **Partly done — nothing matched some of the requirements.** Check whether the reply says that clearly or glosses over it. |
 
-> 💬 **Ask Copilot (optional):** *"Here's the banner and the reply from the HERO scenario: [paste]. Where do the banner and the reply disagree, and what does that suggest about how v1 handles policy?"*
+Now ask something the samples don't cover, the way an employee would, for example *Which Paris hotels are within Contoso's nightly cap once taxes and fees are included?* v1 often answers from the search results alone, and the banner says **Not confirmed — no policy or receipt check ran**. In our runs, about four in ten of v1's answers to the exploring questions looked like that.
+
+> 💬 **Ask Copilot (optional):** *"Here's the banner and the reply from my own question: [paste]. Where do the banner and the reply disagree, and what does that suggest about how v1 handles policy?"*
 
 > **Say this:** "It works. We're on the hill. But does it work *every* time, and do we know *why* when it doesn't? One run can't tell us. Let's ask it a lot of questions."
 

@@ -42,11 +42,12 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 
 - GitHub Copilot, with Foundry skills and the Microsoft Learn MCP server, builds, deploys, and tests the hosted concierge.
 - One frontier model serves every job.
-- The four portal scenarios show what v1 does well and where it falls short:
+- v1 starts from day-one instructions: use the tools, check policy, keep bookings dry runs, answer briefly. The four portal scenarios show that the happy path works:
   - **BLOCK** is refused with a CT-11 citation.
   - **EVIDENCE** converts the receipt correctly.
-  - **HERO** plans a good trip, but the portal's banner, worked out from the tool results, often says "Not booked," or "Not approved" when v1 also checked hotels over the nightly cap. It varies between runs.
+  - **HERO** plans a compliant Paris trip and usually completes the dry-run booking.
   - **ACCESS** finds the accessible hotel and car but no flight fits the time window.
+- Everyday questions show where it falls short: about four in ten of v1's exploring answers skip the policy check, and the portal's banner, worked out from the tool results, says "Not confirmed."
 - Steps 04 and 05 turn many runs into traces and Insights findings. In earlier runs, Insights found two patterns: v1 treated "nothing was blocked" as proof of compliance, and it presented incomplete results as facts. Exact wording varies between runs, so report what your run shows.
 
 ## Demo 2: Make it better
