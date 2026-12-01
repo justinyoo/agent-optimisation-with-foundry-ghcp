@@ -39,7 +39,9 @@ done
 if [[ -n "$environment_arg" ]]; then
   is_session_environment "$environment_arg" \
     || fail 3 "Refusing environment $environment_arg: only contoso-travel-NNNNNN environments can be torn down."
-  azd env select "$environment_arg" >/dev/null
+  # azd reports a missing environment on stdout, so say it here.
+  azd env select "$environment_arg" --no-prompt >/dev/null 2>&1 \
+    || fail 3 "azd environment $environment_arg does not exist here; nothing deleted."
 fi
 environment_name="$(env_value AZURE_ENV_NAME)"
 is_session_environment "$environment_name" \

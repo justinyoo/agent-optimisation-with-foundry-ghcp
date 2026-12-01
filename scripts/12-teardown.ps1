@@ -51,7 +51,13 @@ try {
         if (-not (Test-SessionEnvironment $Environment)) {
             Exit-Script 3 "Refusing environment ${Environment}: only contoso-travel-NNNNNN environments can be torn down."
         }
-        azd env select $Environment --no-prompt | Out-Null
+        # azd reports a missing environment on stdout, so say it here.
+        $PSNativeCommandUseErrorActionPreference = $false
+        azd env select $Environment --no-prompt *> $null
+        if ($LASTEXITCODE -ne 0) {
+            Exit-Script 3 "azd environment $Environment does not exist here; nothing deleted."
+        }
+        $PSNativeCommandUseErrorActionPreference = $true
     }
     $environmentName = Get-AzdValue AZURE_ENV_NAME
     if (-not (Test-SessionEnvironment $environmentName)) {
