@@ -11,7 +11,7 @@ public sealed class AgentConfigurationLoaderTests : IDisposable
     // The full instruction_sha the Python agent logs for the baseline, whose instructions.md has LF endings in git:
     // hashlib.sha256(Path("src/agent/.agent_configs/baseline/instructions.md").read_text("utf-8").strip().encode()).hexdigest()
     // Update it together with the baseline instructions.
-    private const string BaselineInstructionSha = "862322d765ec6049e97411a7494ae0fd1d3c6bc49c635086612d80dc4cabfe7f";
+    private const string BaselineInstructionSha = "cf790fc55e6c01cfc45813baf9ded5c0148961d5ef110e13e589c4e9ffe21c64";
 
     private static readonly string RepositoryConfigs = Path.Combine(RepositoryRoot, "src", "agent", DefaultLocalDirectory);
 

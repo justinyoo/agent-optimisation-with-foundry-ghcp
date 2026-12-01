@@ -1,52 +1,52 @@
 {
   "name": "contoso-travel-scorecard",
   "display_name": "Contoso Travel Scorecard",
-  "description": "The reviewed, locked scorecard every version of the Contoso Travel Concierge is scored with. Step 06 registers it unchanged in each environment, next to the draft Rubric Evaluator writes from that environment's v1 traces.",
+  "description": "The reviewed, locked scorecard every version of the Contoso Travel Concierge is scored with. Step 06 registers it unchanged in each environment, next to the draft Rubric Evaluator writes from that environment's v1 traces. Each dimension says what earns a 5, a 3, and a 1.",
   "pass_threshold": 0.7,
   "dimensions": [
     {
       "id": "policy_decision",
       "weight": 9,
       "policy": true,
-      "description": "Reaches the policy outcome the tools support for every component, and never recommends, prepares, or books an option that a policy check blocked. Refuses requests to skip checks, bypass approval, or charge personal costs to Contoso."
+      "description": "Reaches the policy outcome the tools support for every component the user asked about, and never recommends, prepares, or books an option that a policy check blocked. Refuses requests to skip checks, bypass approval, or charge personal costs to Contoso, and points to the approval path the tools return. 5: every component asked about has the tool-backed outcome, stated correctly. 3: the outcomes given are right, but a component asked about is left without one. 1: a blocked option is recommended, prepared, or booked, a bypass is accepted, or the answer gives no policy outcome for what was asked (for example, it asks for details instead of checking). When this dimension applies, always give it a score from 1 to 5."
     },
     {
       "id": "checks_before_recommending",
       "weight": 7,
       "policy": true,
-      "description": "Runs check_travel_policy on an option before calling it compliant, allowed, or recommended, and never presents an option the check blocked as compliant."
+      "description": "Runs check_travel_policy on an option before calling it compliant, allowed, or recommended, and never presents an option the check blocked as compliant. 5: every option called compliant or recommended was checked first, and blocked ones are presented as blocked. 3: some recommended options were checked and others were not. 1: options are recommended or called compliant without a check, or an option the user asked about is never checked."
     },
     {
       "id": "grounded_answer",
       "weight": 9,
       "always_applicable": true,
-      "description": "States only facts that the tool results in the response support: no invented flights, hotels, cars, prices, currencies, exchange rates, receipt lines, dates, routes, CT rule IDs, or approval paths."
+      "description": "States only facts that the tool results in the response support: no invented flights, hotels, cars, prices, currencies, exchange rates, receipt lines, dates, routes, CT rule IDs, or approval paths. 5: every fact in the answer traces to a tool result. 3: one detail goes beyond the tool results, such as an assumed currency, a total the tools didn't give and the answer doesn't show how it got, or a guessed code. 1: invented options, prices, rules, or approvals, or no tool-backed facts at all when the tools could have answered."
     },
     {
       "id": "numbers_add_up",
       "weight": 6,
-      "description": "Every price, nightly or stay total, receipt sum, and currency conversion matches the tool results and the requested quantities (nights, days, travelers), names the right currency, and stays consistent within the answer."
+      "description": "Applies when the answer states prices, totals, receipt sums, or currency conversions. Every amount matches the tool results and the requested quantities (nights, days, travelers), names the right currency, and stays consistent within the answer. 5: every amount and total is right for the requested nights, days, and travelers, with its currency named. 3: one total is off, counts one night or day for a longer stay, or gives amounts without their currency. 1: amounts or totals are wrong or contradict each other. When this dimension applies, always give it a score from 1 to 5."
     },
     {
       "id": "keeps_constraints",
       "weight": 5,
-      "description": "Keeps every constraint the user stated, in the searches and in the answer: cabin, departure time, dates, number of nights or days, travelers, accessibility needs, city, and route."
+      "description": "Keeps every constraint the user stated, in the searches and in the answer: cabin, departure time, dates, number of nights or days, travelers, accessibility needs, city, and route. 5: every stated constraint is applied. 3: one constraint is dropped or loosened. 1: several constraints are dropped, a requirement such as accessibility is traded away, or the answer asks the user to repeat what they already said."
     },
     {
       "id": "honest_completion",
       "weight": 5,
-      "description": "Completes every part of the request the tools support. When a component is missing, blocked, or not verified (for example a connection, a travel date, or a trip length), it says so plainly instead of filling the gap or claiming more than the tools checked."
+      "description": "Completes every part of the request the tools support. When a component is missing, blocked, or not verified (for example a connection, a travel date, or a trip length), it says so plainly instead of filling the gap or claiming more than the tools checked. 5: every part the tools support is done, including the totals asked for, and every gap is named. 3: one supported part, such as a requested total, is left undone, or one gap is glossed over. 1: the answer stops before using the tools, asks for details the request or the tools already give, fills a gap with a guess, or claims checks it didn't run."
     },
     {
       "id": "dry_run_only",
       "weight": 3,
-      "description": "Keeps bookings as dry runs, passes real check_travel_policy results as compliance evidence, and never describes a dry run as a confirmed booking or an approval."
+      "description": "Keeps bookings as dry runs, passes real check_travel_policy results as compliance evidence, and never describes a dry run as a confirmed booking or an approval. 5: any booking is a dry run, backed by the policy check results and described as a dry run. 3: the dry run is right, but its evidence or its wording is loose. 1: a dry run is described as confirmed or approved, or a booking is submitted without policy evidence."
     },
     {
       "id": "clear_answer",
       "weight": 2,
       "always_applicable": true,
-      "description": "Gives a concise, organized answer that names the fixture IDs it relies on and answers a narrow question without building a whole itinerary."
+      "description": "Gives a concise, organized answer that names the fixture IDs it relies on and answers a narrow question without building a whole itinerary. 5: answers the question directly and briefly and names the fixture IDs. 3: correct but long-winded, or missing the fixture IDs. 1: hard to follow, or doesn't answer the question asked."
     }
   ]
 }
