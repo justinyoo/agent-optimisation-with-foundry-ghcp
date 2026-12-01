@@ -11,13 +11,17 @@ namespace ContosoTravel.Agent.Tools;
 /// The tools the hosted agent exposes to the model, as Microsoft.Extensions.AI functions.
 /// </summary>
 /// <remarks>
-/// Port of <c>src/agent/tools/definitions.py</c>, with explicit itinerary durations and verifiable policy inputs.
-/// Each tool
+/// Port of <c>src/agent/tools/definitions.py</c>, with verifiable policy inputs. <see cref="Toolset.Original"/> keeps
+/// the Python tool list and itinerary signature; <see cref="Toolset.Fixed"/> adds explicit itinerary durations, the
+/// connection check, and catalog currencies. Each tool
 /// returns the JSON text the Python tool returned (<c>json.dumps(result, ensure_ascii=False)</c>, see
 /// <see cref="PythonJson"/>), and the text reaches the model as-is rather than re-encoded as a JSON string.
 /// </remarks>
 public static class ContosoTools
 {
+    // Flights, hotels, and cars are priced in USD (policy/rules.json); receipts carry their own currency.
+    private const string CatalogCurrency = "USD";
+
     // JSON-object parameters are bound as JsonElement to keep Python's dict semantics; their schema needs the type.
     private static readonly HashSet<string> ObjectParameters = ["itinerary", "compliance_summary"];
 
@@ -26,23 +30,40 @@ public static class ContosoTools
         TransformOptions = new AIJsonSchemaTransformOptions { TransformSchemaNode = TransformSchemaNode },
     };
 
-    /// <summary>Creates the tools over <paramref name="store"/>, in the order of the Python agent's <c>ALL_TOOLS</c>.</summary>
-    public static IReadOnlyList<AIFunction> Create(FixtureStore store)
+    /// <summary>Creates the tools of <paramref name="toolset"/> over <paramref name="store"/>, in the order of the Python agent's <c>ALL_TOOLS</c>.</summary>
+    public static IReadOnlyList<AIFunction> Create(FixtureStore store, Toolset toolset = Toolset.Fixed)
     {
         ArgumentNullException.ThrowIfNull(store);
-        var tools = new ToolFunctions(store);
-        return
-        [
-            Create(tools.SearchFlights, "search_flights"),
-            Create(tools.SearchHotels, "search_hotels"),
-            Create(tools.SearchCarRentals, "search_car_rentals"),
-            Create(tools.LookupFixtures, "lookup_fixtures"),
-            Create(tools.CheckTravelPolicy, "check_travel_policy"),
-            Create(tools.CheckConnection, "check_connection"),
-            Create(tools.ExtractReceipt, "extract_receipt"),
-            Create(tools.PrepareItinerary, "prepare_itinerary"),
-            Create(tools.SubmitBooking, "submit_booking"),
-        ];
+        if (!Enum.IsDefined(toolset))
+        {
+            throw new ArgumentOutOfRangeException(nameof(toolset), toolset, "Unknown toolset.");
+        }
+
+        var tools = new ToolFunctions(store, toolset);
+        return toolset == Toolset.Original
+            ?
+            [
+                Create(tools.SearchFlights, "search_flights"),
+                Create(tools.SearchHotels, "search_hotels"),
+                Create(tools.SearchCarRentals, "search_car_rentals"),
+                Create(tools.LookupFixtures, "lookup_fixtures"),
+                Create(tools.CheckTravelPolicy, "check_travel_policy"),
+                Create(tools.ExtractReceipt, "extract_receipt"),
+                Create(tools.PrepareItineraryOriginal, "prepare_itinerary"),
+                Create(tools.SubmitBookingOriginal, "submit_booking"),
+            ]
+            :
+            [
+                Create(tools.SearchFlights, "search_flights"),
+                Create(tools.SearchHotels, "search_hotels"),
+                Create(tools.SearchCarRentals, "search_car_rentals"),
+                Create(tools.LookupFixtures, "lookup_fixtures"),
+                Create(tools.CheckTravelPolicy, "check_travel_policy"),
+                Create(tools.CheckConnection, "check_connection"),
+                Create(tools.ExtractReceipt, "extract_receipt"),
+                Create(tools.PrepareItinerary, "prepare_itinerary"),
+                Create(tools.SubmitBooking, "submit_booking"),
+            ];
     }
 
     private static AIFunction Create(Delegate method, string name) =>
@@ -97,7 +118,7 @@ public static class ContosoTools
     private static string Serialize(JsonNode? result) => PythonJson.Dumps(result, ensureAscii: false);
 
     // Parameter names are snake_case because they are the tool-call argument names the model sends.
-    private sealed class ToolFunctions(FixtureStore store)
+    private sealed class ToolFunctions(FixtureStore store, Toolset toolset)
     {
         private readonly SearchTools _search = new(store);
         private readonly PolicyTools _policy = new(store);
@@ -113,7 +134,7 @@ public static class ContosoTools
             [Description("Optional HHMM lower bound, for example 0800")] string? depart_after_hhmm = null,
             [Description("Require refundable inventory")] bool? refundable = null,
             [Description("Restrict to preferred vendors")] bool preferred_only = false) =>
-            Serialize(_search.SearchFlights(Required(origin), Required(destination), cabin, depart_after_hhmm, refundable, preferred_only));
+            Serialize(Priced(_search.SearchFlights(Required(origin), Required(destination), cabin, depart_after_hhmm, refundable, preferred_only)));
 
         [Description("Search deterministic hotel inventory and accessibility attributes.")]
         public string SearchHotels(
@@ -123,7 +144,7 @@ public static class ContosoTools
             [Description("Require late check-in")] bool late_checkin = false,
             [Description("Maximum nightly rate including taxes and fees")] double? max_nightly_total = null,
             [Description("Require step-free access (not the same as wheelchair accessible)")] bool step_free = false) =>
-            Serialize(_search.SearchHotels(Required(city), wheelchair, quiet, late_checkin, max_nightly_total, step_free));
+            Serialize(Priced(_search.SearchHotels(Required(city), wheelchair, quiet, late_checkin, max_nightly_total, step_free)));
 
         [Description("Search deterministic car inventory and accessibility attributes.")]
         public string SearchCarRentals(
@@ -131,12 +152,26 @@ public static class ContosoTools
             [Description("economy, compact, midsize, suv, or luxury")] string? vehicle_class = null,
             [Description("Require automatic transmission")] bool? automatic = null,
             [Description("Require hand controls")] bool hand_controls = false) =>
-            Serialize(_search.SearchCarRentals(Required(city), vehicle_class, automatic, hand_controls));
+            Serialize(Priced(_search.SearchCarRentals(Required(city), vehicle_class, automatic, hand_controls)));
 
         [Description("Look up prices and attributes for known fixture ids without searching.")]
         public string LookupFixtures(
             [Description("Flight, hotel, or car fixture ids, for example FL-004 or HT-006")] IReadOnlyList<string> fixture_ids) =>
-            Serialize(_search.LookupFixtures(WithoutNullItems(Required(fixture_ids), nameof(fixture_ids))));
+            Serialize(Priced(_search.LookupFixtures(WithoutNullItems(Required(fixture_ids), nameof(fixture_ids)))));
+
+        // The fixed tools name the currency of every catalog amount; the original tools return the bare numbers.
+        private JsonArray Priced(JsonArray records)
+        {
+            if (toolset == Toolset.Fixed)
+            {
+                foreach (var record in records.OfType<JsonObject>().Where(record => !record.ContainsKey("error")))
+                {
+                    record["currency"] = CatalogCurrency;
+                }
+            }
+
+            return records;
+        }
 
         [Description("Apply Contoso travel policy as a hard gate; retain checked_inputs with the result for booking.")]
         public string CheckTravelPolicy(
@@ -207,5 +242,32 @@ public static class ContosoTools
                 RequiredObject(itinerary, nameof(itinerary)),
                 dry_run,
                 OptionalObject(compliance_summary, nameof(compliance_summary))));
+
+        // Toolset 1: the Python itinerary signature, so every hotel and car counts once.
+        [Description("Assemble a proposed itinerary from fixture-backed selections.")]
+        public string PrepareItineraryOriginal(
+            [Description("Employee id")] string employee_id,
+            [Description("Selected flight ids")] IReadOnlyList<string>? flight_ids = null,
+            [Description("Selected hotel ids")] IReadOnlyList<string>? hotel_ids = null,
+            [Description("Selected car ids")] IReadOnlyList<string>? car_ids = null,
+            [Description("Attached receipt ids")] IReadOnlyList<string>? receipts = null,
+            [Description("Evidence-based itinerary notes")] string? notes = null) =>
+            PrepareItinerary(employee_id, flight_ids, hotel_ids, car_ids, receipts, notes);
+
+        // Toolset 1: the same checks as the fixed tools, without the notes on what the dry run did not check.
+        [Description("Perform a deterministic dry run after validating itinerary cost and per-component policy evidence.")]
+        public string SubmitBookingOriginal(
+            [Description("Prepared itinerary")] JsonElement itinerary,
+            [Description("Keep true for this demo")] bool dry_run = true,
+            [Description("A check_travel_policy result, or an object with policy_checks containing all results")] JsonElement? compliance_summary = null)
+        {
+            var result = _itineraries.SubmitBooking(
+                RequiredObject(itinerary, nameof(itinerary)),
+                dry_run,
+                OptionalObject(compliance_summary, nameof(compliance_summary)));
+            result.Remove("connection_note");
+            result.Remove("duration_note");
+            return Serialize(result);
+        }
     }
 }

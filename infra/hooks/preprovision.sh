@@ -6,6 +6,7 @@
 #      .azure/<environment>/preflight.json;
 #   3. records CONTOSO_CONFIGURATION (baseline when unset) and its CONTOSO_INSTRUCTION_SHA from
 #      src/scripts/config-info.cs; the portal settings (main.parameters.json) and the agent (azure.yaml) read both.
+#      Records CONTOSO_TOOLSET 1 (the original tools) when unset; the agent reads it too.
 # azd reloads the environment after the hook, so this provision already uses the recorded values. The hook never
 # calls scripts/ and finds the repository from its own location, whatever the working directory.
 set -euo pipefail
@@ -50,3 +51,7 @@ if [[ -z "$instruction_sha" ]]; then
 fi
 azd env set CONTOSO_INSTRUCTION_SHA "$instruction_sha" --environment "$environment_name" >/dev/null
 printf 'Configuration %s has instruction SHA %s.\n' "$configuration" "${instruction_sha:0:12}"
+if [[ -z "${CONTOSO_TOOLSET:-}" ]]; then
+  azd env set CONTOSO_TOOLSET 1 --environment "$environment_name" >/dev/null
+  printf 'v1 starts with toolset 1, the original tools.\n'
+fi

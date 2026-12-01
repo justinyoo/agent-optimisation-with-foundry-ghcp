@@ -97,8 +97,10 @@ try {
             }
         }
         $previousLive = Get-LiveVersion
-        $version = Invoke-DeployNewVersion -Model $deployment -Config $deployment
-        Set-RememberedVersion -Label $label -Version $version -Model $deployment -Config $deployment
+        # One change from v1: the model. The instructions and the toolset stay v1's.
+        $toolset = Get-ToolsetFor v1
+        $version = Invoke-DeployNewVersion -Model $deployment -Config $deployment -Toolset $toolset
+        Set-RememberedVersion -Label $label -Version $version -Model $deployment -Config $deployment -Toolset $toolset
         if (-not $Activate) {
             Invoke-GoLive $previousLive
         }

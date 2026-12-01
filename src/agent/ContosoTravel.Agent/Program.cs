@@ -25,7 +25,7 @@ AIAgent agent = new AIProjectClient(new Uri(settings.ProjectEndpoint), credentia
     {
         ModelId = settings.Model,
         Instructions = settings.Instructions,
-        Tools = [.. ContosoTools.Create(FixtureStore.Default)],
+        Tools = [.. ContosoTools.Create(FixtureStore.Default, settings.Toolset)],
         // Python: default_options={"store": False}. Foundry hosting also turns storage off for every turn, and its
         // readiness check fails while an agent would keep it on.
         RawRepresentationFactory = static _ => new CreateResponseOptions { StoredOutputEnabled = false },
@@ -43,9 +43,10 @@ builder.RegisterProtocol("responses", endpoints => endpoints.MapFoundryResponses
 
 var host = builder.Build();
 host.App.Logger.LogInformation(
-    "Starting agent version={Version} model={Model} config_source={ConfigSource} instruction_sha={InstructionSha}",
+    "Starting agent version={Version} model={Model} config_source={ConfigSource} instruction_sha={InstructionSha} toolset={Toolset}",
     settings.Version,
     settings.Model,
     settings.Configuration.Source,
-    settings.InstructionSha[..12]);
+    settings.InstructionSha[..12],
+    (int)settings.Toolset);
 host.Run();

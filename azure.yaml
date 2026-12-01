@@ -71,6 +71,8 @@ services:
             AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
             CONTOSO_CONFIGURATION: ${CONTOSO_CONFIGURATION}
             CONTOSO_INSTRUCTION_SHA: ${CONTOSO_INSTRUCTION_SHA}
+            # Toolset 1 (original tools) or 2 (fixed tools); the session steps set it for each new version.
+            CONTOSO_TOOLSET: ${CONTOSO_TOOLSET}
             OPTIMIZATION_CANDIDATE_ID: ${CONTOSO_CONFIGURATION}
             OPTIMIZATION_LOCAL_DIR: .agent_configs
             OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: 'true'

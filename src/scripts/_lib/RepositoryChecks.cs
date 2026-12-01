@@ -392,6 +392,7 @@ public static partial class RepositoryChecks
         Expect(problems, Manifest, "services.contoso-travel.language", Get(agent, "language"), "docker");
         Expect(problems, Manifest, "services.contoso-travel.docker", Get(agent, "docker"), Docker("../.."));
         Expect(problems, Manifest, "services.contoso-travel.env.OPTIMIZATION_CANDIDATE_ID", Get(agent, "env", "OPTIMIZATION_CANDIDATE_ID"), "${CONTOSO_CONFIGURATION}");
+        Expect(problems, Manifest, "services.contoso-travel.env.CONTOSO_TOOLSET", Get(agent, "env", "CONTOSO_TOOLSET"), "${CONTOSO_TOOLSET}");
         var web = Get(services, "web");
         Expect(problems, Manifest, "services.web.project", Get(web, "project"), "src/web/ContosoTravel.Web");
         Expect(problems, Manifest, "services.web.host", Get(web, "host"), "containerapp");

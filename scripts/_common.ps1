@@ -14,6 +14,7 @@
     use_environment             Use-Environment (returns Name, ResourceGroup, SubscriptionId, ProjectEndpoint, StateRoot)
     label_key                   Get-LabelKey
     version_for                 Get-VersionFor
+    toolset_for                 Get-ToolsetFor
     remember_version            Set-RememberedVersion
     live_version                Get-LiveVersion
     go_live                     Invoke-GoLive
@@ -21,8 +22,8 @@
     smoke_test                  Invoke-SmokeTest
 
   Each version label (see scripts/_common.sh) maps to an immutable Hosted Agent version stored in the azd environment
-  as CONTOSO_VERSION_<LABEL>, with CONTOSO_MODEL_<LABEL> and CONTOSO_CONFIG_<LABEL> alongside. The logic lives in the
-  .NET file-based apps under src/scripts; these helpers only call them in order.
+  as CONTOSO_VERSION_<LABEL>, with CONTOSO_MODEL_<LABEL>, CONTOSO_CONFIG_<LABEL>, and CONTOSO_TOOLSET_<LABEL>
+  alongside. The logic lives in the .NET file-based apps under src/scripts; these helpers only call them in order.
 
   Dot-sourcing moves to the repository root with Push-Location; every script calls Pop-Location in a finally block.
 #>
@@ -163,15 +164,24 @@ function Set-RememberedVersion {
         [Parameter(Mandatory)] [string] $Label,
         [Parameter(Mandatory)] [string] $Version,
         [Parameter(Mandatory)] [string] $Model,
-        [Parameter(Mandatory)] [string] $Config
+        [Parameter(Mandatory)] [string] $Config,
+        [Parameter(Mandatory)] [ValidateSet('1', '2')] [string] $Toolset
     )
     $key = Get-LabelKey $Label
     if ($PSCmdlet.ShouldProcess("CONTOSO_*_$key", "Record $Label as contoso-travel version $Version")) {
         azd env set "CONTOSO_VERSION_$key" $Version | Out-Null
         azd env set "CONTOSO_MODEL_$key" $Model | Out-Null
         azd env set "CONTOSO_CONFIG_$key" $Config | Out-Null
-        Write-Host "Recorded $Label as contoso-travel version $Version ($Model, config $Config)."
+        azd env set "CONTOSO_TOOLSET_$key" $Toolset | Out-Null
+        Write-Host "Recorded $Label as contoso-travel version $Version ($Model, config $Config, toolset $Toolset)."
     }
+}
+
+# The toolset (1 or 2) a label was built with; 1 for a label that recorded none.
+function Get-ToolsetFor {
+    param([Parameter(Mandatory)] [string] $Label)
+    $value = [string](Get-ContosoQuery -Name config-info -Arguments @('label', $Label) -Query toolset)
+    if ($value) { $value } else { '1' }
 }
 
 # The version currently answering the portal and the default endpoint.
@@ -192,10 +202,15 @@ function Invoke-GoLive {
     Write-Host "The portal now uses contoso-travel version $Version."
 }
 
-# Deploys one new immutable version with the given model and config and returns its version number. The instruction
-# SHA comes from the config folder. Leaves the live version unchanged unless the caller activates it afterwards.
+# Deploys one new immutable version with the given model, config, and toolset and returns its version number. The
+# instruction SHA comes from the config folder. Leaves the live version unchanged unless the caller activates it
+# afterwards.
 function Invoke-DeployNewVersion {
-    param([Parameter(Mandatory)] [string] $Model, [Parameter(Mandatory)] [string] $Config)
+    param(
+        [Parameter(Mandatory)] [string] $Model,
+        [Parameter(Mandatory)] [string] $Config,
+        [Parameter(Mandatory)] [ValidateSet('1', '2')] [string] $Toolset
+    )
     $instructionSha = [string](Get-ContosoQuery -Name config-info -Arguments @('config', $Config) -Query instruction_sha)
     if (-not $instructionSha) {
         Exit-Script 6 "src/agent/.agent_configs/$Config does not exist."
@@ -204,6 +219,7 @@ function Invoke-DeployNewVersion {
         AZURE_AI_MODEL_DEPLOYMENT_NAME = $Model
         CONTOSO_CONFIGURATION          = $Config
         CONTOSO_INSTRUCTION_SHA        = $instructionSha
+        CONTOSO_TOOLSET                = $Toolset
     }
     $previous = [ordered]@{}
     foreach ($name in $settings.Keys) {

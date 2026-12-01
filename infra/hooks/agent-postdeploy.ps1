@@ -7,7 +7,8 @@
   Runs after every deploy of the hosted agent (azd up, azd deploy contoso-travel, and the session steps that build
   new versions), without prompts:
   1. When no v1 is recorded yet, records the deployed version as label v1: CONTOSO_VERSION_V1, CONTOSO_MODEL_V1 (the
-     model of its configuration), and CONTOSO_CONFIG_V1 (CONTOSO_CONFIGURATION, baseline when unset). Later deploys
+     model of its configuration), CONTOSO_CONFIG_V1 (CONTOSO_CONFIGURATION, baseline when unset), and
+     CONTOSO_TOOLSET_V1 (CONTOSO_TOOLSET, 1 when unset). Later deploys
      never change v1.
   2. Gives the hosted agent's identity Monitoring Reader on Application Insights, by role name, so Agent Insights can
      correlate the agent's monitoring evidence. The identity exists only after the first deploy, which is why a hook
@@ -57,6 +58,7 @@ else {
         exit 1
     }
     $configuration = if ($env:CONTOSO_CONFIGURATION) { [string]$env:CONTOSO_CONFIGURATION } else { 'baseline' }
+    $toolset = if ($env:CONTOSO_TOOLSET) { [string]$env:CONTOSO_TOOLSET } else { '1' }
     $model = [string](Invoke-App config-info @('config', $configuration, '--query', 'model'))
     if (-not $model) {
         $model = [string]$env:AZURE_AI_MODEL_DEPLOYMENT_NAME
@@ -64,7 +66,8 @@ else {
     azd env set CONTOSO_VERSION_V1 $latestVersion --environment $environmentName | Out-Null
     azd env set CONTOSO_MODEL_V1 $model --environment $environmentName | Out-Null
     azd env set CONTOSO_CONFIG_V1 $configuration --environment $environmentName | Out-Null
-    Write-Host "Recorded v1 as contoso-travel version $latestVersion ($model, config $configuration)."
+    azd env set CONTOSO_TOOLSET_V1 $toolset --environment $environmentName | Out-Null
+    Write-Host "Recorded v1 as contoso-travel version $latestVersion ($model, config $configuration, toolset $toolset)."
 }
 
 if (-not $principalId) {

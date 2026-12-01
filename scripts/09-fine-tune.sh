@@ -75,16 +75,19 @@ esac
 if [[ -n "$teacher_arg" && -s "$teacher_file" && "$(cat "$teacher_file")" != "$teacher_arg" && "$phase" != generate ]]; then
   fail 2 "This fine-tune run uses teacher $(cat "$teacher_file"). Run generate --teacher-label $teacher_arg to start a new one."
 fi
-teacher_info="$(contoso_app config-info label "$teacher" --query version,model,config,instruction_name,instruction_file)"
+teacher_info="$(contoso_app config-info label "$teacher" --query version,model,config,instruction_name,instruction_file,toolset)"
 {
   read -r teacher_version || true
   read -r teacher_model || true
   read -r teacher_config || true
   read -r instruction_name || true
   read -r instruction_file || true
+  read -r teacher_toolset || true
 } <<<"$teacher_info"
 [[ -n "$teacher_version" ]] || fail 9 "Teacher $teacher is not built yet in $environment_name."
 [[ -n "$instruction_file" ]] || fail 6 "src/agent/.agent_configs/$teacher_config does not exist."
+# The student keeps the teacher's tools: its training rows describe them, and its agent version runs them.
+teacher_toolset="${teacher_toolset:-1}"
 student_config="student"
 # v3 and v3-tools share a config folder, so each student gets its own.
 [[ "$teacher" == v1 ]] || student_config="$teacher_config-$student_label"
@@ -101,8 +104,8 @@ train_file="$run_dir/train.jsonl"
 validation_file="$run_dir/validation.jsonl"
 provenance_file="$run_dir/provenance.json"
 job_id_file="$run_dir/job-id.txt"
-printf 'Teacher: %s (contoso-travel version %s, %s). Student: %s on %s.\n' \
-  "$teacher" "$teacher_version" "$teacher_model" "$student_label" "$student_deployment"
+printf 'Teacher: %s (contoso-travel version %s, %s, toolset %s). Student: %s on %s.\n' \
+  "$teacher" "$teacher_version" "$teacher_model" "$teacher_toolset" "$student_label" "$student_deployment"
 
 utc_now() {
   date -u '+%Y-%m-%dT%H:%M:%SZ'
@@ -199,6 +202,7 @@ case "$phase" in
       --instructions "$instruction_file" \
       --teacher-version "$teacher_version" \
       --teacher-model "$teacher_model" \
+      --toolset "$teacher_toolset" \
       --train "$train_file" \
       --validation "$validation_file" \
       --provenance "$provenance_file"
@@ -328,9 +332,9 @@ EOF
       printf 'Reusing %s (contoso-travel version %s).\n' "$student_label" "$version"
     else
       previous_live="$(live_version)"
-      deploy_new_version "$student_deployment" "$student_config"
+      deploy_new_version "$student_deployment" "$student_config" "$teacher_toolset"
       version="$new_version"
-      remember_version "$student_label" "$version" "$student_deployment" "$student_config"
+      remember_version "$student_label" "$version" "$student_deployment" "$student_config" "$teacher_toolset"
       if [[ "$activate" != true ]]; then
         go_live "$previous_live"
       fi

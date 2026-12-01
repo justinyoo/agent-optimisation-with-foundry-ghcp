@@ -2,18 +2,20 @@
 # scripts/_common.ps1 is its PowerShell twin with the same helpers.
 #
 # Version labels used across the session:
-#   v1      gpt-5.4 baseline (bash scripts/02-setup.sh)
+#   v1      gpt-5.4 with the day-one instructions and toolset 1 (bash scripts/02-setup.sh)
 #   v2      Model Router, Balanced mode (bash scripts/08-model-router.sh)
 #   v2-quality  Model Router, Quality mode (bash scripts/08-model-router.sh --mode quality)
 #   v2-alt  fine-tuned student (bash scripts/09-fine-tune.sh)
 #   v3      reviewed optimizer candidate (bash scripts/11-promote.sh deploy)
 #   v3-router  v3's instructions on Model Router, Balanced (bash scripts/11-promote.sh router)
 #   v3-student  v3's instructions on a model fine-tuned from v3's answers (bash scripts/09-fine-tune.sh --teacher-label v3)
-#   v3-tools  v3's instructions and model with the fixed tools and data (bash scripts/11-promote.sh tools)
+#   v3-tools  v3's instructions and model with toolset 2, the fixed tools (bash scripts/11-promote.sh tools)
 #   v3-tools-student  v3-tools on a model fine-tuned from v3-tools' answers (bash scripts/09-fine-tune.sh --teacher-label v3-tools)
+#   v4      reviewed candidate of a second optimizer round (bash scripts/11-promote.sh deploy --label v4)
 # Each label maps to an immutable Hosted Agent version stored in the azd
-# environment as CONTOSO_VERSION_<LABEL>, with CONTOSO_MODEL_<LABEL> and
-# CONTOSO_CONFIG_<LABEL> alongside. The agent's postdeploy hook records v1.
+# environment as CONTOSO_VERSION_<LABEL>, with CONTOSO_MODEL_<LABEL>,
+# CONTOSO_CONFIG_<LABEL>, and CONTOSO_TOOLSET_<LABEL> alongside. The agent's
+# postdeploy hook records v1.
 #
 # The logic lives in the .NET file-based apps under src/scripts; contoso_app runs
 # one, and the helpers below only call them in order.
@@ -107,13 +109,23 @@ version_for() {
   contoso_app config-info label "$1" --query version
 }
 
+# Print the toolset (1 or 2) a label was built with; 1 for a label that recorded none.
+toolset_for() {
+  local value
+  value="$(contoso_app config-info label "$1" --query toolset)" || exit
+  printf '%s' "${value:-1}"
+}
+
+# remember_version LABEL VERSION MODEL CONFIG TOOLSET
 remember_version() {
   local key
+  [[ "${5:-}" == 1 || "${5:-}" == 2 ]] || fail 2 "remember_version needs toolset 1 or 2; got '${5:-}'."
   key="$(label_key "$1")" || exit
   azd env set "CONTOSO_VERSION_$key" "$2" >/dev/null
   azd env set "CONTOSO_MODEL_$key" "$3" >/dev/null
   azd env set "CONTOSO_CONFIG_$key" "$4" >/dev/null
-  printf 'Recorded %s as contoso-travel version %s (%s, config %s).\n' "$1" "$2" "$3" "$4"
+  azd env set "CONTOSO_TOOLSET_$key" "$5" >/dev/null
+  printf 'Recorded %s as contoso-travel version %s (%s, config %s, toolset %s).\n' "$1" "$2" "$3" "$4" "$5"
 }
 
 # Print the version currently answering the portal and the default endpoint.
@@ -129,26 +141,30 @@ go_live() {
   printf 'The portal now uses contoso-travel version %s.\n' "$1"
 }
 
-# Deploy one new immutable version with the given model and config, and set new_version to it.
-# The instruction SHA comes from the config folder, so a third argument (the instruction file) is ignored.
-# Leaves the live version unchanged unless the caller activates it afterwards.
+# deploy_new_version MODEL CONFIG TOOLSET: deploy one new immutable version and set new_version to it.
+# The instruction SHA comes from the config folder. Leaves the live version unchanged unless the caller activates it
+# afterwards.
 deploy_new_version() {
-  local model="$1" config="$2"
-  local instruction_sha previous_model previous_config previous_sha status=0
+  local model="$1" config="$2" toolset="${3:-}"
+  local instruction_sha previous_model previous_config previous_sha previous_toolset status=0
+  [[ "$toolset" == 1 || "$toolset" == 2 ]] || fail 2 "deploy_new_version needs toolset 1 or 2; got '$toolset'."
   instruction_sha="$(contoso_app config-info config "$config" --query instruction_sha)" || exit
   [[ -n "$instruction_sha" ]] || fail 6 "src/agent/.agent_configs/$config does not exist."
   previous_model="$(env_value AZURE_AI_MODEL_DEPLOYMENT_NAME)"
   previous_config="$(env_value CONTOSO_CONFIGURATION)"
   previous_sha="$(env_value CONTOSO_INSTRUCTION_SHA)"
+  previous_toolset="$(env_value CONTOSO_TOOLSET)"
   azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME "$model" >/dev/null
   azd env set CONTOSO_CONFIGURATION "$config" >/dev/null
   azd env set CONTOSO_INSTRUCTION_SHA "$instruction_sha" >/dev/null
+  azd env set CONTOSO_TOOLSET "$toolset" >/dev/null
   azd deploy contoso-travel --no-prompt || status=$?
   new_version="$(env_value AGENT_CONTOSO_TRAVEL_VERSION)"
   azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME "$previous_model" >/dev/null
   azd env set CONTOSO_CONFIGURATION "$previous_config" >/dev/null
   azd env set CONTOSO_INSTRUCTION_SHA "$previous_sha" >/dev/null
-  (( status == 0 )) || fail "$status" 'Deploying contoso-travel failed; the azd environment keeps its previous model and configuration.'
+  azd env set CONTOSO_TOOLSET "$previous_toolset" >/dev/null
+  (( status == 0 )) || fail "$status" 'Deploying contoso-travel failed; the azd environment keeps its previous model, configuration, and toolset.'
   [[ -n "$new_version" ]] || fail 1 'azd deploy did not record AGENT_CONTOSO_TRAVEL_VERSION.'
 }
 

@@ -10,6 +10,7 @@ namespace ContosoTravel.Tests.Agent;
 public sealed class ContosoToolsTests
 {
     private static readonly IReadOnlyList<AIFunction> Tools = ContosoTools.Create(Store);
+    private static readonly IReadOnlyList<AIFunction> Original = ContosoTools.Create(Store, Toolset.Original);
 
     // Port of test_agent_tool_schemas_match_the_hosted_agent (src/agent/tests/test_trace_dataset.py).
     [Fact]
@@ -50,11 +51,55 @@ public sealed class ContosoToolsTests
     [Fact]
     public async Task Tools_return_the_json_text_of_the_python_tools()
     {
-        var result = await Invoke("search_hotels", """{"city": "YUL", "wheelchair": true}""");
+        var result = await Invoke("search_hotels", """{"city": "YUL", "wheelchair": true}""", Original);
 
         Assert.Equal(
             """[{"id": "HT-010", "city": "YUL", "name": "Vieux Port Suites", "nightly_rate": 195, "taxes_fees_nightly": 18, "amenities": ["step_free", "wheelchair_accessible", "wifi", "quiet_room"], "wheelchair_accessible": true, "preferred_vendor": true}]""",
             result);
+    }
+
+    [Fact]
+    public void Original_toolset_keeps_the_python_tool_list_and_itinerary_signature()
+    {
+        var schemas = ToolSchemas.ForFineTuning(Original);
+
+        Assert.Equal(
+            ["search_flights", "search_hotels", "search_car_rentals", "lookup_fixtures", "check_travel_policy", "extract_receipt", "prepare_itinerary", "submit_booking"],
+            schemas.Select(schema => schema!["function"]!["name"]!.GetValue<string>()));
+        var itinerary = Function(schemas, "prepare_itinerary")["parameters"]!["properties"]!.AsObject();
+        Assert.False(itinerary.ContainsKey("hotel_nights"));
+        Assert.False(itinerary.ContainsKey("car_days"));
+    }
+
+    [Fact]
+    public async Task Fixed_toolset_names_the_currency_of_catalog_amounts()
+    {
+        var hotels = JsonNode.Parse(await Invoke("search_hotels", """{"city": "YUL", "wheelchair": true}"""))!.AsArray();
+        var lookup = JsonNode.Parse(await Invoke("lookup_fixtures", """{"fixture_ids": ["FL-001", "CR-008", "XX-000"]}"""))!.AsArray();
+
+        Assert.Equal("USD", hotels[0]!["currency"]!.GetValue<string>());
+        Assert.Equal(["USD", "USD"], lookup.Take(2).Select(item => item!["currency"]!.GetValue<string>()));
+        Assert.False(lookup[2]!.AsObject().ContainsKey("currency"));
+        Assert.False(JsonNode.Parse(await Invoke("search_hotels", """{"city": "YUL", "wheelchair": true}""", Original))![0]!.AsObject().ContainsKey("currency"));
+    }
+
+    [Fact]
+    public async Task Original_toolset_books_one_unit_without_saying_so()
+    {
+        var itinerary = JsonNode.Parse(await Invoke("prepare_itinerary",
+            """{"employee_id":"EMP-001","car_ids":["CR-008"],"flight_ids":["FL-018","FL-019"]}""", Original))!;
+        var car = JsonNode.Parse(await Invoke("check_travel_policy", """{"employee_id":"EMP-001","car_id":"CR-008"}""", Original))!;
+        var first = JsonNode.Parse(await Invoke("check_travel_policy", """{"employee_id":"EMP-001","flight_id":"FL-018"}""", Original))!;
+        var second = JsonNode.Parse(await Invoke("check_travel_policy", """{"employee_id":"EMP-001","flight_id":"FL-019"}""", Original))!;
+        var result = JsonNode.Parse(await Invoke("submit_booking", new JsonObject
+        {
+            ["itinerary"] = itinerary,
+            ["compliance_summary"] = new JsonObject { ["policy_checks"] = new JsonArray(car, first, second) },
+        }.ToJsonString(), Original))!.AsObject();
+
+        Assert.Equal("dry_run_success", result["status"]!.GetValue<string>());
+        Assert.False(result.ContainsKey("duration_note"));
+        Assert.False(result.ContainsKey("connection_note"));
     }
 
     [Fact]
@@ -197,9 +242,9 @@ public sealed class ContosoToolsTests
         Assert.Contains("not validated", result["connection_note"]!.GetValue<string>());
     }
 
-    private static async Task<string> Invoke(string name, string arguments)
+    private static async Task<string> Invoke(string name, string arguments, IReadOnlyList<AIFunction>? tools = null)
     {
-        var function = Tools.Single(tool => tool.Name == name);
+        var function = (tools ?? Tools).Single(tool => tool.Name == name);
         using var document = JsonDocument.Parse(arguments);
         var values = new AIFunctionArguments();
         foreach (var property in document.RootElement.EnumerateObject())

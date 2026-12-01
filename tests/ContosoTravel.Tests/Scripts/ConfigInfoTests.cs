@@ -15,13 +15,14 @@ public sealed class ConfigInfoTests : IDisposable
     public void VersionLabels_MapEveryLabelToItsKey_AndRejectOthersLikeTheShell()
     {
         Assert.Equal(
-            ["V1", "V2", "V2_QUALITY", "V2_ALT", "V3", "V3_ROUTER", "V3_STUDENT", "V3_TOOLS", "V3_TOOLS_STUDENT"],
+            ["V1", "V2", "V2_QUALITY", "V2_ALT", "V3", "V3_ROUTER", "V3_STUDENT", "V3_TOOLS", "V3_TOOLS_STUDENT", "V4"],
             VersionLabels.All.Select(VersionLabels.Key));
         Assert.Equal("CONTOSO_CONFIG_V3_TOOLS", VersionLabels.ConfigVariable("v3-tools"));
+        Assert.Equal("CONTOSO_TOOLSET_V3_TOOLS", VersionLabels.ToolsetVariable("v3-tools"));
 
         var unknown = Assert.Throws<ScriptException>(() => VersionLabels.Key("V1"));
         Assert.Equal(2, unknown.ExitCode);
-        Assert.Equal("Unknown label V1. Use v1, v2, v2-quality, v2-alt, v3, v3-router, v3-student, v3-tools, or v3-tools-student.", unknown.Message);
+        Assert.Equal("Unknown label V1. Use v1, v2, v2-quality, v2-alt, v3, v3-router, v3-student, v3-tools, v3-tools-student, or v4.", unknown.Message);
     }
 
     [Fact]

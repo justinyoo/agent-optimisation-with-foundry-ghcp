@@ -80,9 +80,11 @@ else
     ensure_quality_router
   fi
   previous_live="$(live_version)"
-  deploy_new_version "$deployment" "$deployment"
+  # One change from v1: the model. The instructions and the toolset stay v1's.
+  toolset="$(toolset_for v1)"
+  deploy_new_version "$deployment" "$deployment" "$toolset"
   version="$new_version"
-  remember_version "$label" "$version" "$deployment" "$deployment"
+  remember_version "$label" "$version" "$deployment" "$deployment" "$toolset"
   if [[ "$activate" != true ]]; then
     go_live "$previous_live"
   fi

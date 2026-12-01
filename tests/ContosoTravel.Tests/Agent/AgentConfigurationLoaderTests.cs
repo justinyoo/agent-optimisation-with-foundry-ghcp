@@ -11,7 +11,7 @@ public sealed class AgentConfigurationLoaderTests : IDisposable
     // The full instruction_sha the Python agent logs for the baseline, whose instructions.md has LF endings in git:
     // hashlib.sha256(Path("src/agent/.agent_configs/baseline/instructions.md").read_text("utf-8").strip().encode()).hexdigest()
     // Update it together with the baseline instructions.
-    private const string BaselineInstructionSha = "db6cf83782ac3d096edce835b3c71f2c9abdc16894caa9e1669c2ff82740e674";
+    private const string BaselineInstructionSha = "862322d765ec6049e97411a7494ae0fd1d3c6bc49c635086612d80dc4cabfe7f";
 
     private static readonly string RepositoryConfigs = Path.Combine(RepositoryRoot, "src", "agent", DefaultLocalDirectory);
 
@@ -131,8 +131,40 @@ public sealed class AgentConfigurationLoaderTests : IDisposable
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ("https://contoso.example/api/projects/travel", "gpt-5.4-mini", "Plan trips.", "local"),
-            (settings.ProjectEndpoint, settings.Model, settings.Instructions, settings.Version));
+            ("https://contoso.example/api/projects/travel", "gpt-5.4-mini", "Plan trips.", "local", Toolset.Original),
+            (settings.ProjectEndpoint, settings.Model, settings.Instructions, settings.Version, settings.Toolset));
+    }
+
+    [Theory]
+    [InlineData("2", Toolset.Fixed)]
+    [InlineData(" 1 ", Toolset.Original)]
+    [InlineData("", Toolset.Original)]
+    public async Task Toolset_comes_from_the_deployed_version(string value, Toolset expected)
+    {
+        WriteCandidate(_folder, BaselineCandidate, "model: gpt-5.4\n", "Plan trips.");
+
+        var settings = await AgentSettings.LoadAsync(
+            Variables(
+                ("FOUNDRY_PROJECT_ENDPOINT", "https://contoso.example/api/projects/travel"),
+                ("CONTOSO_TOOLSET", value),
+                (LocalDirectoryVariable, _folder)),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, settings.Toolset);
+    }
+
+    [Fact]
+    public async Task Unknown_toolset_stops_the_agent()
+    {
+        WriteCandidate(_folder, BaselineCandidate, "model: gpt-5.4\n", "Plan trips.");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => AgentSettings.LoadAsync(
+            Variables(
+                ("FOUNDRY_PROJECT_ENDPOINT", "https://contoso.example/api/projects/travel"),
+                ("CONTOSO_TOOLSET", "3"),
+                (LocalDirectoryVariable, _folder)),
+            cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal("CONTOSO_TOOLSET must be 1 or 2; got '3'.", error.Message);
     }
 
     [Fact]

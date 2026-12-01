@@ -11,7 +11,7 @@
 //   dotnet run --file src/training/trace-dataset.cs -- transform --raw <file> --holdout <file> [--questions <file>]
 //       --candidates <file> --review <file>
 //   dotnet run --file src/training/trace-dataset.cs -- curate --candidates <file> --review <file> --holdout <file>
-//       --scope <file> --instructions <file> [--teacher-version <version>] [--teacher-model <model>]
+//       --scope <file> --instructions <file> [--teacher-version <version>] [--teacher-model <model>] [--toolset 1|2]
 //       --train <file> --validation <file> --provenance <file>
 // Like the Python script, it prints counts and paths to stdout; curate then prints the SHA-256 of the three files it
 // wrote, as sha256sum did in the old bash step. A broken review rule or file prints its error to stderr and exits with
@@ -69,10 +69,11 @@ static Command CurateCommand()
     var instructions = TextOption("--instructions");
     var teacherVersion = TextOption("--teacher-version", "Agent version that wrote the answers (defaults to the review rules).", required: false);
     var teacherModel = TextOption("--teacher-model", "Model behind the teacher version (defaults to the review rules).", required: false);
+    var toolset = TextOption("--toolset", "The teacher version's toolset, 1 or 2 (default 1); the rows describe its tools.", required: false);
     var train = TextOption("--train");
     var validation = TextOption("--validation");
     var provenance = TextOption("--provenance");
-    var command = new Command("curate") { candidates, review, holdout, scope, instructions, teacherVersion, teacherModel, train, validation, provenance };
+    var command = new Command("curate") { candidates, review, holdout, scope, instructions, teacherVersion, teacherModel, toolset, train, validation, provenance };
     command.SetAction(result =>
     {
         var dataset = TraceDataset.Curate(
@@ -83,7 +84,7 @@ static Command CurateCommand()
             result.GetRequiredValue(instructions),
             result.GetValue(teacherVersion),
             result.GetValue(teacherModel),
-            ToolSchemas.ForFineTuning(ContosoTools.Create(FixtureStore.Default)));
+            ToolSchemas.ForFineTuning(ContosoTools.Create(FixtureStore.Default, Toolsets.Parse(result.GetValue(toolset)))));
         TraceDataset.WriteJsonLines(result.GetRequiredValue(train), dataset.Train);
         TraceDataset.WriteJsonLines(result.GetRequiredValue(validation), dataset.Validation);
         TraceDataset.WriteJson(result.GetRequiredValue(provenance), dataset.Provenance);

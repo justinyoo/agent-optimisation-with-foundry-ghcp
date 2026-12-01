@@ -143,14 +143,16 @@ try {
     if ($TeacherLabel -and (Test-NonEmptyFile $teacherFile) -and (Read-TextFile $teacherFile) -cne $TeacherLabel -and $Phase -cne 'generate') {
         Exit-Script 2 "This fine-tune run uses teacher $(Read-TextFile $teacherFile). Run generate -TeacherLabel $TeacherLabel to start a new one."
     }
-    $teacherVersion, $teacherModel, $teacherConfig, $instructionName, $instructionFile = Get-ContosoQuery -Name config-info `
-        -Arguments @('label', $teacher) -Query 'version,model,config,instruction_name,instruction_file'
+    $teacherVersion, $teacherModel, $teacherConfig, $instructionName, $instructionFile, $teacherToolset = Get-ContosoQuery -Name config-info `
+        -Arguments @('label', $teacher) -Query 'version,model,config,instruction_name,instruction_file,toolset'
     if (-not $teacherVersion) {
         Exit-Script 9 "Teacher $teacher is not built yet in $environmentName."
     }
     if (-not $instructionFile) {
         Exit-Script 6 "src/agent/.agent_configs/$teacherConfig does not exist."
     }
+    # The student keeps the teacher's tools: its training rows describe them, and its agent version runs them.
+    $teacherToolset = if ($teacherToolset) { [string]$teacherToolset } else { '1' }
     # v3 and v3-tools share a config folder, so each student gets its own.
     $studentConfig = if ($teacher -ceq 'v1') { 'student' } else { "$teacherConfig-$studentLabel" }
 
@@ -166,7 +168,7 @@ try {
     $validationFile = "$runDir/validation.jsonl"
     $provenanceFile = "$runDir/provenance.json"
     $jobIdFile = "$runDir/job-id.txt"
-    Write-Host "Teacher: $teacher (contoso-travel version $teacherVersion, $teacherModel). Student: $studentLabel on $studentDeployment."
+    Write-Host "Teacher: $teacher (contoso-travel version $teacherVersion, $teacherModel, toolset $teacherToolset). Student: $studentLabel on $studentDeployment."
 
     switch -CaseSensitive ($Phase) {
         'generate' {
@@ -216,6 +218,7 @@ try {
             Invoke-TraceDataset @(
                 'curate', '--candidates', $candidatesFile, '--review', $reviewFile, '--holdout', $holdoutFile, '--scope', $scopeFile,
                 '--instructions', $instructionFile, '--teacher-version', $teacherVersion, '--teacher-model', $teacherModel,
+                '--toolset', $teacherToolset,
                 '--train', $trainFile, '--validation', $validationFile, '--provenance', $provenanceFile)
             Write-Host 'Training files are ready. Next: pwsh -File scripts/09-fine-tune.ps1 submit'
         }
@@ -352,8 +355,8 @@ validation_file: local:$validationFile
             }
             else {
                 $previousLive = Get-LiveVersion
-                $version = Invoke-DeployNewVersion -Model $studentDeployment -Config $studentConfig
-                Set-RememberedVersion -Label $studentLabel -Version $version -Model $studentDeployment -Config $studentConfig
+                $version = Invoke-DeployNewVersion -Model $studentDeployment -Config $studentConfig -Toolset $teacherToolset
+                Set-RememberedVersion -Label $studentLabel -Version $version -Model $studentDeployment -Config $studentConfig -Toolset $teacherToolset
                 if (-not $Activate) {
                     Invoke-GoLive $previousLive
                 }

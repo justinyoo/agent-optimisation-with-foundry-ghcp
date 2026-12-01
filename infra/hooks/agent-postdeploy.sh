@@ -2,7 +2,8 @@
 # azd postdeploy hook of the contoso-travel service (azure.yaml). Runs after every deploy of the hosted agent (azd up,
 # azd deploy contoso-travel, and the session steps that build new versions), without prompts:
 #   1. when no v1 is recorded yet, records the deployed version as label v1: CONTOSO_VERSION_V1, CONTOSO_MODEL_V1 (the
-#      model of its configuration), and CONTOSO_CONFIG_V1 (CONTOSO_CONFIGURATION, baseline when unset). Later deploys
+#      model of its configuration), CONTOSO_CONFIG_V1 (CONTOSO_CONFIGURATION, baseline when unset), and
+#      CONTOSO_TOOLSET_V1 (CONTOSO_TOOLSET, 1 when unset). Later deploys
 #      never change v1;
 #   2. gives the hosted agent's identity Monitoring Reader on Application Insights, by role name, so Agent Insights can
 #      correlate the agent's monitoring evidence. The identity exists only after the first deploy, which is why a hook
@@ -44,12 +45,14 @@ else
     exit 1
   fi
   configuration="${CONTOSO_CONFIGURATION:-baseline}"
+  toolset="${CONTOSO_TOOLSET:-1}"
   model="$(app config-info config "$configuration" --query model)"
   [[ -n "$model" ]] || model="${AZURE_AI_MODEL_DEPLOYMENT_NAME:-}"
   azd env set CONTOSO_VERSION_V1 "$latest_version" --environment "$environment_name" >/dev/null
   azd env set CONTOSO_MODEL_V1 "$model" --environment "$environment_name" >/dev/null
   azd env set CONTOSO_CONFIG_V1 "$configuration" --environment "$environment_name" >/dev/null
-  printf 'Recorded v1 as contoso-travel version %s (%s, config %s).\n' "$latest_version" "$model" "$configuration"
+  azd env set CONTOSO_TOOLSET_V1 "$toolset" --environment "$environment_name" >/dev/null
+  printf 'Recorded v1 as contoso-travel version %s (%s, config %s, toolset %s).\n' "$latest_version" "$model" "$configuration" "$toolset"
 fi
 
 if [[ -z "$principal_id" ]]; then
