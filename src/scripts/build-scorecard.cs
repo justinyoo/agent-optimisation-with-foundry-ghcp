@@ -100,7 +100,7 @@ internal static class Scorecard
         ConsoleOutput.Info($"Judge deployment: {modelDeployment}");
         if (!apply)
         {
-            ConsoleOutput.Info("Local check passed. No Azure changes made; add --apply to build the scorecard.");
+            ConsoleOutput.Info("Local check passed. No Azure changes made.");
             ConsoleOutput.Result(new JsonObject { ["check"] = "passed", ["scorecard"] = name, ["guidance_sha256"] = guidanceSha });
             return 0;
         }
@@ -127,7 +127,7 @@ internal static class Scorecard
         var reviewFile = Path.Combine(folder, $"{scorecardName}-v{version}.json");
         File.WriteAllText(reviewFile, PythonJson.Dumps(scorecard, indent: 2) + "\n", Utf8);
         ConsoleOutput.Info($"Scorecard ready: {scorecardName} v{version}");
-        ConsoleOutput.Info($"Review it in Foundry or in {Path.GetRelativePath(root, reviewFile)} before scoring any version.");
+        ConsoleOutput.Info($"Review it in Foundry or in {Path.GetRelativePath(root, reviewFile).Replace('\\', '/')} before scoring any version.");
         if (EvalConfigEvaluator(root) is { } expected && expected != (scorecardName, version))
         {
             ConsoleOutput.Info(expected.Name == scorecardName

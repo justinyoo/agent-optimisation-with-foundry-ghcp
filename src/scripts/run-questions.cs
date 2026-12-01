@@ -119,10 +119,10 @@ internal static class QuestionRunner
             ["repeats"] = repeats,
             ["questions"] = rows.Count,
             ["started_at"] = QuestionRuns.IsoSeconds(startedAt),
-            ["results"] = Path.GetRelativePath(root, resultsFile),
+            ["results"] = Relative(root, resultsFile),
         };
         ConsoleOutput.Info($"Asking {total} questions from '{set}' against agent version {version}{(parallel > 1 ? $", {parallel} at a time" : "")}.");
-        ConsoleOutput.Info($"Results: {Path.GetRelativePath(root, resultsFile)}");
+        ConsoleOutput.Info($"Results: {Relative(root, resultsFile)}");
 
         var jobs = Enumerable.Range(1, repeats).SelectMany(repeat => rows.Select(row => (Repeat: repeat, Row: row))).ToList();
         var records = new List<JsonObject>();

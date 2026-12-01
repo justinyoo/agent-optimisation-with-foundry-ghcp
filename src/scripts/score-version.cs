@@ -150,7 +150,7 @@ internal static class Score
                 catch (ScriptException ex)
                 {
                     await log.WriteLineAsync(ex.Message);
-                    throw new ScriptException($"{ex.Message}\nScoring failed; read {Path.GetRelativePath(root, logFile)}.");
+                    throw new ScriptException($"{ex.Message}\nScoring failed; read {Path.GetRelativePath(root, logFile).Replace('\\', '/')}.");
                 }
             }
 
