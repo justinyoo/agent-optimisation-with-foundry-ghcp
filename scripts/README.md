@@ -47,7 +47,7 @@ Helpers you do not run directly:
 | bash 3.2 or later | the `.sh` scripts | macOS (its default `/bin/bash` is 3.2), Linux, WSL, Codespaces, and the Dev Container |
 | PowerShell 7.6 or later | the `.ps1` scripts | Windows, and anywhere else you prefer PowerShell; the Dev Container has it too |
 
-On Windows, use the `.ps1` scripts. Every one of them starts with `#Requires -Version 7.6`, so **Windows PowerShell 5.1 is not supported**, and neither are PowerShell 7.4 and 7.5. Started from Windows PowerShell 5.1, a script stops before it does anything:
+On Windows, use the `.ps1` scripts. Every one of them starts with `#Requires -Version 7.6`, so **Windows PowerShell 5.1 is not supported**, and neither are PowerShell 7.4 and 7.5. (The `.sh` scripts also run in Git Bash on Windows, and a full walkthrough passed there, but azd still runs the PowerShell hooks on Windows, and PowerShell is the path the instructions describe.) Started from Windows PowerShell 5.1, a script stops before it does anything:
 
 ```text
 The script '01-validate.ps1' cannot be run because it contained a "#requires" statement for Windows PowerShell 7.6.
