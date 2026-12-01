@@ -124,7 +124,9 @@ public static class EvidenceSummarizer
                     }
 
                     var tool = target?.Tool ?? "";
-                    if (tool.StartsWith("search_", StringComparison.Ordinal) && output.ValueKind == JsonValueKind.Array && output.GetArrayLength() == 0)
+                    // An empty list, or only errors such as toolset 2's "Unknown place": the search found nothing.
+                    if (tool.StartsWith("search_", StringComparison.Ordinal) && output.ValueKind == JsonValueKind.Array
+                        && output.EnumerateArray().All(item => item.ValueKind == JsonValueKind.Object && item.TryGetProperty("error", out _)))
                     {
                         emptySearches.Add(tool);
                     }

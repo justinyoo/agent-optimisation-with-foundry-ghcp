@@ -122,6 +122,21 @@ public class EvidenceSummarizerTests
     }
 
     [Fact]
+    public void UnknownPlaceSearch_CountsAsEmpty()
+    {
+        var result = EvidenceSummarizer.Summarize(Payload(
+        [
+            Call("s", "search_hotels", """{"city":"YTO"}"""),
+            Output("s", """[{"error":"Unknown place","place":"YTO","known_places":["YYZ Toronto"]}]"""),
+            Call("t", "search_hotels", """{"city":"YUL"}"""),
+            Output("t", """[{"id":"HT-010","currency":"USD"},{"id":"HT-011","error":"x"}]"""),
+            .. PolicyCheck("p", PolicyPassed),
+        ]));
+
+        Assert.Equal(["search_hotels"], result.Policy.EmptySearches);
+    }
+
+    [Fact]
     public void ReceiptWithExcludedLines_IsPartlyReimbursable()
     {
         var result = EvidenceSummarizer.Summarize(Payload(

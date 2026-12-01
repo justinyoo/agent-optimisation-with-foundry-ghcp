@@ -41,6 +41,31 @@ public sealed class SearchTools(FixtureStore store)
         return byName.GetValueOrDefault(PyText.Lower(text), code);
     }
 
+    /// <summary>True when <paramref name="value"/> names a fixture city or airport, by code or by city name.</summary>
+    public bool IsKnownPlace(string? value)
+    {
+        var code = PlaceCode(value);
+        return _store.Cities.Any(city => city.GetProperty("code").GetString() == code)
+            || _store.Airports.Any(airport => Py.AsString(airport.GetProperty("iata")) == code);
+    }
+
+    /// <summary>
+    /// The places the fixtures know, as <c>CODE Name</c>: every city, then the airports of cities that have no city
+    /// record (<c>FRA Frankfurt</c>).
+    /// </summary>
+    public IReadOnlyList<string> KnownPlaces()
+    {
+        var cities = _store.Cities.Select(city => (Code: city.GetProperty("code").GetString()!, Name: city.GetProperty("name").GetString()!)).ToList();
+        var names = cities.Select(city => PyText.Lower(city.Name)).ToHashSet(StringComparer.Ordinal);
+        return
+        [
+            .. cities.Select(city => $"{city.Code} {city.Name}"),
+            .. _store.Airports
+                .Where(airport => !names.Contains(PyText.Lower(airport.GetProperty("city").GetString()!)))
+                .Select(airport => $"{Py.AsString(airport.GetProperty("iata"))} {airport.GetProperty("city").GetString()}"),
+        ];
+    }
+
     /// <summary>Returns matching flights. Never fabricates a route.</summary>
     public JsonArray SearchFlights(
         string? origin,

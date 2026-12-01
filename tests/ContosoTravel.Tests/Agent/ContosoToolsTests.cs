@@ -84,6 +84,24 @@ public sealed class ContosoToolsTests
     }
 
     [Fact]
+    public async Task Fixed_toolset_names_places_it_does_not_know()
+    {
+        var hotels = JsonNode.Parse(await Invoke("search_hotels", """{"city": "YTO"}"""))!.AsArray();
+        var flights = JsonNode.Parse(await Invoke("search_flights", """{"origin": "Seattle", "destination": "Atlantis"}"""))!.AsArray();
+
+        var unknown = Assert.Single(hotels)!.AsObject();
+        Assert.Equal("Unknown place", unknown["error"]!.GetValue<string>());
+        Assert.Equal("YTO", unknown["place"]!.GetValue<string>());
+        var known = unknown["known_places"]!.AsArray().Select(place => place!.GetValue<string>()).ToList();
+        Assert.Contains("YYZ Toronto", known);
+        Assert.Contains("FRA Frankfurt", known);
+        Assert.Equal("Atlantis", Assert.Single(flights)!["place"]!.GetValue<string>());
+        Assert.Empty(JsonNode.Parse(await Invoke("search_hotels", """{"city": "YTO"}""", Original))!.AsArray());
+        Assert.Contains(JsonNode.Parse(await Invoke("search_flights", """{"origin": "FRA", "destination": "Seattle"}"""))!.AsArray(), flight => flight!["error"] is null);
+        Assert.NotEmpty(JsonNode.Parse(await Invoke("search_car_rentals", """{"city": "Montreal"}"""))!.AsArray());
+    }
+
+    [Fact]
     public async Task Original_toolset_books_one_unit_without_saying_so()
     {
         var itinerary = JsonNode.Parse(await Invoke("prepare_itinerary",

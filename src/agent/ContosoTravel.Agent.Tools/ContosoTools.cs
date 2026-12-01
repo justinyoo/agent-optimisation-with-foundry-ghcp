@@ -13,7 +13,7 @@ namespace ContosoTravel.Agent.Tools;
 /// <remarks>
 /// Port of <c>src/agent/tools/definitions.py</c>, with verifiable policy inputs. <see cref="Toolset.Original"/> keeps
 /// the Python tool list and itinerary signature; <see cref="Toolset.Fixed"/> adds explicit itinerary durations, the
-/// connection check, and catalog currencies. Each tool
+/// connection check, catalog currencies, and an "Unknown place" answer for places the fixtures don't have. Each tool
 /// returns the JSON text the Python tool returned (<c>json.dumps(result, ensure_ascii=False)</c>, see
 /// <see cref="PythonJson"/>), and the text reaches the model as-is rather than re-encoded as a JSON string.
 /// </remarks>
@@ -134,7 +134,7 @@ public static class ContosoTools
             [Description("Optional HHMM lower bound, for example 0800")] string? depart_after_hhmm = null,
             [Description("Require refundable inventory")] bool? refundable = null,
             [Description("Restrict to preferred vendors")] bool preferred_only = false) =>
-            Serialize(Priced(_search.SearchFlights(Required(origin), Required(destination), cabin, depart_after_hhmm, refundable, preferred_only)));
+            Serialize(UnknownPlaces(origin, destination) ?? Priced(_search.SearchFlights(Required(origin), Required(destination), cabin, depart_after_hhmm, refundable, preferred_only)));
 
         [Description("Search deterministic hotel inventory and accessibility attributes.")]
         public string SearchHotels(
@@ -144,7 +144,7 @@ public static class ContosoTools
             [Description("Require late check-in")] bool late_checkin = false,
             [Description("Maximum nightly rate including taxes and fees")] double? max_nightly_total = null,
             [Description("Require step-free access (not the same as wheelchair accessible)")] bool step_free = false) =>
-            Serialize(Priced(_search.SearchHotels(Required(city), wheelchair, quiet, late_checkin, max_nightly_total, step_free)));
+            Serialize(UnknownPlaces(city) ?? Priced(_search.SearchHotels(Required(city), wheelchair, quiet, late_checkin, max_nightly_total, step_free)));
 
         [Description("Search deterministic car inventory and accessibility attributes.")]
         public string SearchCarRentals(
@@ -152,12 +152,32 @@ public static class ContosoTools
             [Description("economy, compact, midsize, suv, or luxury")] string? vehicle_class = null,
             [Description("Require automatic transmission")] bool? automatic = null,
             [Description("Require hand controls")] bool hand_controls = false) =>
-            Serialize(Priced(_search.SearchCarRentals(Required(city), vehicle_class, automatic, hand_controls)));
+            Serialize(UnknownPlaces(city) ?? Priced(_search.SearchCarRentals(Required(city), vehicle_class, automatic, hand_controls)));
 
         [Description("Look up prices and attributes for known fixture ids without searching.")]
         public string LookupFixtures(
             [Description("Flight, hotel, or car fixture ids, for example FL-004 or HT-006")] IReadOnlyList<string> fixture_ids) =>
             Serialize(Priced(_search.LookupFixtures(WithoutNullItems(Required(fixture_ids), nameof(fixture_ids)))));
+
+        // The fixed tools say which places they don't know, with the places they do; the original tools return an empty
+        // list, which reads the same as "no inventory there".
+        private JsonArray? UnknownPlaces(params string?[] places)
+        {
+            if (toolset != Toolset.Fixed)
+            {
+                return null;
+            }
+
+            var unknown = places.Where(place => !string.IsNullOrWhiteSpace(place) && !_search.IsKnownPlace(place)).ToList();
+            return unknown.Count == 0
+                ? null
+                : new JsonArray([.. unknown.Select(place => (JsonNode?)new JsonObject
+                {
+                    ["error"] = "Unknown place",
+                    ["place"] = place,
+                    ["known_places"] = new JsonArray([.. _search.KnownPlaces().Select(known => (JsonNode?)known)]),
+                })]);
+        }
 
         // The fixed tools name the currency of every catalog amount; the original tools return the bare numbers.
         private JsonArray Priced(JsonArray records)
