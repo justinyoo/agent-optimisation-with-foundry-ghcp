@@ -36,7 +36,8 @@ deploy   Creates one new agent version from src/agent/.agent_configs/<ID>/
          portal keeps its current version. Retest it with:
          pwsh -File scripts/07-score.ps1 run -Label v3 (or v4)
 router   Optional, after v3. Runs v3's exact instructions on Model Router
-         (Balanced) and records it as v3-router. One change from v3: the model.
+         (Balanced) and records it as v3-router. One change from v3: the model,
+         so it refuses a v3 that already runs on Model Router.
          Retest it with: pwsh -File scripts/07-score.ps1 run -Label v3-router
 tools    After v3. Deploys v3's instructions and model with toolset 2, the
          fixed tools in src/agent/ContosoTravel.Agent.Tools/, and records it as
@@ -149,6 +150,9 @@ try {
             $version = Get-VersionFor v3-router
             if ($version) {
                 Write-Host "Reusing v3-router (contoso-travel version $version)."
+            }
+            elseif ($v3.Model -ceq 'model-router') {
+                Exit-Script 9 'v3 already runs on Model Router, so the router step would change nothing. Compare v3 with the version it started from instead.'
             }
             else {
                 New-Item -ItemType Directory -Force -Path "src/agent/.agent_configs/$routerConfig" | Out-Null

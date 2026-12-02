@@ -662,6 +662,8 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    If v3-router keeps v3's quality at a lower cost, that's the best of both levers: better instructions *and* a cheaper model mix.
 
+   If you optimized from v2, v3 already runs on Model Router, so there's nothing to change: skip this step. The `router` command says so and stops without deploying anything.
+
    The `router` command finishes by pointing the portal back at the version that was live before. Run it once, in one terminal. If it stops early (for example, with `DeploymentActive` because another deploy is still running), put the live version back yourself before scoring:
 
    ```bash
