@@ -27,6 +27,7 @@ Run the commands from the repository root. Where bash and PowerShell differ, bot
 - [Question runs hit a token rate limit](#question-runs-hit-a-token-rate-limit)
 - [Fine-tuning submission rejects model contract](#fine-tuning-submission-rejects-model-contract)
 - [Agent Optimizer targets the latest deployed version instead of the selected endpoint](#agent-optimizer-targets-the-latest-deployed-version-instead-of-the-selected-endpoint)
+- [Agent Optimizer rewrites the baseline config](#agent-optimizer-rewrites-the-baseline-config)
 - [RBAC scope notes](#rbac-scope-notes)
 
 **Teardown**
@@ -442,7 +443,29 @@ The endpoint is routed to the version you meant to optimize, but optimizer statu
 
 Endpoint rerouting changes traffic selection but does not rewrite azd's `AGENT_CONTOSO_TRAVEL_VERSION`, which still records the latest deployed version. The optimizer reads that azd value during submission even when its config names another version.
 
-Step 10 `submit` with `--from-label <label>` (`-FromLabel <label>`) temporarily sets the azd value to that label's version, then restores it and the config's metadata file. Step 07 doesn't need this: it names the version in each Foundry evaluation. Cancel any job that reports the wrong `agent_version`, delete only its ignored `.azure/<env>/optimizer/operation-id.txt`, and submit again.
+Step 10 `submit` with `--from-label <label>` (`-FromLabel <label>`) temporarily sets the azd value to that label's version, then restores it and puts back every config folder azd rewrote (see [the next entry](#agent-optimizer-rewrites-the-baseline-config)). Step 07 doesn't need this: it names the version in each Foundry evaluation. Cancel any job that reports the wrong `agent_version`, delete only its ignored `.azure/<env>/optimizer/operation-id.txt`, and submit again.
+
+<br/>
+
+## Agent Optimizer rewrites the baseline config
+
+### Symptom
+
+After `azd ai agent optimize` (submit or apply), `git status` shows `src/agent/.agent_configs/baseline/instructions.md` and `metadata.yaml` as changed. They now hold the instructions and model the job started from, for example v3-tools' in a second round.
+
+### Cause
+
+azd writes the job's starting point into `src/agent/.agent_configs/baseline/` on both `submit` and `apply`, whichever version the job started from. Each version deploys from its own config folder, and the Model Router and student folders read `baseline/instructions.md` as well. A rewritten baseline therefore changes any later deploy of v1, v2, v2-quality, or v2-alt without warning. Scores already recorded stay valid, because each one names an immutable agent version.
+
+### Fix
+
+Step 10 copies `src/agent/.agent_configs/` before each `submit` and `apply`, then puts back every folder azd changed and prints `Kept .agent_configs/baseline as it was; ...`. `apply` keeps only the new candidate's folder. If you ran `azd ai agent optimize` yourself, put the folder back before you deploy another version:
+
+```bash
+git checkout -- src/agent/.agent_configs/baseline/
+```
+
+`tests/ContosoTravel.Tests/Scripts/OptimizeScriptTests.cs` runs both phases in bash and PowerShell against a stand-in for azd that rewrites the baseline the same way.
 
 <br/>
 

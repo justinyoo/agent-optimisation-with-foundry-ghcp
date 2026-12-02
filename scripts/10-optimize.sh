@@ -49,6 +49,30 @@ case "$phase" in
   apply) [[ -n "$candidate" ]] || fail 2 'Pass --candidate <ID> from the status output.' ;;
 esac
 
+# azd ai agent optimize writes the job's starting point into src/agent/.agent_configs/baseline (submit and apply) and
+# the candidate into its own folder (apply). Every version deploys from its own folder, so keep a copy of them all
+# first and put back any folder that changed.
+save_agent_configs() {
+  rm -rf "$1"
+  cp -R src/agent/.agent_configs "$1"
+}
+
+# restore_agent_configs SAVED [EXCEPT]
+restore_agent_configs() {
+  local saved name
+  for saved in "$1"/*/; do
+    saved="${saved%/}"
+    [[ -d "$saved" ]] || continue
+    name="$(basename "$saved")"
+    [[ "$name" != "${2:-}" ]] || continue
+    if ! diff -rq "$saved" "src/agent/.agent_configs/$name" >/dev/null 2>&1; then
+      rm -rf "src/agent/.agent_configs/$name"
+      cp -R "$saved" "src/agent/.agent_configs/$name"
+      printf 'Kept .agent_configs/%s as it was; azd rewrote it, and every version deploys from its own folder.\n' "$name"
+    fi
+  done
+}
+
 use_environment "$environment_arg"
 state_dir="$state_root/optimizer"
 mkdir -p "$state_dir"
@@ -66,7 +90,7 @@ case "$phase" in
       # A new round from another version: keep the previous job's files, then start a new job.
       archive="$state_dir/runs/$previous_id"
       mkdir -p "$archive"
-      for file in operation-id.txt from-label.txt submit.log status.json source-metadata.yaml; do
+      for file in operation-id.txt from-label.txt submit.log status.json; do
         [[ ! -e "$state_dir/$file" ]] || mv "$state_dir/$file" "$archive/$file"
       done
       printf 'Kept optimizer job %s (from %s) in %s.\n' "$previous_id" "$previous_label" "$archive"
@@ -82,10 +106,9 @@ case "$phase" in
     contoso_app optimize-request --version "$version" --model "$model" --config "$agent_config" >/dev/null
     log="$state_dir/submit.log"
     recorded_version="$(env_value AGENT_CONTOSO_TRAVEL_VERSION)"
-    source_metadata="src/agent/.agent_configs/$agent_config/metadata.yaml"
-    cp "$source_metadata" "$state_dir/source-metadata.yaml"
+    save_agent_configs "$state_dir/agent_configs.before-submit"
     restore_local_state() {
-      cp "$state_dir/source-metadata.yaml" "$source_metadata"
+      restore_agent_configs "$state_dir/agent_configs.before-submit"
       azd env set AGENT_CONTOSO_TRAVEL_VERSION "$recorded_version" >/dev/null
     }
     trap restore_local_state EXIT
@@ -116,24 +139,13 @@ case "$phase" in
 
   apply)
     cp azure.yaml "$state_dir/azure.yaml.before-apply"
-    # optimize apply also rewrites the baseline config; keep every existing version's files as they were.
-    rm -rf "$state_dir/agent_configs.before-apply"
-    cp -R src/agent/.agent_configs "$state_dir/agent_configs.before-apply"
+    save_agent_configs "$state_dir/agent_configs.before-apply"
     (cd src/agent && azd ai agent optimize apply --agent contoso-travel --candidate "$candidate" --no-prompt)
     if ! cmp -s azure.yaml "$state_dir/azure.yaml.before-apply"; then
       cp "$state_dir/azure.yaml.before-apply" azure.yaml
       printf 'Kept azure.yaml unchanged; versions pick their config through CONTOSO_CONFIGURATION.\n'
     fi
-    for saved in "$state_dir/agent_configs.before-apply"/*/; do
-      [[ -d "$saved" ]] || continue
-      name="$(basename "$saved")"
-      [[ "$name" != "$candidate" ]] || continue
-      if ! diff -rq "$saved" "src/agent/.agent_configs/$name" >/dev/null 2>&1; then
-        rm -rf "src/agent/.agent_configs/$name"
-        cp -R "$saved" "src/agent/.agent_configs/$name"
-        printf 'Kept .agent_configs/%s unchanged; the candidate lives in its own folder.\n' "$name"
-      fi
-    done
+    restore_agent_configs "$state_dir/agent_configs.before-apply" "$candidate"
     [[ -s "src/agent/.agent_configs/$candidate/metadata.yaml" ]] || fail 10 "Candidate files did not arrive in src/agent/.agent_configs/$candidate/."
     # 11-promote deploy keeps the toolset of the version this job started from.
     mkdir -p "$state_dir/candidates"

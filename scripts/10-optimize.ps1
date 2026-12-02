@@ -110,6 +110,35 @@ try {
         $true
     }
 
+    # azd ai agent optimize writes the job's starting point into src/agent/.agent_configs/baseline (submit and apply)
+    # and the candidate into its own folder (apply). Every version deploys from its own folder, so keep a copy of them
+    # all first and put back any folder that changed.
+    function Save-AgentConfigs {
+        param([Parameter(Mandatory)] [string] $Path)
+        if (Test-Path -LiteralPath $Path) {
+            Remove-Item -LiteralPath $Path -Recurse -Force
+        }
+        Copy-Item -LiteralPath src/agent/.agent_configs -Destination $Path -Recurse -Force
+    }
+
+    function Restore-AgentConfigs {
+        param([Parameter(Mandatory)] [string] $Path, [string] $Except)
+        $savedFolders = Get-ChildItem -LiteralPath $Path -Directory -Force | Where-Object { -not $_.Name.StartsWith('.') } | Sort-Object Name
+        foreach ($saved in $savedFolders) {
+            if ($Except -and $saved.Name -ceq $Except) {
+                continue
+            }
+            $current = "src/agent/.agent_configs/$($saved.Name)"
+            if (-not (Test-SameFolder $saved.FullName $current)) {
+                if (Test-Path -LiteralPath $current) {
+                    Remove-Item -LiteralPath $current -Recurse -Force
+                }
+                Copy-Item -LiteralPath $saved.FullName -Destination $current -Recurse -Force
+                Write-Host "Kept .agent_configs/$($saved.Name) as it was; azd rewrote it, and every version deploys from its own folder."
+            }
+        }
+    }
+
     $session = Use-Environment $Environment
     $stateDir = ($session.StateRoot -replace '\\', '/') + '/optimizer'
     New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
@@ -128,7 +157,7 @@ try {
                 # A new round from another version: keep the previous job's files, then start a new job.
                 $archive = "$stateDir/runs/$previousId"
                 New-Item -ItemType Directory -Force -Path $archive | Out-Null
-                foreach ($file in 'operation-id.txt', 'from-label.txt', 'submit.log', 'status.json', 'source-metadata.yaml') {
+                foreach ($file in 'operation-id.txt', 'from-label.txt', 'submit.log', 'status.json') {
                     if (Test-Path -LiteralPath "$stateDir/$file") {
                         Move-Item -LiteralPath "$stateDir/$file" -Destination "$archive/$file" -Force
                     }
@@ -146,8 +175,7 @@ try {
             }
             $log = "$stateDir/submit.log"
             $recordedVersion = Get-AzdValue AGENT_CONTOSO_TRAVEL_VERSION
-            $sourceMetadata = "src/agent/.agent_configs/$agentConfig/metadata.yaml"
-            Copy-Item -LiteralPath $sourceMetadata -Destination "$stateDir/source-metadata.yaml" -Force
+            Save-AgentConfigs "$stateDir/agent_configs.before-submit"
             try {
                 azd env set AGENT_CONTOSO_TRAVEL_VERSION $version | Out-Null
                 Write-Host "Starting the optimizer from $FromLabel (contoso-travel version $version, model $model)..."
@@ -170,7 +198,7 @@ try {
                 Write-Host 'Check it with: pwsh -File scripts/10-optimize.ps1 status'
             }
             finally {
-                Copy-Item -LiteralPath "$stateDir/source-metadata.yaml" -Destination $sourceMetadata -Force
+                Restore-AgentConfigs "$stateDir/agent_configs.before-submit"
                 azd env set AGENT_CONTOSO_TRAVEL_VERSION $recordedVersion | Out-Null
             }
         }
@@ -199,12 +227,7 @@ try {
 
         'apply' {
             Copy-Item -LiteralPath azure.yaml -Destination "$stateDir/azure.yaml.before-apply" -Force
-            # optimize apply also rewrites the baseline config; keep every existing version's files as they were.
-            $savedConfigs = "$stateDir/agent_configs.before-apply"
-            if (Test-Path -LiteralPath $savedConfigs) {
-                Remove-Item -LiteralPath $savedConfigs -Recurse -Force
-            }
-            Copy-Item -LiteralPath src/agent/.agent_configs -Destination $savedConfigs -Recurse -Force
+            Save-AgentConfigs "$stateDir/agent_configs.before-apply"
             Push-Location -LiteralPath $agentFolder
             try {
                 azd ai agent optimize apply --agent contoso-travel --candidate $Candidate --no-prompt
@@ -216,20 +239,7 @@ try {
                 Copy-Item -LiteralPath "$stateDir/azure.yaml.before-apply" -Destination azure.yaml -Force
                 Write-Host 'Kept azure.yaml unchanged; versions pick their config through CONTOSO_CONFIGURATION.'
             }
-            $savedFolders = Get-ChildItem -LiteralPath $savedConfigs -Directory -Force | Where-Object { -not $_.Name.StartsWith('.') } | Sort-Object Name
-            foreach ($saved in $savedFolders) {
-                if ($saved.Name -ceq $Candidate) {
-                    continue
-                }
-                $current = "src/agent/.agent_configs/$($saved.Name)"
-                if (-not (Test-SameFolder $saved.FullName $current)) {
-                    if (Test-Path -LiteralPath $current) {
-                        Remove-Item -LiteralPath $current -Recurse -Force
-                    }
-                    Copy-Item -LiteralPath $saved.FullName -Destination $current -Recurse -Force
-                    Write-Host "Kept .agent_configs/$($saved.Name) unchanged; the candidate lives in its own folder."
-                }
-            }
+            Restore-AgentConfigs "$stateDir/agent_configs.before-apply" -Except $Candidate
             if (-not (Test-NonEmptyFile "src/agent/.agent_configs/$Candidate/metadata.yaml")) {
                 Exit-Script 10 "Candidate files did not arrive in src/agent/.agent_configs/$Candidate/."
             }

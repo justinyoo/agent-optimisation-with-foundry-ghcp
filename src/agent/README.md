@@ -31,6 +31,8 @@ Each version selects one folder with `OPTIMIZATION_CANDIDATE_ID`, which `azure.y
 | [`.agent_configs/student/`](.agent_configs/student/) | v2-alt: same instructions on the fine-tuned `contoso-student`. |
 | `.agent_configs/<candidate-id>/` | v3 or v4: an optimizer candidate that step 10 `apply` downloaded and you reviewed. Step 11 `router` adds `<candidate-id>-router` (v3-router), and step 09 adds a student folder for v3-student. Git ignores these folders (`cand_opt_*`). |
 
+`azd ai agent optimize` rewrites `baseline/` with the job's starting point on both `submit` and `apply`. Step 10 puts back every folder azd changed, so `baseline/` stays as it is in git; see [Agent Optimizer rewrites the baseline config](../../docs/troubleshooting.md#agent-optimizer-rewrites-the-baseline-config).
+
 The loader takes the first configuration it finds: the inline JSON in `OPTIMIZATION_CONFIG`, the optimizer's resolver API when both `OPTIMIZATION_CANDIDATE_ID` and `OPTIMIZATION_RESOLVE_ENDPOINT` are set (the optimizer sets these for its temporary versions), then `OPTIMIZATION_LOCAL_DIR/<candidate>`, falling back to `baseline`. The agent logs the result at startup, for example `Starting agent version=1 model=gpt-5.4 config_source=local:/app/.agent_configs/baseline instruction_sha=cf790fc55e6c toolset=1`.
 
 ## Toolsets
