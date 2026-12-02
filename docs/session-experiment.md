@@ -1,15 +1,149 @@
 # Walkthrough experiment record
 
-This is a sanitized snapshot of one walkthrough, not a live view of its
-Azure resources. Results were last observed on November 30, 2026. Other runs,
+These are sanitized snapshots of walkthroughs, not a live view of their Azure
+resources. The .NET pilots of December 2, 2026 come first and match the current
+steps; the earlier Python walkthrough of November 30, 2026 follows. Other runs,
 models, evaluator versions, and Azure environments can produce different results.
 
 Environment files, connection strings, resource and job identifiers, raw
 traces, review decisions, training data, and the conversation transcript are
 not included. Those files remain private under `.azure/`; this record alone
-cannot restore the original cloud environment or resume its jobs.
+cannot restore the original cloud environments or resume their jobs.
 
-## Setup and evaluation
+## .NET pilots, December 2026
+
+Two full walkthroughs, pilot A and pilot B, ran side by side in separate
+environments of one subscription, from Windows with the PowerShell scripts.
+They followed the port to .NET 11 and the changes that make the climb visible:
+the short day-one v1 on toolset 1, toolset 2 for the tools step, the locked
+scorecard with anchored criteria, the climb table, 24 practice questions, and a
+second optimizer round. Both ran every step from setup to the final
+`07-score compare` except fine-tuning (step 09).
+
+A script stood in for the presenter. It started each optimizer round from the
+best version so far and took the job's best practice candidate without the
+review that the session asks for. Insights looked back one hour.
+
+### Calibration
+
+Two calibration runs set the scorecard and the day-one instructions before the
+pilots. Each scored the day-one v1 and the hand-written reference instructions
+on both toolsets.
+
+- With criteria that only named each dimension, the judge was lenient. The
+  day-one v1 scored 0.81 on either toolset, and the longer instructions then
+  kept as the reference scored 0.75 on toolset 1, partly because they named
+  tools that only toolset 2 has. The climb had no room.
+- The scorecard now describes what earns 5, 3, and 1 on each dimension. The
+  day-one v1 is shorter, and the reference instructions are short operating
+  rules. Toolset 2 answers an unknown place with the places it knows, and a
+  search that returns only errors counts as no evidence.
+- With those changes the day-one v1 scored 0.68. The reference instructions
+  scored 0.91 on toolset 1 (+0.23 [+0.12, +0.34] over the day-one v1) and 0.96
+  on toolset 2 (+0.05 [+0.01, +0.09] over toolset 1).
+- A last change applies `numbers_add_up` only when an answer states amounts and
+  tells the judge to always score the dimensions that apply, which removed the
+  judge's errors. With it the day-one v1 scored 0.64, or 0.74 on toolset 2
+  (+0.10 [+0.02, +0.20]). The committed `data/scorecard.json` is this scorecard.
+
+### Climb
+
+Each mean is over a version's scored answers: three rounds of the 24 testing
+questions. Each step is compared with the best version so far, question by
+question; the interval is the 95% bootstrap interval of that paired difference.
+A step goes **up** only when the whole interval is above zero and no policy
+dimension went down.
+
+Pilot A:
+
+| Attempt | What changed | Mean | Vs best so far [95% interval] | Verdict | Best so far |
+|---|---|---:|---|---|---|
+| v1 | Day-one instructions, `gpt-5.4`, toolset 1 | 0.61 | — | start | v1 |
+| v2 | Model Router, Balanced | 0.79 | +0.18 vs v1 [+0.04, +0.32] | up | v2 |
+| v3 | Optimizer round 1, from v2 | 0.81 | +0.03 vs v2 [-0.02, +0.08] | flat | v2 |
+| v3-tools | v3 with toolset 2 | 0.86 | +0.07 vs v2 [+0.01, +0.13] | up | v3-tools |
+| v4 | Optimizer round 2, from v3-tools | 0.86 | +0.00 vs v3-tools [-0.05, +0.06] | flat | v3-tools |
+
+Pilot B:
+
+| Attempt | What changed | Mean | Vs best so far [95% interval] | Verdict | Best so far |
+|---|---|---:|---|---|---|
+| v1 | Day-one instructions, `gpt-5.4`, toolset 1 | 0.67 | — | start | v1 |
+| v2 | Model Router, Balanced | 0.77 | +0.09 vs v1 [-0.04, +0.22] | flat | v1 |
+| v3 | Optimizer round 1, from v1 | 0.86 | +0.18 vs v1 [+0.08, +0.30] | up | v3 |
+| v3-tools | v3 with toolset 2 | 0.87 | +0.01 vs v3 [-0.09, +0.08] | flat | v3 |
+| v4 | Optimizer round 2, from v3 | 0.90 | +0.04 vs v3 [-0.02, +0.10] | flat | v3 |
+
+Pilot A ended at v3-tools, +0.25 over v1 [+0.10, +0.39], with two of four steps
+beyond the noise. Pilot B ended at v3, +0.18 over v1 [+0.08, +0.30], with one.
+Every step held the policy dimensions, and they gained the most:
+`policy_decision` rose from 2.6 to 3.9 (A) and 3.7 (B), and
+`checks_before_recommending` from 2.5 and 2.9 to 4.6 and 4.1.
+
+### Optimizer
+
+Each job tried four candidates on the 24 practice questions.
+
+| Job | Started from | Its practice score | Best candidate | Minutes |
+|---|---|---:|---:|---:|
+| A, round 1 | v2 | 0.689 | 0.850 | 53 |
+| A, round 2 | v3-tools | 0.813 | 0.866 | 64 |
+| B, round 1 | v1 | 0.708 | 0.886 | 48 |
+| B, round 2 | v3 | 0.807 | 0.897 | 38 |
+
+Practice gains didn't always carry over to the testing questions. Pilot B's
+first round gained 0.18 on both, but pilot A's first round gained 0.16 in
+practice and 0.03 on testing. The second rounds gained 0.05 and 0.09 in
+practice, and 0.00 and 0.04 on testing.
+
+### Timing
+
+The pilots shared one subscription, so scoring and optimizer jobs ran slower
+than they would alone: scoring one version took 15 to 25 minutes while both
+pilots scored, and 12 minutes when only one did.
+
+| Step | Minutes |
+|---|---:|
+| 02 setup (resumed after an interrupted first try; a fresh setup took about 13) | 9 |
+| 04 exploring run, three questions at a time | 9 |
+| 05 Insights | 9 to 11 |
+| 06 scorecard | 3 |
+| 07 scoring, per version | 12 to 25 |
+| 08 and 11 deploys, per version | 4 to 5 |
+| 10 optimizer job, per round | 38 to 64 |
+| 07 compare | 1 to 2 |
+| 12 teardown | about 60 |
+
+From setup to the final compare, pilot B took 4 hours 5 minutes and pilot A 4
+hours 43 minutes, without fine-tuning and without the presenter's discussion.
+
+### Observations
+
+- Model Router (v2) improved the policy checks but used about three times v1's
+  agent tokens (8,955 and 8,462 against 3,012 and 3,177). The climb shows no
+  cost for it, because the router doesn't report which model answered.
+- Toolset 2 moved the mean by 0.05 (A) and 0.01 (B) over v3. In pilot B, one
+  testing question fell from 1.00 to 0.22 with toolset 2 because the agent
+  called `lookup_fixtures` with IDs it guessed instead of searching first.
+- The second optimizer round was flat in both pilots; the staircase leveled
+  off between 0.86 and 0.90.
+- On the day-one v1, the Act 1 prompts behaved as the session expects: BLOCK
+  was blocked and EVIDENCE found reimbursable every time, HERO reached a
+  dry-run booking in five of six answers, and ACCESS was partly done. About
+  four in ten exploring answers were left unconfirmed.
+- `azd ai agent optimize` rewrote `src/agent/.agent_configs/baseline/` on each
+  submit and apply. No later step in the pilots deployed from that folder, so
+  the scores above stand; step 10 now puts the folder back (see
+  [troubleshooting](troubleshooting.md#agent-optimizer-rewrites-the-baseline-config)).
+- Every teardown, both pilots and both calibration runs, ended with limited
+  success after about an hour: only the Foundry account and its default
+  project remained, as
+  [troubleshooting](troubleshooting.md#teardown-leaves-the-foundry-account-and-its-project)
+  describes.
+
+## Python walkthrough, November 2026
+
+### Setup and evaluation
 
 - The walkthrough ran the earlier Python implementation of the session scripts
   from a macOS shell, after fixes that granted Foundry access before checking
@@ -55,7 +189,7 @@ other variants had lower pass rates than v1. The v3-router pass rate was above
 v3's, but its policy-gating score was lower. These observations do not prove
 the cause of the differences or establish actual cost from token counts alone.
 
-## Optimizer
+### Optimizer
 
 The optimizer practiced on 12 practice questions, not the held-out testing
 questions. Its practice scores were 0.806 for baseline, 0.807 for candidate 1,
@@ -75,7 +209,7 @@ candidate 3 also relaxed a policy-check rule. Review all generated instructions
 against the current tools and held-out data before using them. The committed v1
 baseline was restored rather than replaced by a candidate.
 
-## Fine-tuning
+### Fine-tuning
 
 The v1 teacher answered 48 training questions. After review, 47 traces were
 accepted and one was rejected; curation produced 39 training and eight
@@ -95,7 +229,7 @@ reported event said it was waiting for GPUs. Its current state has not been
 verified, and student deployment, agent creation, and student scoring were not
 completed in this record.
 
-### Observed REST workaround
+#### Observed REST workaround
 
 This workaround was used for this run; it is not an automated fix for
 step 09 (`scripts/09-fine-tune`). The step's `status` and `deploy` phases still
