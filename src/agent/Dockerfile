@@ -17,6 +17,9 @@ COPY --from=build /app/publish .
 # Every configuration folder, so an agent version can select any of them with OPTIMIZATION_CANDIDATE_ID.
 COPY src/agent/.agent_configs ./.agent_configs
 COPY data/fixtures ./fixtures
+# COPY keeps the files' host modes, and on macOS and Linux azd ai agent optimize apply writes candidate files as 0600,
+# which the non-root user below couldn't read. Let it read every configuration and fixture.
+RUN chmod -R a+rX .agent_configs fixtures
 # The agent server listens on PORT, 8088 unless the platform sets another. Clearing the image's
 # 8080 default keeps Kestrel from warning that it overrides it.
 ENV ASPNETCORE_HTTP_PORTS=
