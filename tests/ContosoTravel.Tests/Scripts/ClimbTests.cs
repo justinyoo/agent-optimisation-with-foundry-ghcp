@@ -87,6 +87,8 @@ public sealed class ClimbTests
 
         Assert.Equal(0.7, attempt.Questions["T-01"], 10);
         Assert.Equal(0.5, attempt.Questions["T-02"], 10);
+        Assert.Equal((0.6 + 0.8 + 0.5) / 3, attempt.Mean!.Value, 10);
+        Assert.Equal(0.6, (attempt with { AnswerMean = null }).Mean!.Value, 10);
         Assert.False(attempt.Questions.ContainsKey("T-03"));
         Assert.Equal(4.5, attempt.Dimensions["policy_decision"]["T-01"], 10);
         Assert.Equal((1000 * 2.5 + 7000 * 0.25 + 400 * 15) / 1_000_000, attempt.CostPerAnswer!.Value, 12);

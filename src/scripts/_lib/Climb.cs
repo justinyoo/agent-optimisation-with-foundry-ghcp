@@ -77,15 +77,20 @@ public sealed record ModelPrices(string Currency, double PerTokens, IReadOnlyDic
 /// <param name="Questions">The mean score of each testing question over the label's rounds.</param>
 /// <param name="Dimensions">For each scorecard dimension, the mean 1-5 score of each question it applied to.</param>
 /// <param name="CostPerAnswer">The mean cost of an answer, or null when the answering deployment has no price.</param>
+/// <param name="AnswerMean">The mean of every scored answer, the version table's mean score; null to use the question means.</param>
 public sealed record Attempt(
     string Label,
     string Version,
     IReadOnlyDictionary<string, double> Questions,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, double>> Dimensions,
-    double? CostPerAnswer)
+    double? CostPerAnswer,
+    double? AnswerMean = null)
 {
-    /// <summary>The mean of the question means, or null when no question was scored.</summary>
-    public double? Mean => Questions.Count > 0 ? Questions.Values.Average() : null;
+    /// <summary>
+    /// The mean score shown for the attempt: the mean of every scored answer, like the version table, or the mean of the
+    /// question means when that isn't known. The two differ only when some rounds of a question errored.
+    /// </summary>
+    public double? Mean => AnswerMean ?? (Questions.Count > 0 ? Questions.Values.Average() : null);
 
     /// <summary>Builds an attempt from every output item of a label's scoring rounds; items without a score are skipped.</summary>
     public static Attempt From(string label, string version, IEnumerable<JsonObject> items, ModelPrices prices)
@@ -95,6 +100,7 @@ public sealed record Attempt(
         var questions = new Dictionary<string, List<double>>(StringComparer.Ordinal);
         var dimensions = new Dictionary<string, Dictionary<string, List<double>>>(StringComparer.Ordinal);
         var costs = new List<double>();
+        var answers = new List<double>();
         foreach (var item in items)
         {
             var result = (item["results"] as JsonArray)?.FirstOrDefault() as JsonObject;
@@ -107,6 +113,7 @@ public sealed record Attempt(
             }
 
             Add(questions, name, score);
+            answers.Add(score);
             foreach (var dimension in ((result!["properties"] as JsonObject)?["dimension_scores"] as JsonArray ?? []).OfType<JsonObject>())
             {
                 if (dimension["applicable"] is JsonValue applicable && applicable.GetValueKind() == JsonValueKind.True
@@ -136,7 +143,8 @@ public sealed record Attempt(
                 pair => pair.Key,
                 pair => (IReadOnlyDictionary<string, double>)pair.Value.ToDictionary(question => question.Key, question => question.Value.Average(), StringComparer.Ordinal),
                 StringComparer.Ordinal),
-            costs.Count > 0 ? costs.Average() : null);
+            costs.Count > 0 ? costs.Average() : null,
+            answers.Count > 0 ? answers.Average() : null);
 
         static void Add(Dictionary<string, List<double>> lists, string key, double value)
         {
