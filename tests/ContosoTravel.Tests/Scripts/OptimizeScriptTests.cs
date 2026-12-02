@@ -85,8 +85,7 @@ public sealed class OptimizeScriptTests
 
     private static async Task<(int Code, string Output)> RunAsync(string shell, string repo, string phase)
     {
-        var executable = shell == "bash" && !OperatingSystem.IsWindows() ? "/bin/bash" : shell;
-        var start = new ProcessStartInfo(executable)
+        var start = new ProcessStartInfo(ScriptShells.Executable(shell))
         {
             WorkingDirectory = repo,
             RedirectStandardInput = true,

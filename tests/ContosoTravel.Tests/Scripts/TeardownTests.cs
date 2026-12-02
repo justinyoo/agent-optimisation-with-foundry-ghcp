@@ -33,8 +33,7 @@ public sealed class TeardownTests
     {
         foreach (var shell in new[] { "bash", "pwsh" })
         {
-            var executable = shell == "bash" && !OperatingSystem.IsWindows() ? "/bin/bash" : shell;
-            var start = new ProcessStartInfo(executable)
+            var start = new ProcessStartInfo(ScriptShells.Executable(shell))
             {
                 WorkingDirectory = RepositoryPaths.FindRoot(),
                 RedirectStandardInput = true,
