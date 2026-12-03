@@ -49,7 +49,23 @@ The concierge is a .NET 11 Hosted Agent in Microsoft Foundry, and the Travel Con
 ./scripts/02-setup.ps1
 ```
 
-Setup checks your tools, signs you in if needed, checks model quota, and runs `azd up` in a new environment named `contoso-travel-NNNNNN` (resource group `rg-contoso-travel-NNNNNN`). It prints the portal's URL when it finishes. Plain `azd up` works too, in an environment you create with `azd env new contoso-travel-NNNNNN --subscription <subscription-id> --location eastus2`. The resources cost money; run step 12, `scripts/12-teardown`, and check any resources that remain for potential charges. The [instructions](instructions/README.md) cover every step, and [`scripts/README.md`](scripts/README.md) lists the scripts.
+Then follow the [instructions](instructions/README.md).
+
+### Clean up resources
+
+The resources cost money until you delete them. When you finish, delete them all with the teardown script:
+
+```bash
+# zsh/bash
+./scripts/12-teardown.sh
+```
+
+```powershell
+# PowerShell
+./scripts/12-teardown.ps1
+```
+
+If it reports resources that remain, check them for charges. See [Clean up](instructions/README.md#clean-up).
 
 ## 🎯 Learning outcomes
 
