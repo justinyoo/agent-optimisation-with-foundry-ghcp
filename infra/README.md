@@ -150,7 +150,7 @@ The assignments follow the current [Microsoft Foundry RBAC guidance](https://lea
 
 ### Validation
 
-- `scripts/preflight` (`.sh` or `.ps1`) checks sign-in, the subscription, the model catalog, and quota before anything is created.
+- `scripts/preflight` (`.sh` or `.ps1`) checks sign-in, the subscription, the model catalog, and quota before anything is created, and that a subscription that runs on credits builds the images locally.
 - `scripts/03-check` (`.sh` or `.ps1`) checks the five model deployments, the agent, web health, and the web identity's assignments, and shows recent trace counts (informational; they never fail the check).
 - Fine-tuning and evaluation commands use the presenter's identity and the roles above; preflight stops when required access is unavailable.
 

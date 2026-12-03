@@ -1,5 +1,5 @@
 // Model readiness rules for the file-based apps in src/scripts: `#:include _lib/Preflight.cs`. Used by preflight.cs
-// (catalog and quota) and check-deployment.cs (the five deployment names).
+// (catalog, quota, and image builds) and check-deployment.cs (the five deployment names).
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -57,6 +57,34 @@ public static class Preflight
         "Agent Optimizer is generally available; no preview or allow-list access is needed.",
         "Foundry and Microsoft Learn MCP status is verified in VS Code Agent mode.",
     ];
+
+    // Offers (quotaId prefixes) that run on free or promotional credits, whatever their spending limit.
+    private static readonly string[] CreditOffers = ["FreeTrial_", "AzureForStudents_", "AzurePass_", "Sponsored_"];
+
+    /// <summary>
+    /// Whether a subscription runs on credits, from the <c>subscriptionPolicies</c> of its Azure Resource Manager
+    /// resource: its spending limit is on, or its offer (<c>quotaId</c>) is a free or promotional one.
+    /// </summary>
+    public static bool RunsOnCredits(JsonObject? policies) =>
+        string.Equals(Text(policies?["spendingLimit"]), "On", StringComparison.OrdinalIgnoreCase)
+        || (Text(policies?["quotaId"]) is { } offer && CreditOffers.Any(prefix => offer.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Whether a service in <c>azure.yaml</c> builds its image remotely with ACR Tasks (<c>docker.remoteBuild: true</c>).</summary>
+    public static bool BuildsRemotely(JsonObject manifest) =>
+        (manifest["services"] as JsonObject ?? []).Any(service =>
+            service.Value is JsonObject definition && definition["docker"] is JsonObject docker && IsTrue(docker["remoteBuild"]));
+
+    /// <summary>
+    /// What stops the image builds, or null. ACR doesn't run tasks that free credits pay for, so a subscription that runs
+    /// on credits has to build the images locally with Docker.
+    /// </summary>
+    public static string? ImageBuildProblem(JsonObject? policies, bool buildsRemotely) =>
+        buildsRemotely && RunsOnCredits(policies)
+            ? $"Image builds: this subscription runs on credits (offer {Text(policies?["quotaId"]) ?? "unknown"}, spending limit "
+                + $"{Text(policies?["spendingLimit"]) ?? "unknown"}), and ACR Tasks don't run on free credits. Set remoteBuild: false for both "
+                + "services in azure.yaml so azd builds the images locally with Docker, then start Docker and try again. See \"Container images "
+                + "and ACR Tasks\" in scripts/README.md."
+            : null;
 
     /// <summary>
     /// The readiness report of <c>preflight.sh</c>, key for key, from the <c>value</c> items of the regional

@@ -30,22 +30,9 @@ public sealed class RepositoryChecksTests : IDisposable
     [Fact]
     public void Configuration_PassesForTheRepository_AndNamesEachBrokenSetting()
     {
-        var repository = RepositoryPaths.FindRoot();
-        Assert.Empty(RepositoryChecks.Configuration(repository));
+        Assert.Empty(RepositoryChecks.Configuration(RepositoryPaths.FindRoot()));
 
-        foreach (var file in RepositoryChecks.JsonFiles.Concat(["azure.yaml", "infra/main.parameters.json", "src/agent/eval.yaml"]))
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, file))!);
-            File.Copy(Path.Combine(repository, file), Path.Combine(root, file));
-        }
-
-        Directory.CreateDirectory(Path.Combine(root, "infra", "hooks"));
-        foreach (var hook in Directory.GetFiles(Path.Combine(repository, "infra", "hooks")))
-        {
-            File.Copy(hook, Path.Combine(root, "infra", "hooks", Path.GetFileName(hook)));
-        }
-
-        var manifest = File.ReadAllText(Path.Combine(root, "azure.yaml")).ReplaceLineEndings("\n")
+        var manifest = CopyConfiguration()
             .Replace("context: ../../..\n            remoteBuild: true", "context: ../../..\n            remoteBuild: false", StringComparison.Ordinal)
             .Replace(
                 "\nhooks:\n",
@@ -64,6 +51,15 @@ public sealed class RepositoryChecksTests : IDisposable
         Assert.Contains("azure.yaml: hooks.predeploy.posix runs infra/hooks/predeploy.sh, which does not exist.", problems);
         Assert.Contains("azure.yaml: hooks.predeploy.windows should run a .ps1 script with shell pwsh; found shell bash, run ./infra/hooks/predeploy.ps1.", problems);
         Assert.Contains(problems, problem => problem.StartsWith("data/fine-tuning-review.json is not valid JSON", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Configuration_AcceptsLocalImageBuilds_WhenBothServicesUseThem()
+    {
+        var manifest = CopyConfiguration().Replace("remoteBuild: true", "remoteBuild: false", StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(root, "azure.yaml"), manifest);
+
+        Assert.Empty(RepositoryChecks.Configuration(root));
     }
 
     [Theory]
@@ -195,5 +191,24 @@ public sealed class RepositoryChecksTests : IDisposable
         var full = Path.Combine(root, path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         File.WriteAllText(full, text);
+    }
+
+    // Copies the files the configuration check reads into root and returns azure.yaml with LF line endings.
+    private string CopyConfiguration()
+    {
+        var repository = RepositoryPaths.FindRoot();
+        foreach (var file in RepositoryChecks.JsonFiles.Concat(["azure.yaml", "infra/main.parameters.json", "src/agent/eval.yaml"]))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, file))!);
+            File.Copy(Path.Combine(repository, file), Path.Combine(root, file));
+        }
+
+        Directory.CreateDirectory(Path.Combine(root, "infra", "hooks"));
+        foreach (var hook in Directory.GetFiles(Path.Combine(repository, "infra", "hooks")))
+        {
+            File.Copy(hook, Path.Combine(root, "infra", "hooks", Path.GetFileName(hook)));
+        }
+
+        return File.ReadAllText(Path.Combine(root, "azure.yaml")).ReplaceLineEndings("\n");
     }
 }

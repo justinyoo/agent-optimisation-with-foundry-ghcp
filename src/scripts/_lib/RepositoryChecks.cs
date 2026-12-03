@@ -388,16 +388,20 @@ public static partial class RepositoryChecks
 
         Expect(problems, Manifest, "services.ai-project", Get(services, "ai-project"), new JsonObject { ["host"] = "azure.ai.project" });
         var agent = Get(services, "contoso-travel");
+        var web = Get(services, "web");
+
+        // Both images build remotely with ACR Tasks (the default) or, on a subscription that runs on credits, locally
+        // with Docker: the agent's remoteBuild sets the value both services must use.
+        var remoteBuild = Get(agent, "docker", "remoteBuild") is not JsonValue build || build.GetValueKind() != JsonValueKind.False;
         Expect(problems, Manifest, "services.contoso-travel.host", Get(agent, "host"), "azure.ai.agent");
         Expect(problems, Manifest, "services.contoso-travel.language", Get(agent, "language"), "docker");
-        Expect(problems, Manifest, "services.contoso-travel.docker", Get(agent, "docker"), Docker("../.."));
+        Expect(problems, Manifest, "services.contoso-travel.docker", Get(agent, "docker"), Docker("../..", remoteBuild));
         Expect(problems, Manifest, "services.contoso-travel.env.OPTIMIZATION_CANDIDATE_ID", Get(agent, "env", "OPTIMIZATION_CANDIDATE_ID"), "${CONTOSO_CONFIGURATION}");
         Expect(problems, Manifest, "services.contoso-travel.env.CONTOSO_TOOLSET", Get(agent, "env", "CONTOSO_TOOLSET"), "${CONTOSO_TOOLSET}");
-        var web = Get(services, "web");
         Expect(problems, Manifest, "services.web.project", Get(web, "project"), "src/web/ContosoTravel.Web");
         Expect(problems, Manifest, "services.web.host", Get(web, "host"), "containerapp");
         Expect(problems, Manifest, "services.web.language", Get(web, "language"), "docker");
-        Expect(problems, Manifest, "services.web.docker", Get(web, "docker"), Docker("../../.."));
+        Expect(problems, Manifest, "services.web.docker", Get(web, "docker"), Docker("../../..", remoteBuild));
         if (web is JsonObject webService && webService.ContainsKey("env"))
         {
             problems.Add("azure.yaml: remove services.web.env; Bicep owns the portal's settings, and azd deploy would overwrite them.");
@@ -445,7 +449,7 @@ public static partial class RepositoryChecks
         }
     }
 
-    private static JsonObject Docker(string context) => new() { ["path"] = "Dockerfile", ["context"] = context, ["remoteBuild"] = true };
+    private static JsonObject Docker(string context, bool remoteBuild) => new() { ["path"] = "Dockerfile", ["context"] = context, ["remoteBuild"] = remoteBuild };
 
     private static void Expect(List<string> problems, string file, string where, JsonNode? actual, JsonNode expected)
     {

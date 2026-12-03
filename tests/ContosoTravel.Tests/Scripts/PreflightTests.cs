@@ -67,6 +67,32 @@ public class PreflightTests
             Preflight.CoreModels.Select(model => $"{model.Name} {model.CatalogName} {model.Version} {model.Sku} {model.MinimumRemaining}"));
     }
 
+    [Theory]
+    [InlineData("EnterpriseAgreement_2014-09-01", "Off", false)]
+    [InlineData("PayAsYouGo_2014-09-01", "Off", false)]
+    [InlineData("MSDN_2014-09-01", "On", true)]
+    [InlineData("FreeTrial_2014-09-01", "On", true)]
+    [InlineData("Sponsored_2016-01-01", "Off", true)]
+    public void RunsOnCredits_ReadsTheSpendingLimitAndTheOffer(string offer, string spendingLimit, bool credits) =>
+        Assert.Equal(credits, Preflight.RunsOnCredits(new JsonObject { ["quotaId"] = offer, ["spendingLimit"] = spendingLimit }));
+
+    [Fact]
+    public void ImageBuildProblem_StopsRemoteBuildsOnCredits_AndTheRepositoryBuildsRemotely()
+    {
+        var credits = new JsonObject { ["quotaId"] = "FreeTrial_2014-09-01", ["spendingLimit"] = "On" };
+        var paid = new JsonObject { ["quotaId"] = "PayAsYouGo_2014-09-01", ["spendingLimit"] = "Off" };
+        var manifest = (JsonObject)PyYaml.Load(File.ReadAllText(Path.Combine(RepositoryPaths.FindRoot(), "azure.yaml")))!;
+        var local = new JsonObject { ["services"] = new JsonObject { ["web"] = new JsonObject { ["docker"] = new JsonObject { ["remoteBuild"] = false } } } };
+
+        Assert.True(Preflight.BuildsRemotely(manifest));
+        Assert.False(Preflight.BuildsRemotely(local));
+        Assert.Null(Preflight.ImageBuildProblem(paid, buildsRemotely: true));
+        Assert.Null(Preflight.ImageBuildProblem(credits, buildsRemotely: false));
+        var problem = Preflight.ImageBuildProblem(credits, buildsRemotely: true);
+        Assert.StartsWith("Image builds: this subscription runs on credits (offer FreeTrial_2014-09-01, spending limit On)", problem, StringComparison.Ordinal);
+        Assert.Contains("Set remoteBuild: false for both services in azure.yaml", problem, StringComparison.Ordinal);
+    }
+
     private static JsonObject Model(string name, string version, string[] skus, string lifecycle = "GenerallyAvailable", JsonObject? capabilities = null) => new()
     {
         ["model"] = new JsonObject

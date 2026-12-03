@@ -38,7 +38,7 @@ Run every script from the repository root: `bash scripts/02-setup.sh` in bash, o
 Helpers you do not run directly:
 
 - [`_common.sh`](_common.sh) and [`_common.ps1`](_common.ps1) hold the shared sign-in check, safety checks, version labels, and the helper that runs the .NET apps.
-- [`preflight.sh`](preflight.sh) and [`preflight.ps1`](preflight.ps1) check the toolchain, both sign-ins, the region's model catalog, and quota. Setup and the `preprovision` hook run the same checks.
+- [`preflight.sh`](preflight.sh) and [`preflight.ps1`](preflight.ps1) check the toolchain, both sign-ins, the region's model catalog, and quota, and that a subscription that runs on credits builds the images locally. Setup and the `preprovision` hook run the same checks.
 - The azd hooks in [`infra/hooks/`](../infra/hooks/), one bash and one PowerShell file each, run during azd commands: `preprovision` (environment name, preflight, instruction SHA), `postprovision` (waits for the Foundry data plane), the agent's `postdeploy` (records v1 and gives the Hosted Agent identity its role), `postup` (the deployment check), and `predown` (deletes the model deployments before `azd down`). [`infra/README.md`](../infra/README.md) describes the Bicep they run around.
 - [`src/scripts/switch-agent-version.cs`](../src/scripts/switch-agent-version.cs) shows or changes which version the portal uses; step 11 `go-live` runs it.
 
@@ -142,7 +142,7 @@ Every later script uses the selected azd environment. Pass `--environment contos
 
 ## Container images and ACR Tasks
 
-Both images are built from their Dockerfiles in the environment's container registry, so you don't need Docker. In [`azure.yaml`](../azure.yaml), both services use `language: docker` and a `docker` block with `remoteBuild: true`; the build context is the repository root, and a `Dockerfile.dockerignore` next to each Dockerfile limits what is uploaded:
+Both images are built from their Dockerfiles in the environment's container registry, so you usually don't need Docker. In [`azure.yaml`](../azure.yaml), both services use `language: docker` and a `docker` block with `remoteBuild: true`; the build context is the repository root, and a `Dockerfile.dockerignore` next to each Dockerfile limits what is uploaded:
 
 ```yaml
 services:
@@ -159,6 +159,8 @@ services:
 ```
 
 A remote build uploads the context and runs the build with ACR Tasks. Some subscriptions don't allow ACR Tasks. Then the registry refuses the build with `TasksOperationsNotAllowed`, and azd 1.40.0 falls back to building the image locally with Docker and pushing it: it warns `ACR refused the build request with TasksOperationsNotAllowed. Building locally with Docker.` If Docker isn't running, the deploy fails with `Azure Container Registry refused the remote build, and local fallback could not start because Docker is unavailable.` So the simplest fix is to start Docker and run the same command again; `azure.yaml` stays as it is.
+
+Subscriptions that run on credits are the usual case: ACR doesn't run tasks that free credits pay for. Preflight looks for them before setup or `azd provision` creates anything. When the subscription's spending limit is on, or its offer is a free or promotional one (Free Trial, Azure for Students, Azure Pass, sponsorship), and a service still has `remoteBuild: true`, preflight stops with NOT READY and asks you to build locally.
 
 To always build locally instead, set `remoteBuild: false` on both services and leave `path` and `context` as they are:
 
@@ -177,13 +179,13 @@ To always build locally instead, set `remoteBuild: false` on both services and l
 
 A local build needs:
 
-- Docker Desktop or Docker Engine, running, with BuildKit (the default builder), which reads the `Dockerfile.dockerignore` files. Without it, the whole repository is sent as the build context.
+- Docker Desktop or Docker Engine, running, with BuildKit (the default builder), which reads the `Dockerfile.dockerignore` files. Without it, the whole repository is sent as the build context. GitHub Codespaces and the Dev Container run Docker inside the container (the `docker-in-docker` feature).
 - Enough disk and network for the .NET SDK and ASP.NET base images and the NuGet packages.
 - `linux/amd64` images: azd builds with `--platform linux/amd64` by default. On Apple silicon, Docker builds them with emulation, which is slower.
 - The right to push to the environment's registry. The Owner role that setup needs covers it in the registry's default permissions mode (see [RBAC in `infra/README.md`](../infra/README.md#rbac)), and azd signs in to the registry with your azd account.
 - Network access from your machine to the registry. The template keeps its public endpoint on.
 
-`scripts/01-validate` expects `remoteBuild: true` for both services. After the change, its configuration check reports `azure.yaml: services.contoso-travel.docker should be ...`, and setup, which runs `01-validate` first, stops there. Deploy with `azd up` for the first environment, and with `azd deploy` or steps 08 to 11 afterwards; those don't run `01-validate`. Set `remoteBuild: true` again before you commit. The verified runs used remote builds only.
+`scripts/01-validate` accepts `remoteBuild: true` or `false`, as long as both services use the same value; otherwise its configuration check reports `azure.yaml: services.web.docker should be ...`. This repository keeps `remoteBuild: true`, and the verified runs used remote builds only.
 
 ## Safety
 

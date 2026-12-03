@@ -179,13 +179,19 @@ and then builds locally, or fails when Docker isn't available:
 Azure Container Registry refused the remote build, and local fallback could not start because Docker is unavailable.
 ```
 
+Or preflight stops before setup or `azd provision` creates anything:
+
+```text
+Image builds: this subscription runs on credits (offer FreeTrial_2014-09-01, spending limit On), and ACR Tasks don't run on free credits. Set remoteBuild: false for both services in azure.yaml so azd builds the images locally with Docker, then start Docker and try again. See "Container images and ACR Tasks" in scripts/README.md.
+```
+
 ### Cause
 
 Both services in `azure.yaml` set `docker.remoteBuild: true`, so azd uploads the build context and builds the image with ACR Tasks in the environment's registry. Subscriptions funded by Azure free credits (Free Trial, Azure for Students, promotional credits) can't run ACR Tasks, and the registry refuses the run with `TasksOperationsNotAllowed`. azd 1.40.0 then falls back to a local Docker build and push. Other remote build failures, such as a failing `dotnet publish`, don't fall back; read the build log azd prints.
 
 ### Fix
 
-Start Docker Desktop or Docker Engine and run the same command again; `azure.yaml` stays as it is. To always build locally, set `remoteBuild: false` on both services. [Container images and ACR Tasks in `scripts/README.md`](../scripts/README.md#container-images-and-acr-tasks) shows the exact change, what a local build needs (BuildKit, `linux/amd64`, push rights to the registry), and why setup's validation then stops. A pay-as-you-go subscription runs ACR Tasks.
+Start Docker Desktop or Docker Engine and run the same command again; `azure.yaml` stays as it is. GitHub Codespaces and the Dev Container run Docker inside the container. To always build locally, set `remoteBuild: false` on both services; preflight asks for this when the subscription runs on credits. [Container images and ACR Tasks in `scripts/README.md`](../scripts/README.md#container-images-and-acr-tasks) shows the exact change and what a local build needs (BuildKit, `linux/amd64`, push rights to the registry). A pay-as-you-go subscription runs ACR Tasks.
 
 <br/>
 

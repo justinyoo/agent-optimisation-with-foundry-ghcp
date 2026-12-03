@@ -194,7 +194,7 @@ contoso-travel (the agent)
     - Azure Developer CLI (azd) 1.40.0 or later, with the extensions that [`azure.yaml`](../azure.yaml) lists under `requiredVersions`: `azure.ai.agents`, `azure.ai.projects`, and `azure.ai.finetune`. Install each one with `azd extension install <id>`;
     - Git, and either bash 3.2 or later (macOS, Linux, WSL) or, on Windows, PowerShell 7.6 or later. [`scripts/README.md`](../scripts/README.md#shells) shows how to install PowerShell.
 
-  Both images are built in Azure Container Registry with ACR Tasks, so you usually don't need Docker. Subscriptions funded by Azure free credits can't run ACR Tasks; azd then builds the images locally, which needs Docker. See [troubleshooting](../docs/troubleshooting.md#image-builds-fail-because-acr-tasks-are-unavailable).
+  Both images are built in Azure Container Registry with ACR Tasks, so you usually don't need Docker. Subscriptions that run on free credits can't run ACR Tasks: for those, setup's preflight stops before creating anything and asks you to set `remoteBuild: false` for both services in [`azure.yaml`](../azure.yaml), so azd builds the images locally with Docker. GitHub Codespaces and the Dev Container include Docker. See [Container images and ACR Tasks](../scripts/README.md#container-images-and-acr-tasks).
 
 Check your tools whenever you like. Nothing here touches Azure:
 
@@ -239,7 +239,7 @@ pwsh -File scripts/02-setup.ps1
 
 Setup checks the repository first (it runs `scripts/01-validate` for you), signs you in to Azure CLI and azd only if you aren't already, and suggests your current subscription and `eastus2`. Press Enter to accept each one, then confirm. It then:
 
-- runs preflight, which checks that every model and enough quota are available before creating anything;
+- runs preflight, which checks before creating anything that every model and enough quota are available, and that a subscription on free credits builds the images locally;
 - creates the azd environment `contoso-travel-NNNNNN`, with a random six-digit suffix;
 - runs `azd up`, which creates the resource group `rg-contoso-travel-NNNNNN` with all five model deployments, monitoring, a container registry, the concierge as **v1**, and the portal. Both images are built in the registry, so nothing needs deploying by hand later;
 - checks the deployment, the same way step 2 does.

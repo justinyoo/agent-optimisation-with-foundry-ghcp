@@ -8,7 +8,7 @@
 | [`validate-questions.cs`](validate-questions.cs) | 01 | Checks the three question sets: sizes, levels, practice rows, no shared questions, test-only scenarios, and the portal prompts in [`data/portal-prompts.json`](../../data/portal-prompts.json). | Nothing. |
 | [`validate-fixtures.cs`](validate-fixtures.cs) | 01 | Checks fixture IDs, dates, references, policy rules, receipt totals, currency conversion, and the receipt images. | Nothing. |
 | [`generate-receipts.cs`](generate-receipts.cs) | You | Rebuilds the synthetic receipt images from the receipt JSON, with the fonts in [`assets/fonts/`](assets/fonts/). | Rewrites `data/fixtures/receipts/REC-*.png`. |
-| [`preflight.cs`](preflight.cs) | `scripts/preflight`, 02, `preprovision` hook | Checks the toolchain, both sign-ins, the subscription, and the region's model catalog and quota. | Nothing. |
+| [`preflight.cs`](preflight.cs) | `scripts/preflight`, 02, `preprovision` hook | Checks the toolchain, both sign-ins, the subscription, and the region's model catalog and quota, and that a subscription that runs on credits builds the images locally. | Nothing. |
 | [`config-info.cs`](config-info.cs) | Most steps, `preprovision` and `postdeploy` hooks | Reads what a version label recorded in the azd environment and what a `.agent_configs` folder deploys, including its instruction SHA. | Nothing. |
 | [`foundry-ready.cs`](foundry-ready.cs) | `postprovision` hook | Waits up to 10 minutes until the Foundry project's data plane accepts you. | Nothing. |
 | [`agent-status.cs`](agent-status.cs) | Steps 08, 09, and 11, `postdeploy` hook | Reports the agent's latest and live versions and the Hosted Agent identity. | Nothing. |
