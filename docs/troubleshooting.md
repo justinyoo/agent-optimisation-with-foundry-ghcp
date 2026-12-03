@@ -58,12 +58,18 @@ Every `.ps1` in `scripts/` and `infra/hooks/` starts with `#Requires -Version 7.
 
 ### Fix
 
-Install PowerShell 7.6 or later, check it with `pwsh --version`, and start the scripts with `pwsh -File`, which works from Windows PowerShell and Command Prompt too:
+Install PowerShell 7.6 or later:
 
 ```powershell
 # PowerShell
 winget install --id Microsoft.PowerShell --source winget
-pwsh -File scripts/02-setup.ps1
+```
+
+Then open PowerShell 7 (`pwsh`) in a new terminal, check that `pwsh --version` shows 7.6 or later, and run the script there:
+
+```powershell
+# PowerShell
+./scripts/02-setup.ps1
 ```
 
 On macOS and Linux, see [Shells in `scripts/README.md`](../scripts/README.md#shells); there you can also run the bash scripts. In VS Code, pick **PowerShell** (not **Windows PowerShell**) as the terminal profile.

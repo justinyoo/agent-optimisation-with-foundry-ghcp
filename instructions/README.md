@@ -839,7 +839,7 @@ It shows the subscription, the environment, and the resource group, asks you to 
 |---|---|
 | Setup stops partway | Run it again with the suffix it prints: `./scripts/02-setup.sh --suffix NNNNNN` or `./scripts/02-setup.ps1 -Suffix NNNNNN`. |
 | Step 2 says a model is missing | Rerun setup with the same suffix; it fills in what's missing. |
-| A `.ps1` script stops with a `#requires` error | You ran it in Windows PowerShell 5.1 or an older PowerShell 7. Install PowerShell 7.6 or later and run the command in it (`pwsh`), or start the script with `pwsh -File` from any shell; see [`scripts/README.md`](../scripts/README.md#shells). |
+| A `.ps1` script stops with a `#requires` error | You ran it in Windows PowerShell 5.1 or an older PowerShell 7. Install PowerShell 7.6 or later, open it (`pwsh`), and run the command there; see [`scripts/README.md`](../scripts/README.md#shells). |
 | `scripts/01-validate` names a tool that is missing or too old | Install or upgrade the tool it names, with the command it prints, then run it again. |
 | Insights can't start | Rerun step 2, make sure step 3 ran recently, then try step 4 with `--lookback-hours 6` (PowerShell: `-LookbackHours 6`). |
 | A step says a label "has not been built yet" | Run the step that builds it (see [The versions you'll build](#the-versions-youll-build)). |
