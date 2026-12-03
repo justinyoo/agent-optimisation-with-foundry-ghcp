@@ -1,8 +1,8 @@
 # Optimize agents with Microsoft Foundry and GitHub Copilot
 
-**Instructor guide, version 2**
+**Participant guide**
 
-This guide takes the Contoso Travel concierge from "it works" to "we know it's better, and we can keep making it better." Every step uses real Microsoft Foundry resources, so the results you see are your own.
+This guide takes the Contoso Travel concierge from "it works" to "we know it's better, and we can keep making it better." Every step uses real Microsoft Foundry resources, so the results you see are your own. If you lead the workshop for a group, also read the [facilitator notes](facilitator-notes.md).
 
 ## Start here: let GitHub Copilot lead you through it
 
@@ -27,7 +27,7 @@ Along the way, look for **💬 Ask Copilot** boxes. They're optional prompts tha
 
 ## Four Foundry features take center stage
 
-The whole session is built around four Microsoft Foundry features. Name them out loud when they appear.
+The whole workshop is built around four Microsoft Foundry features.
 
 | Feature | Act | What it does for us | Where you see it |
 |---|---|---|---|
@@ -42,7 +42,13 @@ They build on each other: **Insights** tells you *what* goes wrong, **Rubric Eva
 
 ## The story in one minute
 
-Contoso's travel concierge has to be **right** (follow travel policy), **fast enough**, and **affordable**. Models and requirements keep changing, so "good" has to be measured, not assumed. We go through four acts:
+Contoso has one travel concierge and three people who define success:
+
+- **Krystal, the traveler:** useful, policy-compliant travel help.
+- **Andre, the CFO:** quality he can defend, at a cost and speed he can live with.
+- **Lydia, the architect:** an improvement process that keeps up as models and requirements change.
+
+The concierge has to be **right** (follow travel policy), **fast enough**, and **affordable**. Models and requirements keep changing, so "good" has to be measured, not assumed. We go through four acts:
 
 | Act | The question | What you do |
 |---|---|---|
@@ -55,7 +61,7 @@ Behind all four acts is a simple loop: **look → understand → measure → cha
 
 ### The big idea: hill climbing
 
-This is the thread that ties the whole session together. Come back to it in every act.
+This is the thread that ties the whole workshop together. Every act comes back to it.
 
 Imagine climbing a hill in fog. You can't see the top, so you can't plan the whole route. What you *can* do is:
 
@@ -207,18 +213,7 @@ Run every command from the repository root. Everything these scripts make (answe
 > [!IMPORTANT]
 > These steps create resources that may cost money until you delete them. See [Clean up](#clean-up) for an Azure issue that can leave a Foundry account and its resource group behind.
 
----
-
-## What to do ahead of time
-
-Most steps involve waiting on the cloud. Do them the day before so the session is all about the story.
-
-| When | Steps | Result |
-|---|---|---|
-| **The day before** | 01 → 08 (09 if you show fine-tuning) | v1 and v2 built and scored; traces, Insights findings, and both scorecards ready. Submit fine-tuning early: in our run the job waited about an hour for GPUs before a 16-minute training. |
-| **A few hours before** | 10 → 11 → 07, then 11 `tools` → 07, then 10 again | v3 and v3-tools scored, and the second optimizer round's candidates waiting for review |
-| **On stage** | The portal, Foundry, `07-score compare`, `10-optimize status`, `11-promote` | You show and explain; nothing long-running |
-| **After** | 12 | Everything deleted |
+> **Plan for waiting:** most steps wait on the cloud. In our runs, Insights took about 15 minutes, scoring took 15 to 20 minutes per version, and a fine-tuning job waited about an hour for GPUs before a 16-minute training. Start long steps, such as fine-tuning, early.
 
 > **Tip:** run each numbered script once, in one terminal, and leave that terminal alone until it finishes. Typing in it can stop the script.
 
@@ -226,7 +221,7 @@ Most steps involve waiting on the cloud. Do them the day before so the session i
 
 ## Act 1: Make it work
 
-### Before the session
+### Build and check
 
 #### Step 1. Build everything
 
@@ -280,7 +275,7 @@ You want `Deployment validation: READY for rg-contoso-travel-NNNNNN.` Add `--ver
 
 > 💬 **Ask Copilot (optional):** *"Here's the output of step 2 with the verbose option: [paste]. In plain words, what did setup create, and does anything need attention before I start?"*
 
-### During the session
+### Try the portal
 
 Open the portal at the **Web URL** that setup printed (`azd env get-value WEB_URL` prints it again). Its header shows the **Hosted Agent runtime**: the agent, its active and latest version, the model, the configuration, and the instruction SHA, with a **LIVE** tag once the portal has reached the agent. Pick one of the four sample requests (it ticks the receipt fixtures it needs) and select **Review travel request**. After a minute or so, the right side shows:
 
@@ -307,15 +302,13 @@ Now ask something the samples don't cover, the way an employee would, for exampl
 
 > 💬 **Ask Copilot (optional):** *"Here's the banner and the reply from my own question: [paste]. Where do the banner and the reply disagree, and what does that suggest about how v1 handles policy?"*
 
-> **Say this:** "It works. We're on the hill. But does it work *every* time, and do we know *why* when it doesn't? One run can't tell us. Let's ask it a lot of questions."
-
 ---
 
 ## Act 2: Understand where it struggles
 
 > 🔍 **Spotlight: Insights.** One answer tells you little. Insights reads a hundred and tells you which problems keep coming back.
 
-### Before the session
+### Collect traces and findings
 
 #### Step 3. Ask v1 the exploring questions, three times each
 
@@ -351,15 +344,13 @@ This starts one Insights run over the last 3 hours of traces, using the `insight
 
 > 💬 **Ask Copilot (optional):** *"Read `.azure/<env>/insights/findings.json`. Explain each finding in one plain sentence, ranked by how many traces it covers. Which look like instruction problems, and which look like tool or data problems?"*
 
-### During the session
+### Read the traces and findings
 
 1. In Foundry, open **contoso-travel → Traces**. Pick one HERO trace and walk through it: the tool calls, the policy check, the booking attempt, and what came back.
-2. Open **Insights**. Read the findings aloud and point out how many traces each one covers.
+2. Open **Insights**. Read the findings and note how many traces each one covers.
 
-   Your wording may differ. Report what *your* run found.
-3. Show the summary from step 3 (`.azure/<env>/questions/exploring-v1-*.md`): how speed and tokens grow from easy to hard questions.
-
-> **Say this:** "Now we know *where* it struggles, so we know which directions might be uphill. But before we take a step, we need an altimeter: a way to tell whether a change actually helped."
+   The wording of the findings varies from run to run, so go by what *your* run found.
+3. Open the summary from step 3 (`.azure/<env>/questions/exploring-v1-*.md`) and look at how speed and tokens grow from easy to hard questions.
 
 ---
 
@@ -369,7 +360,7 @@ This starts one Insights run over the last 3 hours of traces, using the `insight
 >
 > 🔀 **Spotlight: Model Router.** The first change we measure: let Foundry pick the model per request.
 
-### Before the session
+### Measure and try one change at a time
 
 #### Step 5. Register the scorecard and see Rubric Evaluator draft one
 
@@ -527,18 +518,18 @@ You get three tables, also saved with a chart to `.azure/<env>/scores/summary.md
 
 > 💬 **Ask Copilot (optional):** *"Turn this `compare` output into a hill-climbing story: [paste]. For each attempt, did it go up, flat, or down from the best version so far, and what did that step teach us? Which differences are just noise? Did the policy dimensions hold?"*
 
-### During the session
+### Read the results
 
-1. Show the **Rubric Evaluator** in Foundry (**Evaluations → Evaluators**): `contoso-travel-scorecard-draft` next to `contoso-travel-scorecard`. Walk through the draft's dimensions, point out which ones trace back to an Insights finding rather than a generic template, and compare them with the locked scorecard that does the grading.
-2. Show v1's score on the testing questions. Explain that the testing questions are new to every version.
-3. Show the **Model Router** deployment in Foundry (**Models → `model-router`**) and explain v2 (one change: the model). Then v2-alt (one change: a smaller, trained model).
-4. Show the climb table and the staircase chart, and talk through them:
+1. Open the **Rubric Evaluator** in Foundry (**Evaluations → Evaluators**): `contoso-travel-scorecard-draft` next to `contoso-travel-scorecard`. Go through the draft's dimensions, find the ones that trace back to an Insights finding rather than a generic template, and compare them with the locked scorecard that does the grading.
+2. Look at v1's score on the testing questions. Remember that the testing questions are new to every version.
+3. Open the **Model Router** deployment in Foundry (**Models → `model-router`**). v2 makes one change from v1: the model. v2-alt makes one change too: a smaller, trained model.
+4. Open the climb table and the staircase chart, and read them this way:
    - **Up** means the whole 95% interval is above zero. A difference inside the wobble is **flat**, however good it looks.
    - **Better quality** is only better if the policy decisions stay right. Check the policy column and the weakest area.
    - **Faster or cheaper** is a win only when quality holds.
    - **Keeping v1** is a perfectly good outcome.
 
-   Then **tell it as a climb**: put v1's score on the board as "where we stand," then show v2 and v2-alt as two possible steps. Say which one went up, which one went down, and what that teaches you. A step that went down is still useful: you now know not to go that way for this workload.
+   Then **read it as a climb**: v1's score is where you stand, and v2 and v2-alt are two possible steps. Which one went up, which one went down, and what does that teach you? A step that went down is still useful: you now know not to go that way for this workload.
 5. When you've picked a version, switch the portal to it:
 
    ```bash
@@ -551,15 +542,13 @@ You get three tables, also saved with a chart to `.azure/<env>/scores/summary.md
 
    Start a new conversation in the portal to see it.
 
-> **Say this:** "We just did one step of hill climbing by hand. We knew where we stood, took one step at a time, measured with the same instrument, and kept only what went up. It works, but every step took us a lot of effort. What if we could take more steps, faster, without giving up control?"
-
 ---
 
 ## Act 4: Make it scale
 
 > ⚙️ **Spotlight: Agent Optimizer.** Tries instruction changes for you, measured with the same Rubric Evaluator. You stay the decision maker.
 
-### Before the session
+### Start the optimizer
 
 #### Step 10. Let Agent Optimizer try instruction changes
 
@@ -593,9 +582,9 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
 > 💬 **Ask Copilot (optional):** *"Here's the output of `10-optimize status`: [paste]. Compare the candidates with the baseline: which one gained most, what did each cost in tokens and time, and is any gain small enough to be noise?"*
 
-### During the session
+### Review, retest, and decide
 
-1. Show the optimizer job in Foundry, or the `status` output: four candidates, each with a practice score.
+1. Open the optimizer job in Foundry, or read the `status` output: four candidates, each with a practice score.
 
    > **The optimizer will recommend a shortcut, and we take a different path on purpose.** It stars its best candidate and suggests `azd ai agent optimize apply --candidate <ID>` followed by `azd deploy`. Foundry also shows a **Deploy best candidate** button. Both put the candidate straight into a new version. We don't use them, for three reasons:
    >
@@ -615,7 +604,7 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    pwsh -File scripts/10-optimize.ps1 apply -Candidate <candidate-id>
    ```
 
-   Open `src/agent/.agent_configs/<candidate-id>/instructions.md` next to `src/agent/.agent_configs/baseline/instructions.md` and talk through what changed. Ask out loud: does this make sense for Contoso? Would I sign off on this? A good check: **which Insights findings does this change address?**
+   Open `src/agent/.agent_configs/<candidate-id>/instructions.md` next to `src/agent/.agent_configs/baseline/instructions.md` and go through what changed. Ask yourself: does this make sense for Contoso? Would I sign off on this? A good check: **which Insights findings does this change address?**
 
    > 💬 **Ask Copilot (optional):** *"Compare `src/agent/.agent_configs/<candidate-id>/instructions.md` with `src/agent/.agent_configs/baseline/instructions.md`. List what changed, which findings in `.azure/<env>/insights/findings.json` each change addresses, which findings are still open, and whether any examples were copied from the practice questions."*
 3. Turn it into **v3** and retest it on the testing questions:
@@ -734,25 +723,21 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    A second round usually gains less than the first: the easy wins are taken. A flat v4 is a fine ending; the staircase shows where the climb leveled off.
 
-> **Say this:** "This is the same climb, automated. The optimizer proposes the steps and tests them on practice questions. We check each one with the same altimeter, the testing questions, before we move. The optimizer does the trying. A person does the deciding."
-
 ---
 
 ## Close: the punchline
 
-Wrap up by bringing it back to the three people from the start:
+Bring it back to the three people from [the story](#the-story-in-one-minute):
 
 - **Krystal** gets a concierge that keeps the policy decisions right, because no version goes live unless those decisions hold.
 - **Andre** gets numbers he can defend: quality, speed, and cost, measured the same way for every version.
 - **Lydia** gets a process, not a one-off fix. When a new model ships next month, she takes one more step up the same hill.
 
-Then deliver the line:
+> **The punchline:** You didn't come here to learn which model won today. That will change. You came to learn the climb: know where you stand, take one step, measure it the same way, keep it only if it goes up, and let automation take more steps while a person decides. That's the playbook.
 
-> **Say this:** "You didn't come here to learn which model won today. That will change. You came to learn the climb: know where you stand, take one step, measure it the same way, keep it only if it goes up, and let automation take more steps while a person decides. That's the playbook."
+Your results will differ from run to run. Here's what each outcome means:
 
-Your results will differ from run to run. Here's how to tell the story whatever happens:
-
-| What your scores show | How to tell it |
+| What your scores show | What it means |
 |---|---|
 | v2 (Model Router) went up | "Letting the router pick the model helped on this workload. One step, kept." |
 | v2-alt went up, or held quality at lower cost | "A smaller model taught from our best answers kept up. Andre likes this one." |

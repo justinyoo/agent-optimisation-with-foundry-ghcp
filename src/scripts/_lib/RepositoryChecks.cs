@@ -65,7 +65,7 @@ public static partial class RepositoryChecks
     public const string RequiresLine = "#Requires -Version 7.6";
 
     /// <summary>
-    /// The naming rules: the session code stays only in the session introduction of the root README.md.
+    /// The naming rules: the session code stays only in the root README.md, where it is part of the upstream repository's name.
     /// The patterns are built from parts so that this file does not match them.
     /// </summary>
     public static IReadOnlyList<NameRule> NameRules { get; } =
