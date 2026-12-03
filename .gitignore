@@ -451,3 +451,14 @@ src/agent/.agent_configs/cand_opt_*-student/
 # Local caches written by browser-automation and design-lint tools
 .playwright-mcp/
 .impeccable/
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# JetBrains Rider
+.idea/
+
+# Vim swap files
+*.swp

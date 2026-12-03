@@ -1,4 +1,22 @@
-delivery-resources/videos/*.mp4 filter=lfs diff=lfs merge=lfs -text
+# Store text files with LF line endings in the repository.
+* text=auto
+
+# Shell scripts keep LF, even in Windows checkouts.
 *.sh text eol=lf
+
 # azd ai agent optimize rewrites the agent configuration with LF; keep it LF so Windows checkouts don't show it as changed.
 src/agent/.agent_configs/** text eol=lf
+
+# Binary files: never diff them or convert their line endings.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.eot binary
