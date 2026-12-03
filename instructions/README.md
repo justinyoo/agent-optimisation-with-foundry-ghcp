@@ -21,7 +21,7 @@ Don't run commands that create, change, or delete cloud resources yourself. I'll
 
 Along the way, look for **💬 Ask Copilot** boxes. They're optional prompts that help you understand what a step produced: a summary, a comparison, or the story to tell. Replace `<env>` with your environment name (`contoso-travel-NNNNNN`).
 
-> **bash or PowerShell?** Every step shows two commands: one for bash (macOS, Linux, WSL, Codespaces, and the Dev Container) and one for PowerShell 7.6 or later (Windows). They do the same thing; run the one for your shell. Windows PowerShell 5.1 can't run the `.ps1` scripts. Options follow each shell's style, for example `--repeats 2` in bash and `-Repeats 2` in PowerShell. Where the text names a script on its own, such as `07-score compare`, run `bash scripts/07-score.sh compare` or `pwsh -File scripts/07-score.ps1 compare`.
+> **bash or PowerShell?** Every step shows two commands: one for zsh or bash (macOS, Linux, WSL, Codespaces, and the Dev Container) and one for PowerShell 7.6 or later (Windows). They do the same thing; run the one for your shell. Windows PowerShell 5.1 can't run the `.ps1` scripts, so on Windows, open PowerShell 7 (`pwsh`) and run the commands there. Options follow each shell's style, for example `--repeats 2` in bash and `-Repeats 2` in PowerShell. Where the text names a script on its own, such as `07-score compare`, run `./scripts/07-score.sh compare` or `./scripts/07-score.ps1 compare`.
 
 ---
 
@@ -200,12 +200,12 @@ Check your tools whenever you like. Nothing here touches Azure:
 
 ```bash
 # zsh/bash
-bash scripts/01-validate.sh --quick
+./scripts/01-validate.sh --quick
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/01-validate.ps1 -Quick
+./scripts/01-validate.ps1 -Quick
 ```
 
 It ends with `Local validation: READY.` A tool that is missing or too old is named with the command that fixes it. Setup runs the full check for you.
@@ -229,12 +229,12 @@ Run every command from the repository root. Everything these scripts make (answe
 
 ```bash
 # zsh/bash
-bash scripts/02-setup.sh
+./scripts/02-setup.sh
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/02-setup.ps1
+./scripts/02-setup.ps1
 ```
 
 Setup checks the repository first (it runs `scripts/01-validate` for you), signs you in to Azure CLI and azd only if you aren't already, and suggests your current subscription and `eastus2`. Press Enter to accept each one, then confirm. It then:
@@ -244,19 +244,19 @@ Setup checks the repository first (it runs `scripts/01-validate` for you), signs
 - runs `azd up`, which creates the resource group `rg-contoso-travel-NNNNNN` with all five model deployments, monitoring, a container registry, the concierge as **v1**, and the portal. Both images are built in the registry, so nothing needs deploying by hand later;
 - checks the deployment, the same way step 2 does.
 
-When it finishes, it prints the environment name, the resource group, v1's version number, and the portal's **Web URL**. The full log is in `.azure/<env>/setup.log`. If it stops partway, it prints a resume command that reuses the same environment, its subscription, and its region:
+When it finishes, it prints the environment name, the resource group, v1's version number, and the portal's **Web URL**. The full log is in `.azure/<env>/setup.log`. If it stops partway, run it again with the suffix it prints. That reuses the same environment, its subscription, and its region:
 
 ```bash
 # zsh/bash
-bash scripts/02-setup.sh --suffix NNNNNN
+./scripts/02-setup.sh --suffix NNNNNN
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/02-setup.ps1 -Suffix NNNNNN
+./scripts/02-setup.ps1 -Suffix NNNNNN
 ```
 
-Once v1 exists, setup runs `azd provision` and `azd deploy web` instead of `azd up`, so a rerun never builds a second agent version. To run without questions, pass the target and `--yes`, for example `bash scripts/02-setup.sh --subscription "<subscription-name-or-id>" --location eastus2 --yes` or `pwsh -File scripts/02-setup.ps1 -Subscription "<subscription-name-or-id>" -Location eastus2 -Yes`.
+Once v1 exists, setup runs `azd provision` and `azd deploy web` instead of `azd up`, so a rerun never builds a second agent version. To run without questions, pass the target and `--yes`, for example `./scripts/02-setup.sh --subscription "<subscription-name-or-id>" --location eastus2 --yes` or `./scripts/02-setup.ps1 -Subscription "<subscription-name-or-id>" -Location eastus2 -Yes`.
 
 > **Prefer plain azd?** `azd up` works on its own. Create an environment whose name is `contoso-travel-` plus six digits, with your subscription and region, then run `azd up`. The same commands work in bash and PowerShell:
 >
@@ -278,12 +278,12 @@ Once v1 exists, setup runs `azd provision` and `azd deploy web` instead of `azd 
 
 ```bash
 # zsh/bash
-bash scripts/03-check.sh
+./scripts/03-check.sh
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/03-check.ps1
+./scripts/03-check.ps1
 ```
 
 You want `Deployment validation: READY for rg-contoso-travel-NNNNNN.` Add `--verbose` (PowerShell: `-Verbose`) to see every check and its details: the models, the agent's live version, the portal's health and latest revision, the portal identity's roles and registry, the roles Insights needs, and the trace counts of the last 24 hours. The trace counts are information only; they never fail the check.
@@ -329,12 +329,12 @@ Now ask something the samples don't cover, the way an employee would, for exampl
 
 ```bash
 # zsh/bash
-bash scripts/04-run-questions.sh
+./scripts/04-run-questions.sh
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/04-run-questions.ps1
+./scripts/04-run-questions.ps1
 ```
 
 By default this asks **v1** all 36 exploring questions **3 times each**, each in a fresh conversation pinned to v1, so the portal is never switched. Asking more than once matters: a single run might be lucky or unlucky, while three runs show what v1 *usually* does. The script saves every answer, timing, and outcome under `.azure/<env>/questions/`, and prints a short summary by level (easy, medium, hard).
@@ -351,12 +351,12 @@ Wait a few minutes for the traces to arrive, then run:
 
 ```bash
 # zsh/bash
-bash scripts/05-insights.sh
+./scripts/05-insights.sh
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/05-insights.ps1
+./scripts/05-insights.ps1
 ```
 
 This starts one Insights run over the last 3 hours of traces, using the `insights-judge` model that setup already deployed. It prints the findings and saves them (without any IDs) to `.azure/<env>/insights/findings.json`, so the next step can use them. The run prints nothing while Insights works; ours took about 15 minutes. If your questions ran longer ago, add `--lookback-hours 6` (PowerShell: `-LookbackHours 6`).
@@ -385,12 +385,12 @@ This starts one Insights run over the last 3 hours of traces, using the `insight
 
 ```bash
 # zsh/bash
-bash scripts/06-scorecard.sh
+./scripts/06-scorecard.sh
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/06-scorecard.ps1
+./scripts/06-scorecard.ps1
 ```
 
 This uploads the exploring and testing questions to Foundry as the datasets `contoso-travel-exploring` and `contoso-travel-testing`, and registers the **locked scorecard**, [`data/scorecard.json`](../data/scorecard.json), as `contoso-travel-scorecard`. It's the altimeter for the whole climb: eight weighted dimensions (the right policy decision, checking before recommending, a grounded answer, numbers that add up, keeping the traveler's constraints, being honest about what's missing, dry runs only, and a clear answer) and a pass threshold of 0.7. It's the same in every environment, so scores from different runs mean the same thing.
@@ -414,12 +414,12 @@ In Foundry you'll see **"Generated with input-quality warnings: The agent has no
 
 ```bash
 # zsh/bash
-bash scripts/07-score.sh run --label v1
+./scripts/07-score.sh run --label v1
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/07-score.ps1 run -Label v1
+./scripts/07-score.ps1 run -Label v1
 ```
 
 This grades v1 on the **24 testing questions**, three times, with the locked scorecard and the `gpt-5.4-mini` judge. Each round is a Foundry evaluation that calls v1 by its version number. v1 has never seen these questions; they use cities and receipts that appear nowhere else. One round took 4 to 7 minutes in our runs, so the default three rounds take about 15 to 20 minutes per version; `--repeats 1` (`-Repeats 1`) is enough for a quick rehearsal.
@@ -430,14 +430,14 @@ This grades v1 on the **24 testing questions**, three times, with the locked sco
 
 ```bash
 # zsh/bash
-bash scripts/08-model-router.sh
-bash scripts/07-score.sh run --label v2
+./scripts/08-model-router.sh
+./scripts/07-score.sh run --label v2
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/08-model-router.ps1
-pwsh -File scripts/07-score.ps1 run -Label v2
+./scripts/08-model-router.ps1
+./scripts/07-score.ps1 run -Label v2
 ```
 
 Same instructions, same tools. The only change is that Model Router picks the model for each request. The portal stays on v1.
@@ -450,14 +450,14 @@ The default **Balanced** mode picks the cheapest model that's close in quality. 
 
 ```bash
 # zsh/bash
-bash scripts/08-model-router.sh --mode quality
-bash scripts/07-score.sh run --label v2-quality
+./scripts/08-model-router.sh --mode quality
+./scripts/07-score.sh run --label v2-quality
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/08-model-router.ps1 -Mode quality
-pwsh -File scripts/07-score.ps1 run -Label v2-quality
+./scripts/08-model-router.ps1 -Mode quality
+./scripts/07-score.ps1 run -Label v2-quality
 ```
 
 This creates a second router deployment, `model-router-quality` (capacity 300), and one agent version that uses it, labeled **v2-quality**. It's still one change from v1: only the model choice.
@@ -474,24 +474,24 @@ Ask the teacher (v1 by default) the 48 training questions:
 
 ```bash
 # zsh/bash
-bash scripts/09-fine-tune.sh generate
+./scripts/09-fine-tune.sh generate
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/09-fine-tune.ps1 generate
+./scripts/09-fine-tune.ps1 generate
 ```
 
 Wait a few minutes for traces, then collect the teacher's answers into a review sheet:
 
 ```bash
 # zsh/bash
-bash scripts/09-fine-tune.sh harvest
+./scripts/09-fine-tune.sh harvest
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/09-fine-tune.ps1 harvest
+./scripts/09-fine-tune.ps1 harvest
 ```
 
 Now **review**. Open `.azure/<env>/fine-tune/<teacher>/traces.review.jsonl`. Category and split are already filled in. For each answer you'd be happy to teach:
@@ -507,22 +507,22 @@ You need at least 30 training and 6 validation answers. The training answers mus
 
 ```bash
 # zsh/bash
-bash scripts/09-fine-tune.sh curate
-bash scripts/09-fine-tune.sh submit
-bash scripts/09-fine-tune.sh status
-bash scripts/09-fine-tune.sh deploy
-bash scripts/09-fine-tune.sh agent
-bash scripts/07-score.sh run --label v2-alt    # or: --label v3-student
+./scripts/09-fine-tune.sh curate
+./scripts/09-fine-tune.sh submit
+./scripts/09-fine-tune.sh status
+./scripts/09-fine-tune.sh deploy
+./scripts/09-fine-tune.sh agent
+./scripts/07-score.sh run --label v2-alt    # or: --label v3-student
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/09-fine-tune.ps1 curate
-pwsh -File scripts/09-fine-tune.ps1 submit
-pwsh -File scripts/09-fine-tune.ps1 status
-pwsh -File scripts/09-fine-tune.ps1 deploy
-pwsh -File scripts/09-fine-tune.ps1 agent
-pwsh -File scripts/07-score.ps1 run -Label v2-alt    # or: -Label v3-student
+./scripts/09-fine-tune.ps1 curate
+./scripts/09-fine-tune.ps1 submit
+./scripts/09-fine-tune.ps1 status
+./scripts/09-fine-tune.ps1 deploy
+./scripts/09-fine-tune.ps1 agent
+./scripts/07-score.ps1 run -Label v2-alt    # or: -Label v3-student
 ```
 
 The testing questions are never used for training; the curate step refuses to continue if one slips in. The student keeps its teacher's instructions and changes only the model, so it's one step from the teacher.
@@ -535,12 +535,12 @@ The testing questions are never used for training; the curate step refuses to co
 
 ```bash
 # zsh/bash
-bash scripts/07-score.sh compare
+./scripts/07-score.sh compare
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/07-score.ps1 compare
+./scripts/07-score.ps1 compare
 ```
 
 You get three tables, also saved with a chart to `.azure/<env>/scores/summary.md`:
@@ -569,12 +569,12 @@ You get three tables, also saved with a chart to `.azure/<env>/scores/summary.md
 
    ```bash
    # zsh/bash
-   bash scripts/11-promote.sh go-live --label v2
+   ./scripts/11-promote.sh go-live --label v2
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/11-promote.ps1 go-live -Label v2
+   ./scripts/11-promote.ps1 go-live -Label v2
    ```
 
    Start a new conversation in the portal to see it.
@@ -593,12 +593,12 @@ Start from the best version so far: the **Best so far** column in the last row o
 
 ```bash
 # zsh/bash
-bash scripts/10-optimize.sh submit --from-label v1
+./scripts/10-optimize.sh submit --from-label v1
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/10-optimize.ps1 submit -FromLabel v1
+./scripts/10-optimize.ps1 submit -FromLabel v1
 ```
 
 The optimizer proposes four instruction changes and tries each on the **24 practice questions** (8 per level), never on the testing questions. That keeps the testing questions a fair final check. It grades each candidate with the same locked scorecard, so its suggestions aim at the same dimensions step 07 measures.
@@ -609,14 +609,14 @@ The script records the job; check it once, or keep checking until it finishes:
 
 ```bash
 # zsh/bash
-bash scripts/10-optimize.sh status
-bash scripts/10-optimize.sh status --watch
+./scripts/10-optimize.sh status
+./scripts/10-optimize.sh status --watch
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/10-optimize.ps1 status
-pwsh -File scripts/10-optimize.ps1 status -Watch
+./scripts/10-optimize.ps1 status
+./scripts/10-optimize.ps1 status -Watch
 ```
 
 The job runs in Foundry, so you can close the terminal and come back. You'll also find it in Foundry under **contoso-travel → Optimize**.
@@ -639,12 +639,12 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    # zsh/bash
-   bash scripts/10-optimize.sh apply --candidate <candidate-id>
+   ./scripts/10-optimize.sh apply --candidate <candidate-id>
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/10-optimize.ps1 apply -Candidate <candidate-id>
+   ./scripts/10-optimize.ps1 apply -Candidate <candidate-id>
    ```
 
    Open `src/agent/.agent_configs/<candidate-id>/instructions.md` next to `src/agent/.agent_configs/baseline/instructions.md` and go through what changed. Ask yourself: does this make sense for Contoso? Would I sign off on this? A good check: **which Insights findings does this change address?**
@@ -654,28 +654,28 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    # zsh/bash
-   bash scripts/11-promote.sh deploy --candidate <candidate-id>
-   bash scripts/07-score.sh run --label v3
-   bash scripts/07-score.sh compare
+   ./scripts/11-promote.sh deploy --candidate <candidate-id>
+   ./scripts/07-score.sh run --label v3
+   ./scripts/07-score.sh compare
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/11-promote.ps1 deploy -Candidate <candidate-id>
-   pwsh -File scripts/07-score.ps1 run -Label v3
-   pwsh -File scripts/07-score.ps1 compare
+   ./scripts/11-promote.ps1 deploy -Candidate <candidate-id>
+   ./scripts/07-score.ps1 run -Label v3
+   ./scripts/07-score.ps1 compare
    ```
 
 4. Decide. If the climb table calls v3 the **new best** (up, with the policy dimensions held), put it live:
 
    ```bash
    # zsh/bash
-   bash scripts/11-promote.sh go-live --label v3
+   ./scripts/11-promote.sh go-live --label v3
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/11-promote.ps1 go-live -Label v3
+   ./scripts/11-promote.ps1 go-live -Label v3
    ```
 
    If not, keep what you have. That's the system working, not failing.
@@ -686,16 +686,16 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    # zsh/bash
-   bash scripts/11-promote.sh router
-   bash scripts/07-score.sh run --label v3-router
-   bash scripts/07-score.sh compare
+   ./scripts/11-promote.sh router
+   ./scripts/07-score.sh run --label v3-router
+   ./scripts/07-score.sh compare
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/11-promote.ps1 router
-   pwsh -File scripts/07-score.ps1 run -Label v3-router
-   pwsh -File scripts/07-score.ps1 compare
+   ./scripts/11-promote.ps1 router
+   ./scripts/07-score.ps1 run -Label v3-router
+   ./scripts/07-score.ps1 compare
    ```
 
    If v3-router keeps v3's quality at a lower cost, that's the best of both levers: better instructions *and* a cheaper model mix.
@@ -706,12 +706,12 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    # zsh/bash
-   bash scripts/11-promote.sh go-live --label <the label that was live>
+   ./scripts/11-promote.sh go-live --label <the label that was live>
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/11-promote.ps1 go-live -Label <the label that was live>
+   ./scripts/11-promote.ps1 go-live -Label <the label that was live>
    ```
 
    The smoke test question doesn't give a departure date, so "no lead-time rule returned" is a normal answer there, not a failure.
@@ -720,14 +720,14 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    # zsh/bash
-   bash scripts/04-run-questions.sh --label v3 --repeats 1 --parallel 3
-   bash scripts/05-insights.sh --label v3 --lookback-hours 1
+   ./scripts/04-run-questions.sh --label v3 --repeats 1 --parallel 3
+   ./scripts/05-insights.sh --label v3 --lookback-hours 1
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/04-run-questions.ps1 -Label v3 -Repeats 1 -Parallel 3
-   pwsh -File scripts/05-insights.ps1 -Label v3 -LookbackHours 1
+   ./scripts/04-run-questions.ps1 -Label v3 -Repeats 1 -Parallel 3
+   ./scripts/05-insights.ps1 -Label v3 -LookbackHours 1
    ```
 
    Start the scan right after the questions finish, so the 1-hour window holds only v3's traces. Findings save to `findings-v3.json`, next to v1's. Compare the two lists: which findings disappeared, which shrank, which remain. One pass is enough here; Insights was the most expensive step in our run.
@@ -740,16 +740,16 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    # zsh/bash
-   bash scripts/11-promote.sh tools
-   bash scripts/07-score.sh run --label v3-tools
-   bash scripts/07-score.sh compare
+   ./scripts/11-promote.sh tools
+   ./scripts/07-score.sh run --label v3-tools
+   ./scripts/07-score.sh compare
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/11-promote.ps1 tools
-   pwsh -File scripts/07-score.ps1 run -Label v3-tools
-   pwsh -File scripts/07-score.ps1 compare
+   ./scripts/11-promote.ps1 tools
+   ./scripts/07-score.ps1 run -Label v3-tools
+   ./scripts/07-score.ps1 compare
    ```
 
    Versions already built keep the toolset they were deployed with, so earlier scores stay valid. If v3-tools holds up, it's also the better fine-tuning teacher (step 8 with `--teacher-label v3-tools`, or `-TeacherLabel v3-tools` in PowerShell). Want to add a tool fix of your own? Change toolset 2 in `ContosoTools.cs` before you run `tools`, and run `dotnet test --solution ContosoTravel.slnx` first; once v3-tools exists, `tools` reuses it.
@@ -760,22 +760,22 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 
    ```bash
    # zsh/bash
-   bash scripts/10-optimize.sh submit --from-label v3-tools
-   bash scripts/10-optimize.sh status --watch
-   bash scripts/10-optimize.sh apply --candidate <candidate-id>
-   bash scripts/11-promote.sh deploy --candidate <candidate-id> --label v4
-   bash scripts/07-score.sh run --label v4
-   bash scripts/07-score.sh compare
+   ./scripts/10-optimize.sh submit --from-label v3-tools
+   ./scripts/10-optimize.sh status --watch
+   ./scripts/10-optimize.sh apply --candidate <candidate-id>
+   ./scripts/11-promote.sh deploy --candidate <candidate-id> --label v4
+   ./scripts/07-score.sh run --label v4
+   ./scripts/07-score.sh compare
    ```
 
    ```powershell
    # PowerShell
-   pwsh -File scripts/10-optimize.ps1 submit -FromLabel v3-tools
-   pwsh -File scripts/10-optimize.ps1 status -Watch
-   pwsh -File scripts/10-optimize.ps1 apply -Candidate <candidate-id>
-   pwsh -File scripts/11-promote.ps1 deploy -Candidate <candidate-id> -Label v4
-   pwsh -File scripts/07-score.ps1 run -Label v4
-   pwsh -File scripts/07-score.ps1 compare
+   ./scripts/10-optimize.ps1 submit -FromLabel v3-tools
+   ./scripts/10-optimize.ps1 status -Watch
+   ./scripts/10-optimize.ps1 apply -Candidate <candidate-id>
+   ./scripts/11-promote.ps1 deploy -Candidate <candidate-id> -Label v4
+   ./scripts/07-score.ps1 run -Label v4
+   ./scripts/07-score.ps1 compare
    ```
 
    A second round usually gains less than the first: the easy wins are taken. A flat v4 is a fine ending; the staircase shows where the climb leveled off.
@@ -818,12 +818,12 @@ Every row is a good ending. The only bad ending is skipping the measurement.
 
 ```bash
 # zsh/bash
-bash scripts/12-teardown.sh
+./scripts/12-teardown.sh
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/12-teardown.ps1
+./scripts/12-teardown.ps1
 ```
 
 It shows the subscription, the environment, and the resource group, asks you to type the group's full name, and then asks once more before it runs `azd down --force --purge`. Before azd deletes anything, the `predown` hook deletes every model deployment, because Azure won't delete a Foundry account that still has one. Azure can take up to an hour to delete the resource group. When it's gone, the script prints `Deleted and purged rg-contoso-travel-NNNNNN.`
@@ -837,9 +837,9 @@ It shows the subscription, the environment, and the resource group, asks you to 
 
 | What you see | What to do |
 |---|---|
-| Setup stops partway | Rerun the resume command it prints: `bash scripts/02-setup.sh --suffix NNNNNN` or `pwsh -File scripts/02-setup.ps1 -Suffix NNNNNN`. |
+| Setup stops partway | Run it again with the suffix it prints: `./scripts/02-setup.sh --suffix NNNNNN` or `./scripts/02-setup.ps1 -Suffix NNNNNN`. |
 | Step 2 says a model is missing | Rerun setup with the same suffix; it fills in what's missing. |
-| A `.ps1` script stops with a `#requires` error | You started it from Windows PowerShell 5.1 or an older PowerShell 7. Install PowerShell 7.6 or later and run it with `pwsh -File`; see [`scripts/README.md`](../scripts/README.md#shells). |
+| A `.ps1` script stops with a `#requires` error | You ran it in Windows PowerShell 5.1 or an older PowerShell 7. Install PowerShell 7.6 or later and run the command in it (`pwsh`), or start the script with `pwsh -File` from any shell; see [`scripts/README.md`](../scripts/README.md#shells). |
 | `scripts/01-validate` names a tool that is missing or too old | Install or upgrade the tool it names, with the command it prints, then run it again. |
 | Insights can't start | Rerun step 2, make sure step 3 ran recently, then try step 4 with `--lookback-hours 6` (PowerShell: `-LookbackHours 6`). |
 | A step says a label "has not been built yet" | Run the step that builds it (see [The versions you'll build](#the-versions-youll-build)). |

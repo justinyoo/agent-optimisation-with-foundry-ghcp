@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Run the commands from the repository root. Where bash and PowerShell differ, both are shown; the step scripts are listed by number, for example step 03 is `bash scripts/03-check.sh` or `pwsh -File scripts/03-check.ps1`.
+Run the commands from the repository root. Where bash and PowerShell differ, both are shown; the step scripts are listed by number, for example step 03 is `./scripts/03-check.sh` or, in PowerShell 7, `./scripts/03-check.ps1`.
 
 As the workshop evolves, record reproducible failures and verified fixes here. Include the symptom, root cause, validation evidence, and automation that prevents recurrence. Do not record credentials, connection strings, access tokens, or sensitive trace content.
 
@@ -219,12 +219,12 @@ Resume the same environment; don't create another one:
 
 ```bash
 # zsh/bash
-bash scripts/02-setup.sh --suffix NNNNNN
+./scripts/02-setup.sh --suffix NNNNNN
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/02-setup.ps1 -Suffix NNNNNN
+./scripts/02-setup.ps1 -Suffix NNNNNN
 ```
 
 The environment keeps its subscription and region. Provisioning is idempotent, and the hook waits again before the agent deploy.
