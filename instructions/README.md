@@ -199,10 +199,12 @@ contoso-travel (the agent)
 Check your tools whenever you like. Nothing here touches Azure:
 
 ```bash
+# zsh/bash
 bash scripts/01-validate.sh --quick
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/01-validate.ps1 -Quick
 ```
 
@@ -226,10 +228,12 @@ Run every command from the repository root. Everything these scripts make (answe
 #### Step 1. Build everything
 
 ```bash
+# zsh/bash
 bash scripts/02-setup.sh
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/02-setup.ps1
 ```
 
@@ -243,10 +247,12 @@ Setup checks the repository first (it runs `scripts/01-validate` for you), signs
 When it finishes, it prints the environment name, the resource group, v1's version number, and the portal's **Web URL**. The full log is in `.azure/<env>/setup.log`. If it stops partway, it prints a resume command that reuses the same environment, its subscription, and its region:
 
 ```bash
+# zsh/bash
 bash scripts/02-setup.sh --suffix NNNNNN
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/02-setup.ps1 -Suffix NNNNNN
 ```
 
@@ -255,6 +261,13 @@ Once v1 exists, setup runs `azd provision` and `azd deploy web` instead of `azd 
 > **Prefer plain azd?** `azd up` works on its own. Create an environment whose name is `contoso-travel-` plus six digits, with your subscription and region, then run `azd up`. The same commands work in bash and PowerShell:
 >
 > ```bash
+> # zsh/bash
+> azd env new contoso-travel-123456 --subscription <subscription-id> --location eastus2
+> azd up
+> ```
+>
+> ```powershell
+> # PowerShell
 > azd env new contoso-travel-123456 --subscription <subscription-id> --location eastus2
 > azd up
 > ```
@@ -264,10 +277,12 @@ Once v1 exists, setup runs `azd provision` and `azd deploy web` instead of `azd 
 #### Step 2. Check that everything is healthy
 
 ```bash
+# zsh/bash
 bash scripts/03-check.sh
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/03-check.ps1
 ```
 
@@ -313,10 +328,12 @@ Now ask something the samples don't cover, the way an employee would, for exampl
 #### Step 3. Ask v1 the exploring questions, three times each
 
 ```bash
+# zsh/bash
 bash scripts/04-run-questions.sh
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/04-run-questions.ps1
 ```
 
@@ -333,10 +350,12 @@ Short on prep time? Use `--repeats 2` (`-Repeats 2`). Each question still gets m
 Wait a few minutes for the traces to arrive, then run:
 
 ```bash
+# zsh/bash
 bash scripts/05-insights.sh
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/05-insights.ps1
 ```
 
@@ -365,10 +384,12 @@ This starts one Insights run over the last 3 hours of traces, using the `insight
 #### Step 5. Register the scorecard and see Rubric Evaluator draft one
 
 ```bash
+# zsh/bash
 bash scripts/06-scorecard.sh
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/06-scorecard.ps1
 ```
 
@@ -392,10 +413,12 @@ In Foundry you'll see **"Generated with input-quality warnings: The agent has no
 #### Step 6. Score v1
 
 ```bash
+# zsh/bash
 bash scripts/07-score.sh run --label v1
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/07-score.ps1 run -Label v1
 ```
 
@@ -406,11 +429,13 @@ This grades v1 on the **24 testing questions**, three times, with the locked sco
 #### Step 7. Build and score v2 with Model Router
 
 ```bash
+# zsh/bash
 bash scripts/08-model-router.sh
 bash scripts/07-score.sh run --label v2
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/08-model-router.ps1
 pwsh -File scripts/07-score.ps1 run -Label v2
 ```
@@ -424,11 +449,13 @@ Same instructions, same tools. The only change is that Model Router picks the mo
 The default **Balanced** mode picks the cheapest model that's close in quality. If v2 is cheaper but scores worse on hard questions, try **Quality** mode, which picks the strongest model for each prompt:
 
 ```bash
+# zsh/bash
 bash scripts/08-model-router.sh --mode quality
 bash scripts/07-score.sh run --label v2-quality
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/08-model-router.ps1 -Mode quality
 pwsh -File scripts/07-score.ps1 run -Label v2-quality
 ```
@@ -446,20 +473,24 @@ This one has a few steps because a person has to approve what the model learns f
 Ask the teacher (v1 by default) the 48 training questions:
 
 ```bash
+# zsh/bash
 bash scripts/09-fine-tune.sh generate
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/09-fine-tune.ps1 generate
 ```
 
 Wait a few minutes for traces, then collect the teacher's answers into a review sheet:
 
 ```bash
+# zsh/bash
 bash scripts/09-fine-tune.sh harvest
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/09-fine-tune.ps1 harvest
 ```
 
@@ -475,6 +506,7 @@ Now **review**. Open `.azure/<env>/fine-tune/<teacher>/traces.review.jsonl`. Cat
 You need at least 30 training and 6 validation answers. The training answers must also cover every category with at least the minimum in [`data/fine-tuning-review.json`](../data/fine-tuning-review.json): 8 `compliant_planning`, 4 `refusal`, 4 `receipts`, 5 `accessibility`, and 4 `numbers`; `curate` names any category that falls short. Refusals are the tightest: only 6 of the training questions are refusals, so if the teacher skipped the policy check on several of them, you may have to accept a refusal that recommends nothing, or teach from a teacher that checks first. If the teacher got a question wrong, leave it out; teaching a mistake makes the student worse. Then check your review and build the files, start the training job, check on it later, deploy the model once it says `succeeded`, create v2-alt (or v3-student), and score it:
 
 ```bash
+# zsh/bash
 bash scripts/09-fine-tune.sh curate
 bash scripts/09-fine-tune.sh submit
 bash scripts/09-fine-tune.sh status
@@ -484,6 +516,7 @@ bash scripts/07-score.sh run --label v2-alt    # or: --label v3-student
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/09-fine-tune.ps1 curate
 pwsh -File scripts/09-fine-tune.ps1 submit
 pwsh -File scripts/09-fine-tune.ps1 status
@@ -501,10 +534,12 @@ The testing questions are never used for training; the curate step refuses to co
 #### Step 9. Compare
 
 ```bash
+# zsh/bash
 bash scripts/07-score.sh compare
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/07-score.ps1 compare
 ```
 
@@ -533,10 +568,12 @@ You get three tables, also saved with a chart to `.azure/<env>/scores/summary.md
 5. When you've picked a version, switch the portal to it:
 
    ```bash
+   # zsh/bash
    bash scripts/11-promote.sh go-live --label v2
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/11-promote.ps1 go-live -Label v2
    ```
 
@@ -555,10 +592,12 @@ You get three tables, also saved with a chart to `.azure/<env>/scores/summary.md
 Start from the best version so far: the **Best so far** column in the last row of the climb table. After Act 3 that's usually v1:
 
 ```bash
+# zsh/bash
 bash scripts/10-optimize.sh submit --from-label v1
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/10-optimize.ps1 submit -FromLabel v1
 ```
 
@@ -569,11 +608,13 @@ The script writes the optimization request to `src/agent/.eval-practice/request.
 The script records the job; check it once, or keep checking until it finishes:
 
 ```bash
+# zsh/bash
 bash scripts/10-optimize.sh status
 bash scripts/10-optimize.sh status --watch
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/10-optimize.ps1 status
 pwsh -File scripts/10-optimize.ps1 status -Watch
 ```
@@ -597,10 +638,12 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 2. Pick the candidate you trust and download it:
 
    ```bash
+   # zsh/bash
    bash scripts/10-optimize.sh apply --candidate <candidate-id>
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/10-optimize.ps1 apply -Candidate <candidate-id>
    ```
 
@@ -610,12 +653,14 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 3. Turn it into **v3** and retest it on the testing questions:
 
    ```bash
+   # zsh/bash
    bash scripts/11-promote.sh deploy --candidate <candidate-id>
    bash scripts/07-score.sh run --label v3
    bash scripts/07-score.sh compare
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/11-promote.ps1 deploy -Candidate <candidate-id>
    pwsh -File scripts/07-score.ps1 run -Label v3
    pwsh -File scripts/07-score.ps1 compare
@@ -624,10 +669,12 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 4. Decide. If the climb table calls v3 the **new best** (up, with the policy dimensions held), put it live:
 
    ```bash
+   # zsh/bash
    bash scripts/11-promote.sh go-live --label v3
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/11-promote.ps1 go-live -Label v3
    ```
 
@@ -638,12 +685,14 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 5. **Optional: put the improved instructions back on Model Router (v3-router).** If Model Router was cheaper but weaker in Act 3, the weakness may have been the instructions, not the router. Now that v3 has better instructions, try them on Model Router. It's one change from v3, the model:
 
    ```bash
+   # zsh/bash
    bash scripts/11-promote.sh router
    bash scripts/07-score.sh run --label v3-router
    bash scripts/07-score.sh compare
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/11-promote.ps1 router
    pwsh -File scripts/07-score.ps1 run -Label v3-router
    pwsh -File scripts/07-score.ps1 compare
@@ -656,10 +705,12 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    The `router` command finishes by pointing the portal back at the version that was live before. Run it once, in one terminal. If it stops early (for example, with `DeploymentActive` because another deploy is still running), put the live version back yourself before scoring:
 
    ```bash
+   # zsh/bash
    bash scripts/11-promote.sh go-live --label <the label that was live>
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/11-promote.ps1 go-live -Label <the label that was live>
    ```
 
@@ -668,11 +719,13 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 6. **Optional: check with Insights again.** The scorecard tells you *how much* better v3 is. Insights tells you *which problems went away*. Ask v3 the exploring questions once, then run a short Insights scan over just those traces:
 
    ```bash
+   # zsh/bash
    bash scripts/04-run-questions.sh --label v3 --repeats 1 --parallel 3
    bash scripts/05-insights.sh --label v3 --lookback-hours 1
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/04-run-questions.ps1 -Label v3 -Repeats 1 -Parallel 3
    pwsh -File scripts/05-insights.ps1 -Label v3 -LookbackHours 1
    ```
@@ -686,12 +739,14 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 7. **Fix the tools (v3-tools).** Instructions can only do so much. Look at what the traces and the Insights findings say about the tools: prices without a currency, searches that come back empty because the agent guessed a code the fixtures don't use, a connection the agent can't check, trip lengths it has to work out on its own. **Toolset 2** in [`src/agent/ContosoTravel.Agent.Tools/`](../src/agent/ContosoTravel.Agent.Tools/) fixes those: every price carries its currency, a search for an unknown place says so and lists the places the fixtures know, `check_connection` checks a layover, and itineraries and bookings count hotel nights and car days. The policy checks are the same in both toolsets. Build v3 again with only the tools changed, and score it:
 
    ```bash
+   # zsh/bash
    bash scripts/11-promote.sh tools
    bash scripts/07-score.sh run --label v3-tools
    bash scripts/07-score.sh compare
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/11-promote.ps1 tools
    pwsh -File scripts/07-score.ps1 run -Label v3-tools
    pwsh -File scripts/07-score.ps1 compare
@@ -704,6 +759,7 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
 8. **Climb again (v4).** Run the optimizer a second time, from the best version so far (often v3-tools). It starts a new job; the first round's files stay under `.azure/<env>/optimizer/runs/`. Review the candidates the same way, then deploy the one you trust as **v4**. It keeps the toolset of the version it started from:
 
    ```bash
+   # zsh/bash
    bash scripts/10-optimize.sh submit --from-label v3-tools
    bash scripts/10-optimize.sh status --watch
    bash scripts/10-optimize.sh apply --candidate <candidate-id>
@@ -713,6 +769,7 @@ The job runs in Foundry, so you can close the terminal and come back. You'll als
    ```
 
    ```powershell
+   # PowerShell
    pwsh -File scripts/10-optimize.ps1 submit -FromLabel v3-tools
    pwsh -File scripts/10-optimize.ps1 status -Watch
    pwsh -File scripts/10-optimize.ps1 apply -Candidate <candidate-id>
@@ -760,10 +817,12 @@ Every row is a good ending. The only bad ending is skipping the measurement.
 ## Clean up
 
 ```bash
+# zsh/bash
 bash scripts/12-teardown.sh
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/12-teardown.ps1
 ```
 

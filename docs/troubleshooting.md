@@ -61,6 +61,7 @@ Every `.ps1` in `scripts/` and `infra/hooks/` starts with `#Requires -Version 7.
 Install PowerShell 7.6 or later, check it with `pwsh --version`, and start the scripts with `pwsh -File`, which works from Windows PowerShell and Command Prompt too:
 
 ```powershell
+# PowerShell
 winget install --id Microsoft.PowerShell --source winget
 pwsh -File scripts/02-setup.ps1
 ```
@@ -118,10 +119,12 @@ Both use `DefaultAzureCredential`. On a developer machine it tries several crede
 Sign in with `az login` to the tenant of the subscription, and set `AZURE_TOKEN_CREDENTIALS=AzureCliCredential` for the process you start:
 
 ```bash
+# zsh/bash
 AZURE_TOKEN_CREDENTIALS=AzureCliCredential azd ai agent run --no-client
 ```
 
 ```powershell
+# PowerShell
 $env:AZURE_TOKEN_CREDENTIALS = 'AzureCliCredential'
 azd ai agent run --no-client
 ```
@@ -209,10 +212,12 @@ The Foundry project's Azure resource is complete before its data-plane endpoint 
 Resume the same environment; don't create another one:
 
 ```bash
+# zsh/bash
 bash scripts/02-setup.sh --suffix NNNNNN
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/02-setup.ps1 -Suffix NNNNNN
 ```
 
@@ -462,6 +467,12 @@ azd writes the job's starting point into `src/agent/.agent_configs/baseline/` on
 Step 10 copies `src/agent/.agent_configs/` before each `submit` and `apply`, then puts back every folder azd changed and prints `Kept .agent_configs/baseline as it was; ...`. `apply` keeps only the new candidate's folder. If you ran `azd ai agent optimize` yourself, put the folder back before you deploy another version:
 
 ```bash
+# zsh/bash
+git checkout -- src/agent/.agent_configs/baseline/
+```
+
+```powershell
+# PowerShell
 git checkout -- src/agent/.agent_configs/baseline/
 ```
 

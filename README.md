@@ -37,10 +37,12 @@ You need agents to meet cost and quality targets, but model choices and costs ke
 The concierge is a .NET 11 Hosted Agent in Microsoft Foundry, and the Travel Concierge Portal is a Blazor web app in Azure Container Apps. From the repository root, run setup in bash or in PowerShell:
 
 ```bash
+# zsh/bash
 bash scripts/02-setup.sh
 ```
 
 ```powershell
+# PowerShell
 pwsh -File scripts/02-setup.ps1
 ```
 
