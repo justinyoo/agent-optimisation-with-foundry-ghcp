@@ -194,7 +194,7 @@ contoso-travel (the agent)
     - Azure Developer CLI (azd) 1.40.0 or later, with the extensions that [`azure.yaml`](../azure.yaml) lists under `requiredVersions`: `azure.ai.agents`, `azure.ai.projects`, and `azure.ai.finetune`. Install each one with `azd extension install <id>`;
     - Git, and either bash 3.2 or later (macOS, Linux, WSL) or, on Windows, PowerShell 7.6 or later. [`scripts/README.md`](../scripts/README.md#shells) shows how to install PowerShell.
 
-  You don't need Docker: both images are built in Azure Container Registry.
+  Both images are built in Azure Container Registry with ACR Tasks, so you usually don't need Docker. Subscriptions funded by Azure free credits can't run ACR Tasks; azd then builds the images locally, which needs Docker. See [troubleshooting](../docs/troubleshooting.md#image-builds-fail-because-acr-tasks-are-unavailable).
 
 Check your tools whenever you like. Nothing here touches Azure:
 

@@ -24,6 +24,7 @@ You need agents to meet cost and quality targets, but model choices and costs ke
   - `azure.ai.agents` extension
   - `azure.ai.projects` extension
   - `azure.ai.finetune` extension
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/): [free for personal use](https://docs.docker.com/subscription-billing/desktop-license/)
 - **Windows**: [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
 
 ## 🚀 Getting started
