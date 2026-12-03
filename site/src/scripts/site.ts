@@ -119,6 +119,27 @@ function topAnchor(): Element | null {
   return best;
 }
 
+// ── The page signs: when they scroll sideways, show the current page's sign ──
+const signRow = document.querySelector<HTMLElement>('.sign-nav');
+const currentSign = signRow?.querySelector<HTMLElement>('[aria-current="page"]');
+function showCurrentSign(): void {
+  if (!signRow || !currentSign || signRow.scrollWidth <= signRow.clientWidth) {
+    return;
+  }
+
+  // Scrolls only the row, never the page, so a link to a section still lands where it should.
+  const row = signRow.getBoundingClientRect();
+  const sign = currentSign.getBoundingClientRect();
+  if (sign.right > row.right) {
+    signRow.scrollLeft += sign.right - row.right;
+  } else if (sign.left < row.left) {
+    signRow.scrollLeft -= row.left - sign.left;
+  }
+}
+
+showCurrentSign();
+window.addEventListener('resize', showCurrentSign, { passive: true });
+
 // ── Shell tabs ───────────────────────────────────────────
 function applyShell(shell: Shell): void {
   root.dataset.shell = shell;

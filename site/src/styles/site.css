@@ -124,6 +124,13 @@ a {
 
 .sign-nav {
   min-width: 0;
+  /* If the page signs ever outgrow their space, they scroll sideways instead of running under the tools. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sign-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .sign-nav .nav-list {
@@ -156,6 +163,11 @@ a {
 .sign-nav .nav-link[aria-current='page'] {
   background: var(--paper);
   color: var(--ink);
+}
+
+/* The scrolling row would clip an outline drawn outside the sign, so draw it inside. */
+.sign-nav .nav-link:focus-visible {
+  outline-offset: -3px;
 }
 
 .sign-tools {
@@ -591,6 +603,7 @@ html:lang(ko) .act-text strong {
   line-height: 1.02;
   letter-spacing: -0.035em;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 html:lang(ko) .doc-title {
@@ -1221,7 +1234,66 @@ html:not(.js) .copy-btn {
   display: none;
 }
 
-/* ── Narrow screens: the sign strip wraps, the route becomes a sheet ── */
+/* ── When the signs don't fit on one row, the strip stacks ──
+   The home sign and the tools stay on top, and the page signs take a second row. The widths are in em, so they follow
+   the reader's default text size as the signs do; projector mode's larger type needs the room sooner. */
+@media (max-width: 71em) {
+  :root {
+    --sign-h: calc(6.5rem + 1px);
+  }
+
+  .signs {
+    grid-template-columns: 1fr auto;
+  }
+
+  .sign-home {
+    min-height: 3.5rem;
+  }
+
+  .sign-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    border-top: 1px solid #333;
+  }
+
+  .sign-nav .nav-link {
+    min-height: 3rem;
+  }
+
+  .sign-nav li:first-child .nav-link {
+    border-left: 0;
+  }
+}
+
+@media (max-width: 84em) {
+  html.is-presenting {
+    --sign-h: calc(6.5rem + 1px);
+  }
+
+  .is-presenting .signs {
+    grid-template-columns: 1fr auto;
+  }
+
+  .is-presenting .sign-home {
+    min-height: 3.5rem;
+  }
+
+  .is-presenting .sign-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    border-top: 1px solid #333;
+  }
+
+  .is-presenting .sign-nav .nav-link {
+    min-height: 3rem;
+  }
+
+  .is-presenting .sign-nav li:first-child .nav-link {
+    border-left: 0;
+  }
+}
+
+/* ── Narrow screens: the strip stops sticking, the route becomes a sheet ── */
 @media (max-width: 1080px) {
   .route {
     grid-column: 1 / span 4;
@@ -1240,31 +1312,12 @@ html:not(.js) .copy-btn {
 
   .signs {
     position: static;
-    grid-template-columns: 1fr auto;
   }
 
+  /* On the narrowest phones the site name wraps rather than push the tools off the screen. */
   .sign-home {
-    min-height: 3.5rem;
-  }
-
-  .sign-nav {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    overflow-x: auto;
-    border-top: 1px solid #333;
-    scrollbar-width: none;
-  }
-
-  .sign-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .sign-nav .nav-link {
-    min-height: 3rem;
-  }
-
-  .sign-nav li:first-child .nav-link {
-    border-left: 0;
+    line-height: 1.2;
+    white-space: normal;
   }
 
   .sign-projector {
@@ -1347,6 +1400,11 @@ html:not(.js) .copy-btn {
 
   .doc-start {
     padding-bottom: 72px;
+  }
+
+  /* A one-word title such as "Troubleshooting" still fits the narrowest phones. */
+  .doc-title {
+    font-size: min(2.5rem, 11vw);
   }
 
   .doc-start .prose .md-section > h2,

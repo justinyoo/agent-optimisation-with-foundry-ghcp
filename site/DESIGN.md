@@ -389,7 +389,7 @@ The root size is 106.25% (17px) and every type size is set in rem; projector mod
 
 ### Hierarchy
 - **Display** (700, clamp(2.75rem, 5.4vw, 5.25rem), 0.98, -0.04em): the start-page title only, across ten columns with balanced line breaks. Korean pages use **Display KO** (700, clamp(2.5rem, 4.6vw, 4.5rem), 1.14, -0.03em).
-- **Headline** (700, clamp(2.5rem, 4.4vw, 4.25rem), 1.02, -0.035em): inner-page titles, at most 18ch wide. Korean pages use **Headline KO** (1.18, -0.025em), at most 20ch wide.
+- **Headline** (700, clamp(2.5rem, 4.4vw, 4.25rem), 1.02, -0.035em): inner-page titles, at most 18ch wide. On phones narrower than about 386px it shrinks with the screen (11vw), so a one-word title such as "Troubleshooting" still fits. Korean pages use **Headline KO** (1.18, -0.025em), at most 20ch wide.
 - **Headline Act** (700, 2.75rem, 1.12, -0.035em): act headings, led by an "Act N" sign tile. On narrow screens it drops to **Headline Act Narrow** (2.125rem) and the tile stacks above the title.
 - **Title** (700, 2rem, 1.12, -0.025em): section heads, each under a 3px ink rule; **Title Narrow** (1.75rem) on narrow screens. On the start page, section heads sit in their own column at 1.5rem.
 - **Title Step** (700, 1.5rem, 1.3, -0.015em): step titles beside the step tile; 1.3125rem on narrow screens.
@@ -421,8 +421,9 @@ Every page sits on a strict 12-column grid (24px gutters, 32px outer padding, 14
 - **Start page.** The title spans ten columns and the lede seven. The line runs the full width beneath them: an origin column (2fr, at least 11rem) holds the red origin, and the remaining ten fractions hold four equal act stations that end in a terminus bar. The storyline sits under the acts in Note Grey. Below the hero, each section is its own 12-column row under a 3px rule: the head in columns 1 to 3 and the content in columns 4 to 10.
 - **Inner pages.** The route owns columns 1 to 3, sticks under the strip, and scrolls on its own; the document takes columns 4 to 11, with prose capped at 46rem and 70ch. Nothing sits to the right of the document.
 - **Rhythm.** 96px opens a section (56px for the first), 64px opens a subsection or a step, 72px opens the page head, and 120px separates the pager from the content. Station labels start 44px down from the top of the station row, clear of the line. Inside prose, blocks sit 1.1em apart; code and callouts take 1.25em.
+- **When the signs don't fit on one row** (below 71em, about 1136px, or below 84em, about 1344px, in projector mode, whose type is larger), the strip stacks: the home sign and the tools stay on top, and the page signs take a second row under a Sign Divider rule. The strip and the route under it stay sticky. The widths are in em, so they follow the reader's default text size as the signs do.
 - **At 1080px and below,** the route widens to four columns and the document moves to columns 5 to 12.
-- **At 860px and below,** everything is one column with 20px padding. The strip stops sticking, its page signs move to a second row that scrolls sideways, and Projector mode is hidden. The start line turns vertical: the line runs down the left edge, labels start 44px in from that edge, and the terminus becomes a bar across the foot. The route becomes a bottom sheet (at most 72vh) that opens from a fixed black here bar (3.5rem) naming the current station beside a red dot.
+- **At 860px and below,** everything is one column with 20px padding. The strip stops sticking, its row of page signs scrolls sideways to keep the current page in view, the site name wraps on the narrowest phones, and Projector mode is hidden. The start line turns vertical: the line runs down the left edge, labels start 44px in from that edge, and the terminus becomes a bar across the foot. The route becomes a bottom sheet (at most 72vh) that opens from a fixed black here bar (3.5rem) naming the current station beside a red dot.
 - **Projector mode** changes only the root size (137.5%). The grid reflows around the larger type, and the reader keeps their place.
 - **Print** drops the strip, route, here bar, pager, Copy, Done, and tabs; both shells print with their labels, and the footer becomes a plain block under a 2px rule.
 - **Without JavaScript,** every page still reads: both shells stack with their labels, Done and progress are hidden, and the language picker becomes a plain link.
@@ -468,7 +469,7 @@ Signs you can press: square, bold, framed, and inverted when on.
 - **Sign button (on the strip):** a 1px paper frame on ink, 2.5rem tall, padded 0 14px, in Label type. Hover fills Sign Hover; pressed (Projector mode on) inverts to paper with ink text.
 - **Copy:** a 1px ink frame on paper, 2rem tall, padded 0 10px, in Label Small, with ⧉ before the word. Hover inverts. After copying it shows ✓ and "Copied" for 1.6 seconds and announces it to screen readers.
 - **Copy prompt (Ask Copilot):** the inverse of Copy: ink at rest, paper on hover and after copying.
-- **Focus:** every control takes the 3px You-Are-Here Red outline at a 2px offset, on paper and on the black strip alike.
+- **Focus:** every control takes the 3px You-Are-Here Red outline at a 2px offset, on paper and on the black strip alike. Page signs draw it 3px inside their edge, because their row can scroll and would clip it.
 
 ### Cards / Containers
 - **Corner Style:** square (0).
@@ -483,7 +484,7 @@ Signs you can press: square, bold, framed, and inverted when on.
 - **Without JavaScript:** a plain sign link to the other language replaces it.
 
 ### Navigation
-- **Sign strip:** a 4rem black band. The home sign (a 14px paper dot and the site name, bold 1.0625rem) leads, then the page signs, divided by 1px Sign Divider rules and padded 0 20px, in Sign type. Hover fills Sign Hover; the current page is an inverted paper tile with ink text. The language picker and Projector mode sit on the right. On narrow screens the strip stops sticking and the page signs scroll in their own row.
+- **Sign strip:** a 4rem black band. The home sign (a 14px paper dot and the site name, bold 1.0625rem) leads, then the page signs, divided by 1px Sign Divider rules and padded 0 20px, in Sign type. Hover fills Sign Hover; the current page is an inverted paper tile with ink text. The language picker and Projector mode sit on the right. When the signs don't fit on one row, the page signs move to a second row (see Layout); on phones that row scrolls sideways and keeps the current page in view. If the page signs ever outgrow their space, they scroll rather than run under the tools.
 - **Pager:** two square cells side by side in a 2px ink frame: a small direction word over the page name in bold 1.25rem with an arrow. Hover inverts. The cells stack on narrow screens.
 - **Footer:** an ink band with paper text at 0.875rem; links are underlined and the source path is set in mono.
 - **Links:** ink, underlined at 1px with a 0.18em offset; hover thickens the underline to 2px. External links end with ↗.
@@ -546,7 +547,7 @@ A step tile, the step title, and the Done toggle on one row, 64px below the prev
 - **Do** open each section with a 3px ink rule and 96px of space, and each subsection with a 1px ink rule.
 - **Do** set type and control sizes in rem, so projector mode (a 137.5% root) scales them all at once.
 - **Do** give Korean its own display sizes and leading (1.14 display, 1.75 body) and keep its line breaks between words.
-- **Do** keep the 3px red focus outline at a 2px offset visible on every control, including on the black strip.
+- **Do** keep the 3px red focus outline visible on every control, including on the black strip: at a 2px offset, or 3px inside a page sign.
 
 ### Don't:
 - **Don't** use red for ordinary links, hover, buttons, warnings, errors, or emphasis; red text only ever labels a "you are here" marker.
