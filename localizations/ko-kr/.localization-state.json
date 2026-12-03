@@ -17,9 +17,9 @@
       "localized_sha256": "cce39d53d0daf81a3300217459805492794327bc7ed03f0c60a99cb7768634e6"
     },
     "instructions/facilitator-notes.md": {
-      "source_commit": "d8a3c1f55580c3bcb26a7b77bc4dd0a0c765bfd7",
+      "source_commit": "ac83280e751c966d02ba037554306304baaca179",
       "source_sha256": "c5a3864cce2b810b463879b2ff02f05b6b77f9e1f6a41dd18936e75dc36eb9a4",
-      "localized_sha256": "5372d89501102036a7783c763fb15a904f5f99dea38a0e609a9e1a42364df6f6"
+      "localized_sha256": "c2576fd8b545c3c031cf35b2b02b4fec44b07d8e8f883a24faf2fa0734cc18db"
     }
   }
 }
