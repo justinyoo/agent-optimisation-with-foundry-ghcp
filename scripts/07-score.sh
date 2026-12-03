@@ -6,8 +6,8 @@ usage() {
 Score versions on the testing questions with the same scorecard, then compare.
 
 Usage:
-  bash scripts/07-score.sh run --label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [--repeats N] [--environment contoso-travel-NNNNNN]
-  bash scripts/07-score.sh compare [--environment contoso-travel-NNNNNN]
+  ./scripts/07-score.sh run --label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [--repeats N] [--environment contoso-travel-NNNNNN]
+  ./scripts/07-score.sh compare [--environment contoso-travel-NNNNNN]
 
 run      Scores one version on the 24 testing questions (default 3 repeats, so
          one noisy answer does not decide the result). Records each run in
@@ -66,4 +66,4 @@ label_info="$(contoso_app config-info label "$label" --query version,config)"
 # each one in the scores folder, and records them in runs.jsonl.
 contoso_app score-version --label "$label" --version "$version" --repeats "$repeats" >/dev/null \
   || fail 11 "Scoring failed; read the round log in $state_root/scores/."
-printf 'Done. Compare versions with: bash scripts/07-score.sh compare\n'
+printf 'Done. Compare versions with: ./scripts/07-score.sh compare\n'

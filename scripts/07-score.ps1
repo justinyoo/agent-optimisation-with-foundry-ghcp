@@ -3,7 +3,7 @@
 .SYNOPSIS
   Score versions on the testing questions with the same scorecard, then compare.
 .DESCRIPTION
-  The PowerShell twin of scripts/07-score.sh. Run it with: pwsh -File scripts/07-score.ps1 -Help
+  The PowerShell twin of scripts/07-score.sh. Run it with: ./scripts/07-score.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -22,8 +22,8 @@ $usage = @'
 Score versions on the testing questions with the same scorecard, then compare.
 
 Usage:
-  pwsh -File scripts/07-score.ps1 run -Label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [-Repeats N] [-Environment contoso-travel-NNNNNN]
-  pwsh -File scripts/07-score.ps1 compare [-Environment contoso-travel-NNNNNN]
+  ./scripts/07-score.ps1 run -Label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [-Repeats N] [-Environment contoso-travel-NNNNNN]
+  ./scripts/07-score.ps1 compare [-Environment contoso-travel-NNNNNN]
 
 run      Scores one version on the 24 testing questions (default 3 repeats, so
          one noisy answer does not decide the result). Records each run in
@@ -89,7 +89,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         Exit-Script 11 "Scoring failed; read the round log in $stateRoot/scores/."
     }
-    Write-Host 'Done. Compare versions with: pwsh -File scripts/07-score.ps1 compare'
+    Write-Host 'Done. Compare versions with: ./scripts/07-score.ps1 compare'
 }
 catch [System.Management.Automation.NativeCommandExitException] {
     # Like set -e in the bash twin: a failed command ends the script with its exit code.

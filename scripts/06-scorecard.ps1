@@ -3,7 +3,7 @@
 .SYNOPSIS
   Register the locked scorecard and let Rubric Evaluator draft one from v1's traces.
 .DESCRIPTION
-  The PowerShell twin of scripts/06-scorecard.sh. Run it with: pwsh -File scripts/06-scorecard.ps1 -Help
+  The PowerShell twin of scripts/06-scorecard.sh. Run it with: ./scripts/06-scorecard.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -19,7 +19,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Register the locked scorecard and let Rubric Evaluator draft one from v1's traces.
 
-Usage: pwsh -File scripts/06-scorecard.ps1 [-Check] [-Environment contoso-travel-NNNNNN]
+Usage: ./scripts/06-scorecard.ps1 [-Check] [-Environment contoso-travel-NNNNNN]
 
 Uploads the exploring and testing question sets and registers data/scorecard.json
 as contoso-travel-scorecard: the reviewed, locked scorecard that step 07 scores
@@ -60,13 +60,13 @@ try {
         exit $LASTEXITCODE
     }
     if ($Check) {
-        Write-Host 'Build the scorecard with: pwsh -File scripts/06-scorecard.ps1'
+        Write-Host 'Build the scorecard with: ./scripts/06-scorecard.ps1'
     }
     elseif (Test-Path -LiteralPath "$stateRoot/questions/exploring-v1-latest.json" -PathType Leaf) {
         Write-Host "Both scorecards are saved under $stateRoot/scorecard/. Read the draft next to data/scorecard.json before scoring."
     }
     else {
-        Write-Host "The locked scorecard is saved under $stateRoot/scorecard/. Score v1 with: pwsh -File scripts/07-score.ps1 run -Label v1"
+        Write-Host "The locked scorecard is saved under $stateRoot/scorecard/. Score v1 with: ./scripts/07-score.ps1 run -Label v1"
     }
 }
 catch [System.Management.Automation.NativeCommandExitException] {

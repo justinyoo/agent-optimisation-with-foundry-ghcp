@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Run read-only Contoso Travel Azure and toolchain readiness checks.
 
-Usage: bash scripts/preflight.sh [--subscription NAME_OR_ID] [--location REGION] [--output FILE] [--verbose]
+Usage: ./scripts/preflight.sh [--subscription NAME_OR_ID] [--location REGION] [--output FILE] [--verbose]
 
 Set CONTOSO_SUBSCRIPTION and CONTOSO_LOCATION, or pass --subscription and
 --location; flags override the variables.

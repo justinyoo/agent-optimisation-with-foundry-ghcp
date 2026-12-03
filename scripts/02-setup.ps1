@@ -3,7 +3,7 @@
 .SYNOPSIS
   Provision and deploy a reproducible Contoso Travel session environment.
 .DESCRIPTION
-  The PowerShell twin of scripts/02-setup.sh. Run it with: pwsh -File scripts/02-setup.ps1 -Help
+  The PowerShell twin of scripts/02-setup.sh. Run it with: ./scripts/02-setup.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -21,7 +21,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Provision and deploy a reproducible Contoso Travel session environment.
 
-Usage: pwsh -File scripts/02-setup.ps1 [-Subscription NAME_OR_ID] [-Location REGION] [-Suffix NNNNNN] [-Yes]
+Usage: ./scripts/02-setup.ps1 [-Subscription NAME_OR_ID] [-Location REGION] [-Suffix NNNNNN] [-Yes]
 
 The command validates the repository, signs you in only if needed, proposes the
 active Azure subscription and eastus2 as defaults, runs preflight, and creates
@@ -103,7 +103,7 @@ try {
             [Console]::Error.WriteLine("  Full log: $setupLog")
         }
         if ($environmentName -and (Test-Path -LiteralPath (Join-Path '.azure' $environmentName) -PathType Container)) {
-            [Console]::Error.WriteLine("  Resume: pwsh -File scripts/02-setup.ps1 -Suffix $($environmentName.Split('-')[-1])")
+            [Console]::Error.WriteLine("  Resume: ./scripts/02-setup.ps1 -Suffix $($environmentName.Split('-')[-1])")
         }
         exit $status
     }
@@ -268,8 +268,8 @@ try {
     Write-Host "Agent v1:         contoso-travel version $(Get-AzdValue CONTOSO_VERSION_V1)"
     Write-Host "Web URL:          $(Get-AzdValue WEB_URL)"
     Write-Host "Setup log:        $setupLog"
-    Write-Host 'Next:             pwsh -File scripts/03-check.ps1'
-    Write-Host "Teardown command: pwsh -File scripts/12-teardown.ps1 -Environment $environmentName"
+    Write-Host 'Next:             ./scripts/03-check.ps1'
+    Write-Host "Teardown command: ./scripts/12-teardown.ps1 -Environment $environmentName"
 }
 finally {
     if ($pendingLog -and (Test-Path -LiteralPath $pendingLog)) {

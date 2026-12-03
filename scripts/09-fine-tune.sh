@@ -6,7 +6,7 @@ usage() {
 Build a fine-tuned student: teach a smaller model (gpt-4.1-mini) from a teacher
 version's reviewed answers.
 
-Usage: bash scripts/09-fine-tune.sh PHASE [--teacher-label v1|v3|v3-tools] [--activate] [--environment contoso-travel-NNNNNN]
+Usage: ./scripts/09-fine-tune.sh PHASE [--teacher-label v1|v3|v3-tools] [--activate] [--environment contoso-travel-NNNNNN]
 
 Phases, in order:
   generate  Ask the teacher the 48 training questions (fresh conversation each time).
@@ -155,7 +155,7 @@ case "$phase" in
     contoso_app run-questions --set training --version "$teacher_version" --repeats 1 >/dev/null
     utc_now > "$run_dir/generation-complete.txt"
     printf 'Asked %s all training questions without changing the portal.\n' "$teacher"
-    printf 'Wait a few minutes for traces to arrive, then run: bash scripts/09-fine-tune.sh harvest\n'
+    printf 'Wait a few minutes for traces to arrive, then run: ./scripts/09-fine-tune.sh harvest\n'
     ;;
 
   harvest)
@@ -206,7 +206,7 @@ case "$phase" in
       --train "$train_file" \
       --validation "$validation_file" \
       --provenance "$provenance_file"
-    printf 'Training files are ready. Next: bash scripts/09-fine-tune.sh submit\n'
+    printf 'Training files are ready. Next: ./scripts/09-fine-tune.sh submit\n'
     ;;
 
   submit)
@@ -311,7 +311,7 @@ EOF
         --job-id "$job_id" --deployment-name "$student_deployment" \
         --model-format OpenAI --sku DeveloperTier --capacity 100 --version 1 --no-prompt
     fi
-    printf 'Next: bash scripts/09-fine-tune.sh agent\n'
+    printf 'Next: ./scripts/09-fine-tune.sh agent\n'
     ;;
 
   agent)
@@ -320,7 +320,7 @@ EOF
     # failing az rest with Not Found.
     student_state="$(az rest --method get --url "$deployments_url?api-version=2025-06-01" \
       --query "value[?name=='$student_deployment'] | [0].properties.provisioningState" -o tsv)"
-    [[ -n "$student_state" ]] || fail 21 "$student_deployment is not deployed yet. Run: bash scripts/09-fine-tune.sh deploy"
+    [[ -n "$student_state" ]] || fail 21 "$student_deployment is not deployed yet. Run: ./scripts/09-fine-tune.sh deploy"
     [[ "$student_state" == "Succeeded" ]] || fail 21 "$student_deployment is not ready: $student_state"
     if [[ "$student_config" != student ]]; then
       mkdir -p "src/agent/.agent_configs/$student_config"
@@ -343,6 +343,6 @@ EOF
       go_live "$version"
     fi
     smoke_test "$version"
-    printf 'Next: bash scripts/07-score.sh run --label %s\n' "$student_label"
+    printf 'Next: ./scripts/07-score.sh run --label %s\n' "$student_label"
     ;;
 esac

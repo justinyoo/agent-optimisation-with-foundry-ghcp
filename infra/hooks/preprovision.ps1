@@ -34,7 +34,7 @@ function Invoke-App {
 $environmentName = [string]$env:AZURE_ENV_NAME
 if ($environmentName -cnotmatch '\Acontoso-travel-[0-9]{6}\z') {
     [Console]::Error.WriteLine("Refusing to provision azd environment `"$environmentName`": session environments are named contoso-travel-NNNNNN.")
-    [Console]::Error.WriteLine('Create one with: pwsh -File scripts/02-setup.ps1')
+    [Console]::Error.WriteLine('Create one with: ./scripts/02-setup.ps1')
     exit 3
 }
 if (-not $env:AZURE_SUBSCRIPTION_ID -or -not $env:AZURE_LOCATION) {

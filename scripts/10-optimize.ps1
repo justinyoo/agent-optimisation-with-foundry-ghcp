@@ -3,7 +3,7 @@
 .SYNOPSIS
   Let Agent Optimizer try better instructions for the version you picked.
 .DESCRIPTION
-  The PowerShell twin of scripts/10-optimize.sh. Run it with: pwsh -File scripts/10-optimize.ps1 -Help
+  The PowerShell twin of scripts/10-optimize.sh. Run it with: ./scripts/10-optimize.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -22,7 +22,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Let Agent Optimizer try better instructions for the version you picked.
 
-Usage: pwsh -File scripts/10-optimize.ps1 PHASE [-FromLabel LABEL] [-Candidate ID] [-Watch]
+Usage: ./scripts/10-optimize.ps1 PHASE [-FromLabel LABEL] [-Candidate ID] [-Watch]
                                           [-Environment contoso-travel-NNNNNN]
 
 Phases:
@@ -151,7 +151,7 @@ try {
                 $previousId = Read-TextFile $operationIdFile
                 $previousLabel = if (Test-NonEmptyFile "$stateDir/from-label.txt") { Read-TextFile "$stateDir/from-label.txt" } else { 'v1' }
                 if ($previousLabel -ceq $FromLabel) {
-                    Write-Host "Reusing optimizer job $previousId from $previousLabel. Check it with: pwsh -File scripts/10-optimize.ps1 status"
+                    Write-Host "Reusing optimizer job $previousId from $previousLabel. Check it with: ./scripts/10-optimize.ps1 status"
                     exit 0
                 }
                 # A new round from another version: keep the previous job's files, then start a new job.
@@ -195,7 +195,7 @@ try {
                 Write-TextFile $operationIdFile $operationId
                 Write-TextFile "$stateDir/from-label.txt" $FromLabel
                 Write-Host "Optimizer job started: $operationId"
-                Write-Host 'Check it with: pwsh -File scripts/10-optimize.ps1 status'
+                Write-Host 'Check it with: ./scripts/10-optimize.ps1 status'
             }
             finally {
                 Restore-AgentConfigs "$stateDir/agent_configs.before-submit"
@@ -222,7 +222,7 @@ try {
             Write-Host ''
             Write-Host "Full details saved to $stateDir/status.json"
             Write-Host 'Read every candidate before choosing one. A higher practice score is a hint, not proof.'
-            Write-Host 'Download one with: pwsh -File scripts/10-optimize.ps1 apply -Candidate <ID>'
+            Write-Host 'Download one with: ./scripts/10-optimize.ps1 apply -Candidate <ID>'
         }
 
         'apply' {
@@ -250,7 +250,7 @@ try {
             $promoteLabel = if (Get-VersionFor v3) { 'v4' } else { 'v3' }
             Write-Host "Candidate files: src/agent/.agent_configs/$Candidate/"
             Write-Host 'Compare its instructions.md with the instructions of the version it started from, then run:'
-            Write-Host "  pwsh -File scripts/11-promote.ps1 deploy -Candidate $Candidate -Label $promoteLabel"
+            Write-Host "  ./scripts/11-promote.ps1 deploy -Candidate $Candidate -Label $promoteLabel"
         }
     }
 }

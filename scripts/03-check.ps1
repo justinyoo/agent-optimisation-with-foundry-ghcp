@@ -3,7 +3,7 @@
 .SYNOPSIS
   Run read-only checks against the selected Contoso Travel session environment.
 .DESCRIPTION
-  The PowerShell twin of scripts/03-check.sh. Run it with: pwsh -File scripts/03-check.ps1 -Help
+  The PowerShell twin of scripts/03-check.sh. Run it with: ./scripts/03-check.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -18,7 +18,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Run read-only checks against the selected Contoso Travel session environment.
 
-Usage: pwsh -File scripts/03-check.ps1 [-Verbose] [-Environment contoso-travel-NNNNNN]
+Usage: ./scripts/03-check.ps1 [-Verbose] [-Environment contoso-travel-NNNNNN]
 
 Checks the environment and resource-group names, the five model deployments, the
 Hosted Agent's live version, the portal's health and latest revision, the portal
@@ -51,7 +51,7 @@ try {
         $PSNativeCommandUseErrorActionPreference = $false
         azd env select $Environment --no-prompt *> $null
         if ($LASTEXITCODE -ne 0) {
-            Exit-Script 2 "azd environment $Environment does not exist here. Create it with: pwsh -File scripts/02-setup.ps1"
+            Exit-Script 2 "azd environment $Environment does not exist here. Create it with: ./scripts/02-setup.ps1"
         }
         $PSNativeCommandUseErrorActionPreference = $true
     }

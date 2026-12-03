@@ -3,7 +3,7 @@
 .SYNOPSIS
   Run read-only Contoso Travel Azure and toolchain readiness checks.
 .DESCRIPTION
-  The PowerShell twin of scripts/preflight.sh. Run it with: pwsh -File scripts/preflight.ps1 -Help
+  The PowerShell twin of scripts/preflight.sh. Run it with: ./scripts/preflight.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -20,7 +20,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Run read-only Contoso Travel Azure and toolchain readiness checks.
 
-Usage: pwsh -File scripts/preflight.ps1 [-Subscription NAME_OR_ID] [-Location REGION] [-Output FILE] [-Verbose]
+Usage: ./scripts/preflight.ps1 [-Subscription NAME_OR_ID] [-Location REGION] [-Output FILE] [-Verbose]
 
 Set CONTOSO_SUBSCRIPTION and CONTOSO_LOCATION, or pass -Subscription and
 -Location; parameters override the variables.

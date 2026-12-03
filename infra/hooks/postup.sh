@@ -31,5 +31,5 @@ done
 if [[ "$retryable" == true ]]; then
   printf 'The deployment did not settle within %d seconds.\n' "$wait_seconds" >&2
 fi
-printf 'The deployment check failed (exit code %d). Fix the failures above, then check again: bash scripts/03-check.sh\n' "$status" >&2
+printf 'The deployment check failed (exit code %d). Fix the failures above, then check again: ./scripts/03-check.sh\n' "$status" >&2
 exit "$status"

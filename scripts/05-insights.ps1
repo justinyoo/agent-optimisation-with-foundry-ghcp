@@ -3,7 +3,7 @@
 .SYNOPSIS
   Ask Agent Insights to read recent traces and explain where the agent struggles.
 .DESCRIPTION
-  The PowerShell twin of scripts/05-insights.sh. Run it with: pwsh -File scripts/05-insights.ps1 -Help
+  The PowerShell twin of scripts/05-insights.sh. Run it with: ./scripts/05-insights.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -21,7 +21,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Ask Agent Insights to read recent traces and explain where the agent struggles.
 
-Usage: pwsh -File scripts/05-insights.ps1 [-Label v1] [-Inspect] [-LookbackHours N] [-Environment contoso-travel-NNNNNN]
+Usage: ./scripts/05-insights.ps1 [-Label v1] [-Inspect] [-LookbackHours N] [-Environment contoso-travel-NNNNNN]
 
 By default this starts one Insights run over the last 3 hours of traces using
 the insights-judge deployment, waits for it, prints the findings, and saves
@@ -53,7 +53,7 @@ try {
     $stateRoot = $session.StateRoot -replace '\\', '/'
     $version = Get-VersionFor $Label
     if (-not (Test-Path -LiteralPath "$stateRoot/questions/exploring-v$version-latest.json" -PathType Leaf)) {
-        Write-Host "Tip: run pwsh -File scripts/04-run-questions.ps1 -Label $Label first so there are fresh traces to read."
+        Write-Host "Tip: run ./scripts/04-run-questions.ps1 -Label $Label first so there are fresh traces to read."
     }
     $saveFile = if ($Label -ceq 'v1') { "$stateRoot/insights/findings.json" } else { "$stateRoot/insights/findings-$Label.json" }
 

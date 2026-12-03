@@ -3,7 +3,7 @@
 .SYNOPSIS
   Ask one version a whole question set, so its traces are ready to study.
 .DESCRIPTION
-  The PowerShell twin of scripts/04-run-questions.sh. Run it with: pwsh -File scripts/04-run-questions.ps1 -Help
+  The PowerShell twin of scripts/04-run-questions.sh. Run it with: ./scripts/04-run-questions.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -23,7 +23,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Ask one version a whole question set, so its traces are ready to study.
 
-Usage: pwsh -File scripts/04-run-questions.ps1 [-Set exploring|training|testing] [-Label v1]
+Usage: ./scripts/04-run-questions.ps1 [-Set exploring|training|testing] [-Label v1]
                                                [-Repeats N] [-Parallel N] [-Limit N]
                                                [-Environment contoso-travel-NNNNNN]
 

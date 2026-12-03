@@ -5,10 +5,10 @@ usage() {
   cat <<'EOF'
 Build v2: the same agent and instructions, but Model Router picks the model.
 
-Usage: bash scripts/08-model-router.sh [--mode balanced|quality] [--activate] [--environment contoso-travel-NNNNNN]
+Usage: ./scripts/08-model-router.sh [--mode balanced|quality] [--activate] [--environment contoso-travel-NNNNNN]
 
 --mode balanced (default) builds v2 on the model-router deployment that
-bash scripts/02-setup.sh created (Balanced routing: cheapest model within a small
+./scripts/02-setup.sh created (Balanced routing: cheapest model within a small
 quality band).
 
 --mode quality builds v2-quality: it creates or reuses a second deployment,
@@ -43,7 +43,7 @@ esac
 
 use_environment "$environment_arg"
 v1_version="$(version_for v1)"
-[[ -n "$v1_version" ]] || fail 9 'v1 is not recorded. Run bash scripts/02-setup.sh first.'
+[[ -n "$v1_version" ]] || fail 9 'v1 is not recorded. Run ./scripts/02-setup.sh first.'
 
 # Model Router's routing mode belongs to its deployment, so Quality routing needs a second deployment.
 ensure_quality_router() {
@@ -94,4 +94,4 @@ if [[ "$activate" == true ]]; then
   go_live "$version"
 fi
 smoke_test "$version"
-printf 'Next: bash scripts/07-score.sh run --label %s\n' "$label"
+printf 'Next: ./scripts/07-score.sh run --label %s\n' "$label"

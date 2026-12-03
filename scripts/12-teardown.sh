@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Delete and purge a generated Contoso Travel session environment.
 
-Usage: bash scripts/12-teardown.sh [--environment contoso-travel-NNNNNN] [--yes]
+Usage: ./scripts/12-teardown.sh [--environment contoso-travel-NNNNNN] [--yes]
 
 Runs azd down --force --purge for the selected azd environment, or the one
 --environment names. azd first runs the predown hook (infra/hooks/predown.sh),

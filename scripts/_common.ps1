@@ -114,13 +114,13 @@ function Use-Environment {
         }
         azd env select $Name --no-prompt *> $null
         if ($LASTEXITCODE -ne 0) {
-            Exit-Script 3 "azd environment $Name does not exist here. Create it with: pwsh -File scripts/02-setup.ps1"
+            Exit-Script 3 "azd environment $Name does not exist here. Create it with: ./scripts/02-setup.ps1"
         }
     }
     $environmentName = Get-AzdValue AZURE_ENV_NAME
     if (-not (Test-SessionEnvironment $environmentName)) {
         $shown = if ($environmentName) { $environmentName } else { 'none' }
-        Exit-Script 3 "The selected azd environment ($shown) is not a session environment. Run pwsh -File scripts/02-setup.ps1 or pass -Environment contoso-travel-NNNNNN."
+        Exit-Script 3 "The selected azd environment ($shown) is not a session environment. Run ./scripts/02-setup.ps1 or pass -Environment contoso-travel-NNNNNN."
     }
     $resourceGroup = Get-AzdValue AZURE_RESOURCE_GROUP
     if (-not (Test-SessionResourceGroup $resourceGroup)) {

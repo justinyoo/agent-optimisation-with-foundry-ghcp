@@ -3,7 +3,7 @@
 .SYNOPSIS
   Run every local check of the Contoso Travel repository. Nothing touches Azure.
 .DESCRIPTION
-  The PowerShell twin of scripts/01-validate.sh. Run it with: pwsh -File scripts/01-validate.ps1 -Help
+  The PowerShell twin of scripts/01-validate.sh. Run it with: ./scripts/01-validate.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -19,7 +19,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Run every local check of the Contoso Travel repository. Nothing touches Azure.
 
-Usage: pwsh -File scripts/01-validate.ps1 [-Quick] [-SkipTools] [-Verbose]
+Usage: ./scripts/01-validate.ps1 [-Quick] [-SkipTools] [-Verbose]
 
 Checks, in order: the tools (the .NET SDK that global.json asks for, Azure CLI
 2.93.0 or later, azd and the extensions azure.yaml requires, and PowerShell 7.6

@@ -3,7 +3,7 @@
 .SYNOPSIS
   Build a fine-tuned student: teach a smaller model (gpt-4.1-mini) from a teacher version's reviewed answers.
 .DESCRIPTION
-  The PowerShell twin of scripts/09-fine-tune.sh. Run it with: pwsh -File scripts/09-fine-tune.ps1 -Help
+  The PowerShell twin of scripts/09-fine-tune.sh. Run it with: ./scripts/09-fine-tune.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -22,7 +22,7 @@ $usage = @'
 Build a fine-tuned student: teach a smaller model (gpt-4.1-mini) from a teacher
 version's reviewed answers.
 
-Usage: pwsh -File scripts/09-fine-tune.ps1 PHASE [-TeacherLabel v1|v3|v3-tools] [-Activate] [-Environment contoso-travel-NNNNNN]
+Usage: ./scripts/09-fine-tune.ps1 PHASE [-TeacherLabel v1|v3|v3-tools] [-Activate] [-Environment contoso-travel-NNNNNN]
 
 Phases, in order:
   generate  Ask the teacher the 48 training questions (fresh conversation each time).
@@ -180,7 +180,7 @@ try {
             }
             Write-TextFile "$runDir/generation-complete.txt" (Get-UtcNow)
             Write-Host "Asked $teacher all training questions without changing the portal."
-            Write-Host 'Wait a few minutes for traces to arrive, then run: pwsh -File scripts/09-fine-tune.ps1 harvest'
+            Write-Host 'Wait a few minutes for traces to arrive, then run: ./scripts/09-fine-tune.ps1 harvest'
         }
 
         'harvest' {
@@ -220,7 +220,7 @@ try {
                 '--instructions', $instructionFile, '--teacher-version', $teacherVersion, '--teacher-model', $teacherModel,
                 '--toolset', $teacherToolset,
                 '--train', $trainFile, '--validation', $validationFile, '--provenance', $provenanceFile)
-            Write-Host 'Training files are ready. Next: pwsh -File scripts/09-fine-tune.ps1 submit'
+            Write-Host 'Training files are ready. Next: ./scripts/09-fine-tune.ps1 submit'
         }
 
         'submit' {
@@ -330,7 +330,7 @@ validation_file: local:$validationFile
                     --job-id $jobId --deployment-name $studentDeployment `
                     --model-format OpenAI --sku DeveloperTier --capacity 100 --version 1 --no-prompt
             }
-            Write-Host 'Next: pwsh -File scripts/09-fine-tune.ps1 agent'
+            Write-Host 'Next: ./scripts/09-fine-tune.ps1 agent'
         }
 
         'agent' {
@@ -340,7 +340,7 @@ validation_file: local:$validationFile
             $studentState = [string](az rest --method get --url "${deploymentsUrl}?api-version=2025-06-01" `
                     --query "value[?name=='$studentDeployment'] | [0].properties.provisioningState" -o tsv)
             if (-not $studentState) {
-                Exit-Script 21 "$studentDeployment is not deployed yet. Run: pwsh -File scripts/09-fine-tune.ps1 deploy"
+                Exit-Script 21 "$studentDeployment is not deployed yet. Run: ./scripts/09-fine-tune.ps1 deploy"
             }
             if ($studentState -cne 'Succeeded') {
                 Exit-Script 21 "$studentDeployment is not ready: $studentState"
@@ -365,7 +365,7 @@ validation_file: local:$validationFile
                 Invoke-GoLive $version
             }
             Invoke-SmokeTest $version
-            Write-Host "Next: pwsh -File scripts/07-score.ps1 run -Label $studentLabel"
+            Write-Host "Next: ./scripts/07-score.ps1 run -Label $studentLabel"
         }
     }
 }

@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Register the locked scorecard and let Rubric Evaluator draft one from v1's traces.
 
-Usage: bash scripts/06-scorecard.sh [--check] [--environment contoso-travel-NNNNNN]
+Usage: ./scripts/06-scorecard.sh [--check] [--environment contoso-travel-NNNNNN]
 
 Uploads the exploring and testing question sets and registers data/scorecard.json
 as contoso-travel-scorecard: the reviewed, locked scorecard that step 07 scores
@@ -44,9 +44,9 @@ if [[ "$apply" == true ]]; then
 fi
 contoso_app build-scorecard "${arguments[@]}" >/dev/null
 if [[ "$apply" != true ]]; then
-  printf 'Build the scorecard with: bash scripts/06-scorecard.sh\n'
+  printf 'Build the scorecard with: ./scripts/06-scorecard.sh\n'
 elif [[ -f "$state_root/questions/exploring-v1-latest.json" ]]; then
   printf 'Both scorecards are saved under %s/scorecard/. Read the draft next to data/scorecard.json before scoring.\n' "$state_root"
 else
-  printf 'The locked scorecard is saved under %s/scorecard/. Score v1 with: bash scripts/07-score.sh run --label v1\n' "$state_root"
+  printf 'The locked scorecard is saved under %s/scorecard/. Score v1 with: ./scripts/07-score.sh run --label v1\n' "$state_root"
 fi

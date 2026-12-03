@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Run every local check of the Contoso Travel repository. Nothing touches Azure.
 
-Usage: bash scripts/01-validate.sh [--quick] [--skip-tools] [--verbose]
+Usage: ./scripts/01-validate.sh [--quick] [--skip-tools] [--verbose]
 
 Checks, in order: the tools (the .NET SDK that global.json asks for, Azure CLI
 2.93.0 or later, azd and the extensions azure.yaml requires, and PowerShell 7.6

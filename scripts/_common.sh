@@ -2,16 +2,16 @@
 # scripts/_common.ps1 is its PowerShell twin with the same helpers.
 #
 # Version labels used across the session:
-#   v1      gpt-5.4 with the day-one instructions and toolset 1 (bash scripts/02-setup.sh)
-#   v2      Model Router, Balanced mode (bash scripts/08-model-router.sh)
-#   v2-quality  Model Router, Quality mode (bash scripts/08-model-router.sh --mode quality)
-#   v2-alt  fine-tuned student (bash scripts/09-fine-tune.sh)
-#   v3      reviewed optimizer candidate (bash scripts/11-promote.sh deploy)
-#   v3-router  v3's instructions on Model Router, Balanced (bash scripts/11-promote.sh router)
-#   v3-student  v3's instructions on a model fine-tuned from v3's answers (bash scripts/09-fine-tune.sh --teacher-label v3)
-#   v3-tools  v3's instructions and model with toolset 2, the fixed tools (bash scripts/11-promote.sh tools)
-#   v3-tools-student  v3-tools on a model fine-tuned from v3-tools' answers (bash scripts/09-fine-tune.sh --teacher-label v3-tools)
-#   v4      reviewed candidate of a second optimizer round (bash scripts/11-promote.sh deploy --label v4)
+#   v1      gpt-5.4 with the day-one instructions and toolset 1 (./scripts/02-setup.sh)
+#   v2      Model Router, Balanced mode (./scripts/08-model-router.sh)
+#   v2-quality  Model Router, Quality mode (./scripts/08-model-router.sh --mode quality)
+#   v2-alt  fine-tuned student (./scripts/09-fine-tune.sh)
+#   v3      reviewed optimizer candidate (./scripts/11-promote.sh deploy)
+#   v3-router  v3's instructions on Model Router, Balanced (./scripts/11-promote.sh router)
+#   v3-student  v3's instructions on a model fine-tuned from v3's answers (./scripts/09-fine-tune.sh --teacher-label v3)
+#   v3-tools  v3's instructions and model with toolset 2, the fixed tools (./scripts/11-promote.sh tools)
+#   v3-tools-student  v3-tools on a model fine-tuned from v3-tools' answers (./scripts/09-fine-tune.sh --teacher-label v3-tools)
+#   v4      reviewed candidate of a second optimizer round (./scripts/11-promote.sh deploy --label v4)
 # Each label maps to an immutable Hosted Agent version stored in the azd
 # environment as CONTOSO_VERSION_<LABEL>, with CONTOSO_MODEL_<LABEL>,
 # CONTOSO_CONFIG_<LABEL>, and CONTOSO_TOOLSET_<LABEL> alongside. The agent's
@@ -82,11 +82,11 @@ use_environment() {
     is_session_environment "$requested" || fail 3 'Environment must match contoso-travel-NNNNNN.'
     # azd reports a missing environment on stdout, so say it here.
     azd env select "$requested" --no-prompt >/dev/null 2>&1 \
-      || fail 3 "azd environment $requested does not exist here. Create it with: bash scripts/02-setup.sh"
+      || fail 3 "azd environment $requested does not exist here. Create it with: ./scripts/02-setup.sh"
   fi
   environment_name="$(env_value AZURE_ENV_NAME)"
   is_session_environment "$environment_name" \
-    || fail 3 "The selected azd environment (${environment_name:-none}) is not a session environment. Run bash scripts/02-setup.sh or pass --environment contoso-travel-NNNNNN."
+    || fail 3 "The selected azd environment (${environment_name:-none}) is not a session environment. Run ./scripts/02-setup.sh or pass --environment contoso-travel-NNNNNN."
   resource_group="$(env_value AZURE_RESOURCE_GROUP)"
   is_session_resource_group "$resource_group" \
     || fail 8 "Resource group ${resource_group:-(not provisioned yet)} is not a generated rg-contoso-travel-NNNNNN group."

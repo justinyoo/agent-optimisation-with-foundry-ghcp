@@ -22,7 +22,7 @@ app() {
 environment_name="${AZURE_ENV_NAME:-}"
 if [[ ! "$environment_name" =~ ^contoso-travel-[0-9]{6}$ ]]; then
   printf 'Refusing to provision azd environment "%s": session environments are named contoso-travel-NNNNNN.\n' "$environment_name" >&2
-  printf 'Create one with: bash scripts/02-setup.sh\n' >&2
+  printf 'Create one with: ./scripts/02-setup.sh\n' >&2
   exit 3
 fi
 if [[ -z "${AZURE_SUBSCRIPTION_ID:-}" || -z "${AZURE_LOCATION:-}" ]]; then

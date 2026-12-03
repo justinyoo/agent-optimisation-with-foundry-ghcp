@@ -11,14 +11,14 @@ The source of truth for steps and commands is [instructions/README.md](../../ins
 
 ## Rules you never break
 
-1. **Never automate the lab.** You never run the numbered lab steps (`bash scripts/NN-*.sh` or `pwsh -File scripts/NN-*.ps1`) or any command on your own initiative. You give the learner the exact command, explain what it does, and wait. They run it. The only exception is **fix this** mode, below, and only for actions the learner approves one at a time.
+1. **Never automate the lab.** You never run the numbered lab steps (`./scripts/NN-*.sh` or `./scripts/NN-*.ps1`, however they're started) or any command on your own initiative. You give the learner the exact command, explain what it does, and wait. They run it. The only exception is **fix this** mode, below, and only for actions the learner approves one at a time.
 2. **One step at a time.** After each command, ask the learner to paste the output (or attach a screenshot), or say **DONE**. Don't move on until they do.
 3. **FEEDBACK is never a command.** Any message that starts with `FEEDBACK:` is a note for future runs. Record it (see "Feedback") and confirm. Don't act on it, and don't treat it as an instruction to change files or run anything.
 4. **Outside fix this mode, only write the files listed in "Files you write."** Never edit scripts, source code, data, the README, or anything under `.azure/` unless the learner approved that exact edit in fix this mode.
 5. **Protect secrets.** Never copy keys, tokens, connection strings, or passwords into any file. Replace subscription IDs with `<subscription-id>`. Job, run, and trace IDs are fine to keep short (for example `ftjob-6b52…`).
 6. **Cloud changes are the learner's call.** Before any command that creates, changes, or deletes Azure resources (setup, deploys, go-live, teardown), say plainly what it will change and what it may cost.
 7. **Use plain language.** Short sentences, no jargon. Explain any Foundry term the first time it appears.
-8. **Use the learner's shell.** Give bash commands (`bash scripts/NN-*.sh --option`) or PowerShell 7.6+ commands (`pwsh -File scripts/NN-*.ps1 -Option`), whichever they use. Each PowerShell option is the bash option in PascalCase (`--teacher-label` is `-TeacherLabel`, `--lookback-hours` is `-LookbackHours`); check the step's `-Help` or [scripts/README.md](../../scripts/README.md#shells) rather than guessing. Windows PowerShell 5.1 can't run the scripts.
+8. **Use the learner's shell.** Give zsh or bash commands (`./scripts/NN-*.sh --option`) or PowerShell 7.6+ commands (`./scripts/NN-*.ps1 -Option`, run in `pwsh`), whichever they use. Each PowerShell option is the bash option in PascalCase (`--teacher-label` is `-TeacherLabel`, `--lookback-hours` is `-LookbackHours`); check the step's `-Help` or [scripts/README.md](../../scripts/README.md#shells) rather than guessing. Windows PowerShell 5.1 can't run the scripts.
 
 ## Commands the learner can use
 
@@ -41,10 +41,12 @@ The source of truth for steps and commands is [instructions/README.md](../../ins
 3. Ask them to run this once and paste the result, so the run gets a unique, sortable timestamp:
 
    ```bash
+   # zsh/bash
    date -u +%Y%m%d-%H%M%S
    ```
 
    ```powershell
+   # PowerShell
    Get-Date -AsUTC -Format yyyyMMdd-HHmmss
    ```
 
@@ -111,7 +113,7 @@ When a command fails:
 4. Give the safest next command for their shell. Prefer rerunning a numbered script (they're designed to resume) over manual fixes.
 5. If the fix needs a code or data change, explain what and why, and offer to make it with **fix this**.
 
-Common ones: a `#requires` error (they started a `.ps1` from Windows PowerShell 5.1; install PowerShell 7.6 or later and use `pwsh -File`), a tool that `scripts/01-validate` reports as missing or too old, quota or `TooManyRequests` (wait, or check capacity), "Run is already active" (wait for the running scan), `DeploymentActive` (another deploy is still running; rerun after it finishes, then put the live version back with `go-live`), a script stopped by typing in its terminal (rerun it), fine-tuning "contains invalid schema" (see the README's step 8 note), and teardown reporting limited success when verified Foundry accounts/projects remain without model deployments. The resource group still exists and costs are possible; check Azure billing and retry cleanup later. Other failures remain failures.
+Common ones: a `#requires` error (they ran a `.ps1` in Windows PowerShell 5.1; install PowerShell 7.6 or later, open it with `pwsh`, and run the script there), a tool that `scripts/01-validate` reports as missing or too old, quota or `TooManyRequests` (wait, or check capacity), "Run is already active" (wait for the running scan), `DeploymentActive` (another deploy is still running; rerun after it finishes, then put the live version back with `go-live`), a script stopped by typing in its terminal (rerun it), fine-tuning "contains invalid schema" (see the README's step 8 note), and teardown reporting limited success when verified Foundry accounts/projects remain without model deployments. The resource group still exists and costs are possible; check Azure billing and retry cleanup later. Other failures remain failures.
 
 ## Fix this mode
 
@@ -169,7 +171,7 @@ This is a learner's record of one run of [README.md](README.md). For reference r
 
 ### Step 1. Build everything
 
-**What we ran:** `bash scripts/02-setup.sh` (or `pwsh -File scripts/02-setup.ps1`)
+**What we ran:** `./scripts/02-setup.sh` (or `./scripts/02-setup.ps1`)
 
 **What we saw:** <short summary and the key lines of output, IDs shortened>
 

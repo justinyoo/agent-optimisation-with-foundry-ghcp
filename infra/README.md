@@ -2,7 +2,7 @@
 
 > **What does `azd up` create in Azure, and who gets which role?** This folder holds the Bicep that `azd provision` and `azd up` deploy with the core Bicep provider (`infra.provider: bicep` in [`azure.yaml`](../azure.yaml)): the Foundry account and project, the model deployments, the container registry, monitoring, the web portal on Azure Container Apps, and every role assignment. You do not run anything here; the numbered scripts in [`scripts/`](../scripts/README.md) run azd for you.
 
-> **`scripts/` or `src/scripts/`?** The root [`scripts/`](../scripts/README.md) folder holds the shell entry points you run, one bash and one PowerShell script per step (`bash scripts/02-setup.sh` or `pwsh -File scripts/02-setup.ps1`). [`src/scripts/`](../src/scripts/README.md) holds the application code those steps call; you rarely run it directly.
+> **`scripts/` or `src/scripts/`?** The root [`scripts/`](../scripts/README.md) folder holds the shell entry points you run, one bash and one PowerShell script per step (`./scripts/02-setup.sh` or `./scripts/02-setup.ps1`). [`src/scripts/`](../src/scripts/README.md) holds the application code those steps call; you rarely run it directly.
 
 ## Files
 
@@ -161,6 +161,13 @@ Do not copy role GUIDs into app modules.
 - **`Failed to obtain the resource body, because the resource is currently in a 'Failed' provisioning state`.** A `Failed` web app blocks every later provision. Delete it and provision again; `SERVICE_WEB_RESOURCE_EXISTS` becomes `false`, so the bootstrap runs again:
 
   ```bash
+  # zsh/bash
+  az containerapp delete -n web -g <resource-group> --yes
+  azd provision
+  ```
+
+  ```powershell
+  # PowerShell
   az containerapp delete -n web -g <resource-group> --yes
   azd provision
   ```
@@ -211,10 +218,12 @@ The 14 ejected modules come from the Foundry extensions' eject:
 Hash the modules from the repository root:
 
 ```bash
+# zsh/bash
 for f in infra/modules/*.bicep; do printf '%s  %s\n' "$(tr -d '\r' < "$f" | sha256sum | cut -d' ' -f1)" "$f"; done
 ```
 
 ```powershell
+# PowerShell
 Get-ChildItem infra/modules/*.bicep | ForEach-Object {
   $bytes = [Text.Encoding]::UTF8.GetBytes(((Get-Content -Raw $_) -replace "`r`n", "`n"))
   '{0}  {1}' -f [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLower(), $_.Name

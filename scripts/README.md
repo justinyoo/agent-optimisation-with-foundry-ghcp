@@ -14,7 +14,7 @@ Make it scale               10 optimize -> 11 promote (v3)     -> 07 score v3
 Clean up                    12 teardown
 ```
 
-Run every script from the repository root: `bash scripts/02-setup.sh` in bash, or `pwsh -File scripts/02-setup.ps1` in PowerShell. The models setup deploys and who needs which role are described in [`infra/README.md`](../infra/README.md).
+Run every script from the repository root: `./scripts/02-setup.sh` in zsh or bash, or `./scripts/02-setup.ps1` in PowerShell 7. The models setup deploys and who needs which role are described in [`infra/README.md`](../infra/README.md).
 
 > **`scripts/` or `src/scripts/`?** This root `scripts/` folder holds the shell entry points you run, one per step. [`src/scripts/`](../src/scripts/README.md) holds the .NET apps those steps call; you rarely run them directly.
 
@@ -57,7 +57,7 @@ The version of Windows PowerShell that is required by the script does not match 
 Windows PowerShell 5.1.26100.9711.
 ```
 
-Install PowerShell 7.6 or later, check it with `pwsh --version`, and start the scripts with `pwsh -File`, which works from any shell:
+Install PowerShell 7.6 or later, check it with `pwsh --version`, and run the scripts in it (`pwsh`):
 
 - **Windows:** `winget install --id Microsoft.PowerShell --source winget`
 - **macOS:** `brew install powershell` with [Homebrew](https://brew.sh), or the package from [Install PowerShell on macOS](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-macos)
@@ -81,7 +81,7 @@ Each PowerShell option is the bash option in PascalCase, without the dashes (`--
 | `--teacher-label v1\|v3\|v3-tools` | `-TeacherLabel v1\|v3\|v3-tools` | 09 |
 | `--from-label`, `--candidate ID`, `--watch` | `-FromLabel`, `-Candidate ID`, `-Watch` | 10 (`--candidate` also 11) |
 
-Phases and subcommands are the same words in both shells, for example `bash scripts/07-score.sh run --label v1` and `pwsh -File scripts/07-score.ps1 run -Label v1`.
+Phases and subcommands are the same words in both shells, for example `./scripts/07-score.sh run --label v1` and `./scripts/07-score.ps1 run -Label v1`.
 
 PowerShell binds the parameters itself, so it is a little more forgiving than bash (it accepts unambiguous shortened names, such as `-Rep 1`) and reports some mistakes itself: a parameter without its value, such as `-Repeats` at the end of the line, stops with PowerShell's own error and exit code 1, where bash says which value is missing and exits 2.
 
@@ -90,6 +90,12 @@ PowerShell binds the parameters itself, so it is a little more forgiving than ba
 The shell scripts only check their arguments, select the azd environment, and call the logic in order. The logic lives in .NET file-based apps under [`src/scripts/`](../src/scripts/README.md), plus [`src/training/trace-dataset.cs`](../src/training/trace-dataset.cs) for step 09. `contoso_app` in `_common.sh` and `Invoke-ContosoApp` in `_common.ps1` run one app the same way you would:
 
 ```bash
+# zsh/bash
+dotnet run --file src/scripts/<app>.cs -- <arguments>
+```
+
+```powershell
+# PowerShell
 dotnet run --file src/scripts/<app>.cs -- <arguments>
 ```
 
@@ -117,21 +123,25 @@ Every version changes one thing from the version it starts from. Only `go-live` 
 ## Getting started
 
 ```bash
-bash scripts/02-setup.sh
+# zsh/bash
+./scripts/02-setup.sh
 ```
 
 ```powershell
-pwsh -File scripts/02-setup.ps1
+# PowerShell
+./scripts/02-setup.ps1
 ```
 
 Press Enter to keep the proposed subscription and `eastus2`, then confirm. For automation:
 
 ```bash
-bash scripts/02-setup.sh --subscription "<subscription-name-or-id>" --location eastus2 --yes
+# zsh/bash
+./scripts/02-setup.sh --subscription "<subscription-name-or-id>" --location eastus2 --yes
 ```
 
 ```powershell
-pwsh -File scripts/02-setup.ps1 -Subscription "<subscription-name-or-id>" -Location eastus2 -Yes
+# PowerShell
+./scripts/02-setup.ps1 -Subscription "<subscription-name-or-id>" -Location eastus2 -Yes
 ```
 
 `CONTOSO_SUBSCRIPTION` and `CONTOSO_LOCATION` set the defaults too; the options override them. If setup stops partway, rerun it with the suffix it prints (`--suffix NNNNNN`, `-Suffix NNNNNN`). A resumed environment keeps its subscription and region, and once v1 exists setup runs `azd provision` and `azd deploy web` instead of `azd up`, so it never creates a second agent version.

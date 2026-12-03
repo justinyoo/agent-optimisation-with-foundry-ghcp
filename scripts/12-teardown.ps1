@@ -3,7 +3,7 @@
 .SYNOPSIS
   Delete and purge a generated Contoso Travel session environment.
 .DESCRIPTION
-  The PowerShell twin of scripts/12-teardown.sh. Run it with: pwsh -File scripts/12-teardown.ps1 -Help
+  The PowerShell twin of scripts/12-teardown.sh. Run it with: ./scripts/12-teardown.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -19,7 +19,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Delete and purge a generated Contoso Travel session environment.
 
-Usage: pwsh -File scripts/12-teardown.ps1 [-Environment contoso-travel-NNNNNN] [-Yes]
+Usage: ./scripts/12-teardown.ps1 [-Environment contoso-travel-NNNNNN] [-Yes]
 
 Runs azd down --force --purge for the selected azd environment, or the one
 -Environment names. azd first runs the predown hook (infra/hooks/predown.ps1),

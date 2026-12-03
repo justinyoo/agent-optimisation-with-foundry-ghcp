@@ -3,7 +3,7 @@
 .SYNOPSIS
   Build v2: the same agent and instructions, but Model Router picks the model.
 .DESCRIPTION
-  The PowerShell twin of scripts/08-model-router.sh. Run it with: pwsh -File scripts/08-model-router.ps1 -Help
+  The PowerShell twin of scripts/08-model-router.sh. Run it with: ./scripts/08-model-router.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -20,10 +20,10 @@ $PSNativeCommandUseErrorActionPreference = $true
 $usage = @'
 Build v2: the same agent and instructions, but Model Router picks the model.
 
-Usage: pwsh -File scripts/08-model-router.ps1 [-Mode balanced|quality] [-Activate] [-Environment contoso-travel-NNNNNN]
+Usage: ./scripts/08-model-router.ps1 [-Mode balanced|quality] [-Activate] [-Environment contoso-travel-NNNNNN]
 
 -Mode balanced (default) builds v2 on the model-router deployment that
-pwsh -File scripts/02-setup.ps1 created (Balanced routing: cheapest model within
+./scripts/02-setup.ps1 created (Balanced routing: cheapest model within
 a small quality band).
 
 -Mode quality builds v2-quality: it creates or reuses a second deployment,
@@ -55,7 +55,7 @@ try {
     $session = Use-Environment $Environment
     $stateRoot = $session.StateRoot -replace '\\', '/'
     if (-not (Get-VersionFor v1)) {
-        Exit-Script 9 'v1 is not recorded. Run pwsh -File scripts/02-setup.ps1 first.'
+        Exit-Script 9 'v1 is not recorded. Run ./scripts/02-setup.ps1 first.'
     }
 
     $version = Get-VersionFor $label
@@ -110,7 +110,7 @@ try {
         Invoke-GoLive $version
     }
     Invoke-SmokeTest $version
-    Write-Host "Next: pwsh -File scripts/07-score.ps1 run -Label $label"
+    Write-Host "Next: ./scripts/07-score.ps1 run -Label $label"
 }
 catch [System.Management.Automation.NativeCommandExitException] {
     # Like set -e in the bash twin: a failed command ends the script with its exit code.

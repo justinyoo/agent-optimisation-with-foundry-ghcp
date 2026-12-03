@@ -244,7 +244,7 @@ Setup checks the repository first (it runs `scripts/01-validate` for you), signs
 - runs `azd up`, which creates the resource group `rg-contoso-travel-NNNNNN` with all five model deployments, monitoring, a container registry, the concierge as **v1**, and the portal. Both images are built in the registry, so nothing needs deploying by hand later;
 - checks the deployment, the same way step 2 does.
 
-When it finishes, it prints the environment name, the resource group, v1's version number, and the portal's **Web URL**. The full log is in `.azure/<env>/setup.log`. If it stops partway, run it again with the suffix it prints. That reuses the same environment, its subscription, and its region:
+When it finishes, it prints the environment name, the resource group, v1's version number, and the portal's **Web URL**. The full log is in `.azure/<env>/setup.log`. If it stops partway, it prints a resume command that reuses the same environment, its subscription, and its region:
 
 ```bash
 # zsh/bash
@@ -837,7 +837,7 @@ It shows the subscription, the environment, and the resource group, asks you to 
 
 | What you see | What to do |
 |---|---|
-| Setup stops partway | Run it again with the suffix it prints: `./scripts/02-setup.sh --suffix NNNNNN` or `./scripts/02-setup.ps1 -Suffix NNNNNN`. |
+| Setup stops partway | Rerun the resume command it prints: `./scripts/02-setup.sh --suffix NNNNNN` or `./scripts/02-setup.ps1 -Suffix NNNNNN`. |
 | Step 2 says a model is missing | Rerun setup with the same suffix; it fills in what's missing. |
 | A `.ps1` script stops with a `#requires` error | You ran it in Windows PowerShell 5.1 or an older PowerShell 7. Install PowerShell 7.6 or later, open it (`pwsh`), and run the command there; see [`scripts/README.md`](../scripts/README.md#shells). |
 | `scripts/01-validate` names a tool that is missing or too old | Install or upgrade the tool it names, with the command it prints, then run it again. |

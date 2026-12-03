@@ -34,7 +34,7 @@ Underneath all four acts is one loop: **observe → understand → measure → c
 4. **Ask more than once, and don't move on noise.** Questions run three times in steps 04 and 07, so one noisy answer does not decide anything. A version becomes the best so far only when the 95% interval of its paired difference from the current best is above zero and no policy dimension went down.
 5. **Change one thing per version.** v2 changes only the model. v2-alt changes only the model, to a smaller one trained on reviewed v1 answers. v3 and v4 change only the instructions. v3-tools changes only the tools, from toolset 1 to toolset 2.
 6. **Report quality, speed, and cost separately.** A faster or cheaper version is only better if it keeps the policy decisions right. `07-score compare` shows the cost per answer next to the climb.
-7. **A person decides.** Nothing goes live without a human choosing it with step 11 `go-live` (`bash scripts/11-promote.sh go-live --label <label>` or `pwsh -File scripts/11-promote.ps1 go-live -Label <label>`).
+7. **A person decides.** Nothing goes live without a human choosing it with step 11 `go-live` (`./scripts/11-promote.sh go-live --label <label>` or `./scripts/11-promote.ps1 go-live -Label <label>`).
 
 ## Demo 1: Make it work, and see where it struggles
 

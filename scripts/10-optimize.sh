@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Let Agent Optimizer try better instructions for the version you picked.
 
-Usage: bash scripts/10-optimize.sh PHASE [--from-label LABEL] [--candidate ID] [--watch]
+Usage: ./scripts/10-optimize.sh PHASE [--from-label LABEL] [--candidate ID] [--watch]
                                   [--environment contoso-travel-NNNNNN]
 
 Phases:
@@ -84,7 +84,7 @@ case "$phase" in
       previous_id="$(cat "$operation_id_file")"
       previous_label="$(cat "$state_dir/from-label.txt" 2>/dev/null || printf v1)"
       if [[ "$previous_label" == "$from_label" ]]; then
-        printf 'Reusing optimizer job %s from %s. Check it with: bash scripts/10-optimize.sh status\n' "$previous_id" "$previous_label"
+        printf 'Reusing optimizer job %s from %s. Check it with: ./scripts/10-optimize.sh status\n' "$previous_id" "$previous_label"
         exit 0
       fi
       # A new round from another version: keep the previous job's files, then start a new job.
@@ -121,7 +121,7 @@ case "$phase" in
     [[ -n "$operation_id" ]] || fail 8 "No optimizer job ID returned; read $log."
     printf '%s\n' "$operation_id" > "$operation_id_file"
     printf '%s\n' "$from_label" > "$state_dir/from-label.txt"
-    printf 'Optimizer job started: %s\nCheck it with: bash scripts/10-optimize.sh status\n' "$operation_id"
+    printf 'Optimizer job started: %s\nCheck it with: ./scripts/10-optimize.sh status\n' "$operation_id"
     ;;
 
   status)
@@ -134,7 +134,7 @@ case "$phase" in
     (cd src/agent && azd ai agent optimize status "$operation_id" --output json --no-prompt) > "$state_dir/status.json"
     printf '\nFull details saved to %s/status.json\n' "$state_dir"
     printf 'Read every candidate before choosing one. A higher practice score is a hint, not proof.\n'
-    printf 'Download one with: bash scripts/10-optimize.sh apply --candidate <ID>\n'
+    printf 'Download one with: ./scripts/10-optimize.sh apply --candidate <ID>\n'
     ;;
 
   apply)
@@ -154,6 +154,6 @@ case "$phase" in
     [[ -z "$(version_for v3)" ]] || promote_label=v4
     printf 'Candidate files: src/agent/.agent_configs/%s/\n' "$candidate"
     printf 'Compare its instructions.md with the instructions of the version it started from, then run:\n'
-    printf '  bash scripts/11-promote.sh deploy --candidate %s --label %s\n' "$candidate" "$promote_label"
+    printf '  ./scripts/11-promote.sh deploy --candidate %s --label %s\n' "$candidate" "$promote_label"
     ;;
 esac

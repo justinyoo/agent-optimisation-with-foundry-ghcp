@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Provision and deploy a reproducible Contoso Travel session environment.
 
-Usage: bash scripts/02-setup.sh [--subscription NAME_OR_ID] [--location REGION] [--suffix NNNNNN] [--yes]
+Usage: ./scripts/02-setup.sh [--subscription NAME_OR_ID] [--location REGION] [--suffix NNNNNN] [--yes]
 
 The command validates the repository, signs you in only if needed, proposes the
 active Azure subscription and eastus2 as defaults, runs preflight, and creates
@@ -61,7 +61,7 @@ step_failed() {
     printf '  Full log: %s\n' "$setup_log" >&2
   fi
   if [[ -n "$environment_name" && -d ".azure/$environment_name" ]]; then
-    printf '  Resume: bash scripts/02-setup.sh --suffix %s\n' "${environment_name##*-}" >&2
+    printf '  Resume: ./scripts/02-setup.sh --suffix %s\n' "${environment_name##*-}" >&2
   fi
   exit "$1"
 }
@@ -232,5 +232,5 @@ printf 'Resource group:   %s\n' "rg-$environment_name"
 printf 'Agent v1:         contoso-travel version %s\n' "$(env_value CONTOSO_VERSION_V1)"
 printf 'Web URL:          %s\n' "$(env_value WEB_URL)"
 printf 'Setup log:        %s\n' "$setup_log"
-printf 'Next:             bash scripts/03-check.sh\n'
-printf 'Teardown command: bash scripts/12-teardown.sh --environment %s\n' "$environment_name"
+printf 'Next:             ./scripts/03-check.sh\n'
+printf 'Teardown command: ./scripts/12-teardown.sh --environment %s\n' "$environment_name"

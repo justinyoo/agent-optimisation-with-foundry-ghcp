@@ -36,5 +36,5 @@ for ($attempt = 1; ; $attempt++) {
 if ($retryable -eq 'true') {
     [Console]::Error.WriteLine("The deployment did not settle within $waitSeconds seconds.")
 }
-[Console]::Error.WriteLine("The deployment check failed (exit code $status). Fix the failures above, then check again: pwsh -File scripts/03-check.ps1")
+[Console]::Error.WriteLine("The deployment check failed (exit code $status). Fix the failures above, then check again: ./scripts/03-check.ps1")
 exit $status

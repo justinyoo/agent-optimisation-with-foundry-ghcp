@@ -4,7 +4,7 @@
   Turn a reviewed optimizer candidate into v3 (or v4 after a second round), try it on Model Router or with the fixed
   tools, or choose which version goes live.
 .DESCRIPTION
-  The PowerShell twin of scripts/11-promote.sh. Run it with: pwsh -File scripts/11-promote.ps1 -Help
+  The PowerShell twin of scripts/11-promote.sh. Run it with: ./scripts/11-promote.ps1 -Help
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -24,25 +24,25 @@ Turn a reviewed optimizer candidate into v3 (or v4 after a second round), try it
 on Model Router or with the fixed tools, or choose which version goes live.
 
 Usage:
-  pwsh -File scripts/11-promote.ps1 deploy -Candidate ID [-Label v3|v4] [-Environment contoso-travel-NNNNNN]
-  pwsh -File scripts/11-promote.ps1 router [-Environment contoso-travel-NNNNNN]
-  pwsh -File scripts/11-promote.ps1 tools [-Environment contoso-travel-NNNNNN]
-  pwsh -File scripts/11-promote.ps1 go-live -Label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [-Environment contoso-travel-NNNNNN]
+  ./scripts/11-promote.ps1 deploy -Candidate ID [-Label v3|v4] [-Environment contoso-travel-NNNNNN]
+  ./scripts/11-promote.ps1 router [-Environment contoso-travel-NNNNNN]
+  ./scripts/11-promote.ps1 tools [-Environment contoso-travel-NNNNNN]
+  ./scripts/11-promote.ps1 go-live -Label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [-Environment contoso-travel-NNNNNN]
 
 deploy   Creates one new agent version from src/agent/.agent_configs/<ID>/
-         (downloaded by pwsh -File scripts/10-optimize.ps1 apply) and records it as v3,
+         (downloaded by ./scripts/10-optimize.ps1 apply) and records it as v3,
          or as v4 with -Label v4 for a candidate of the second optimizer round.
          It keeps the toolset of the version the optimizer started from. The
          portal keeps its current version. Retest it with:
-         pwsh -File scripts/07-score.ps1 run -Label v3 (or v4)
+         ./scripts/07-score.ps1 run -Label v3 (or v4)
 router   Optional, after v3. Runs v3's exact instructions on Model Router
          (Balanced) and records it as v3-router. One change from v3: the model,
          so it refuses a v3 that already runs on Model Router.
-         Retest it with: pwsh -File scripts/07-score.ps1 run -Label v3-router
+         Retest it with: ./scripts/07-score.ps1 run -Label v3-router
 tools    After v3. Deploys v3's instructions and model with toolset 2, the
          fixed tools in src/agent/ContosoTravel.Agent.Tools/, and records it as
          v3-tools. One change from v3: the tools.
-         Retest it with: pwsh -File scripts/07-score.ps1 run -Label v3-tools
+         Retest it with: ./scripts/07-score.ps1 run -Label v3-tools
 go-live  Points the portal and default endpoint at the chosen version. Only do
          this after comparing scores. Older versions stay available, so you can
          switch back the same way.
@@ -132,16 +132,16 @@ try {
                 Invoke-GoLive $previousLive
             }
             Invoke-SmokeTest $version
-            Write-Host "Next: pwsh -File scripts/07-score.ps1 run -Label $Label, then pwsh -File scripts/07-score.ps1 compare"
+            Write-Host "Next: ./scripts/07-score.ps1 run -Label $Label, then ./scripts/07-score.ps1 compare"
             if ($Label -ceq 'v3') {
-                Write-Host 'Then: pwsh -File scripts/11-promote.ps1 tools (v3 instructions with the fixed tools)'
+                Write-Host 'Then: ./scripts/11-promote.ps1 tools (v3 instructions with the fixed tools)'
             }
         }
 
         'router' {
             $v3 = Get-Recorded v3
             if (-not $v3.Config -or -not $v3.Version) {
-                Exit-Script 9 'Build v3 first: pwsh -File scripts/11-promote.ps1 deploy -Candidate <ID>'
+                Exit-Script 9 'Build v3 first: ./scripts/11-promote.ps1 deploy -Candidate <ID>'
             }
             if (-not $v3.InstructionName) {
                 Exit-Script 6 "src/agent/.agent_configs/$($v3.Config) does not exist."
@@ -165,13 +165,13 @@ try {
                 Invoke-GoLive $previousLive
             }
             Invoke-SmokeTest $version
-            Write-Host 'Next: pwsh -File scripts/07-score.ps1 run -Label v3-router, then pwsh -File scripts/07-score.ps1 compare'
+            Write-Host 'Next: ./scripts/07-score.ps1 run -Label v3-router, then ./scripts/07-score.ps1 compare'
         }
 
         'tools' {
             $v3 = Get-Recorded v3
             if (-not $v3.Config -or -not $v3.Version) {
-                Exit-Script 9 'Build v3 first: pwsh -File scripts/11-promote.ps1 deploy -Candidate <ID>'
+                Exit-Script 9 'Build v3 first: ./scripts/11-promote.ps1 deploy -Candidate <ID>'
             }
             $version = Get-VersionFor v3-tools
             if ($version) {
@@ -188,7 +188,7 @@ try {
                 Invoke-GoLive $previousLive
             }
             Invoke-SmokeTest $version
-            Write-Host 'Next: pwsh -File scripts/07-score.ps1 run -Label v3-tools, then pwsh -File scripts/07-score.ps1 compare'
+            Write-Host 'Next: ./scripts/07-score.ps1 run -Label v3-tools, then ./scripts/07-score.ps1 compare'
         }
 
         'go-live' {

@@ -7,25 +7,25 @@ Turn a reviewed optimizer candidate into v3 (or v4 after a second round), try it
 on Model Router or with the fixed tools, or choose which version goes live.
 
 Usage:
-  bash scripts/11-promote.sh deploy --candidate ID [--label v3|v4] [--environment contoso-travel-NNNNNN]
-  bash scripts/11-promote.sh router [--environment contoso-travel-NNNNNN]
-  bash scripts/11-promote.sh tools [--environment contoso-travel-NNNNNN]
-  bash scripts/11-promote.sh go-live --label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [--environment contoso-travel-NNNNNN]
+  ./scripts/11-promote.sh deploy --candidate ID [--label v3|v4] [--environment contoso-travel-NNNNNN]
+  ./scripts/11-promote.sh router [--environment contoso-travel-NNNNNN]
+  ./scripts/11-promote.sh tools [--environment contoso-travel-NNNNNN]
+  ./scripts/11-promote.sh go-live --label v1|v2|v2-quality|v2-alt|v3|v3-router|v3-student|v3-tools|v3-tools-student|v4 [--environment contoso-travel-NNNNNN]
 
 deploy   Creates one new agent version from src/agent/.agent_configs/<ID>/
-         (downloaded by bash scripts/10-optimize.sh apply) and records it as v3,
+         (downloaded by ./scripts/10-optimize.sh apply) and records it as v3,
          or as v4 with --label v4 for a candidate of the second optimizer round.
          It keeps the toolset of the version the optimizer started from. The
          portal keeps its current version. Retest it with:
-         bash scripts/07-score.sh run --label v3 (or v4)
+         ./scripts/07-score.sh run --label v3 (or v4)
 router   Optional, after v3. Runs v3's exact instructions on Model Router
          (Balanced) and records it as v3-router. One change from v3: the model,
          so it refuses a v3 that already runs on Model Router.
-         Retest it with: bash scripts/07-score.sh run --label v3-router
+         Retest it with: ./scripts/07-score.sh run --label v3-router
 tools    After v3. Deploys v3's instructions and model with toolset 2, the
          fixed tools in src/agent/ContosoTravel.Agent.Tools/, and records it as
          v3-tools. One change from v3: the tools.
-         Retest it with: bash scripts/07-score.sh run --label v3-tools
+         Retest it with: ./scripts/07-score.sh run --label v3-tools
 go-live  Points the portal and default endpoint at the chosen version. Only do
          this after comparing scores. Older versions stay available, so you can
          switch back the same way.
@@ -107,13 +107,13 @@ case "$phase" in
       go_live "$previous_live"
     fi
     smoke_test "$version"
-    printf 'Next: bash scripts/07-score.sh run --label %s, then bash scripts/07-score.sh compare\n' "$label"
-    [[ "$label" != v3 ]] || printf 'Then: bash scripts/11-promote.sh tools (v3 instructions with the fixed tools)\n'
+    printf 'Next: ./scripts/07-score.sh run --label %s, then ./scripts/07-score.sh compare\n' "$label"
+    [[ "$label" != v3 ]] || printf 'Then: ./scripts/11-promote.sh tools (v3 instructions with the fixed tools)\n'
     ;;
 
   router)
     read_recorded v3
-    [[ -n "$recorded_config" && -n "$recorded_version" ]] || fail 9 'Build v3 first: bash scripts/11-promote.sh deploy --candidate <ID>'
+    [[ -n "$recorded_config" && -n "$recorded_version" ]] || fail 9 'Build v3 first: ./scripts/11-promote.sh deploy --candidate <ID>'
     [[ -n "$recorded_instruction_name" ]] || fail 6 "src/agent/.agent_configs/$recorded_config does not exist."
     router_config="$recorded_config-router"
     version="$(version_for v3-router)"
@@ -132,12 +132,12 @@ case "$phase" in
       go_live "$previous_live"
     fi
     smoke_test "$version"
-    printf 'Next: bash scripts/07-score.sh run --label v3-router, then bash scripts/07-score.sh compare\n'
+    printf 'Next: ./scripts/07-score.sh run --label v3-router, then ./scripts/07-score.sh compare\n'
     ;;
 
   tools)
     read_recorded v3
-    [[ -n "$recorded_config" && -n "$recorded_version" ]] || fail 9 'Build v3 first: bash scripts/11-promote.sh deploy --candidate <ID>'
+    [[ -n "$recorded_config" && -n "$recorded_version" ]] || fail 9 'Build v3 first: ./scripts/11-promote.sh deploy --candidate <ID>'
     version="$(version_for v3-tools)"
     if [[ -n "$version" ]]; then
       printf 'Reusing v3-tools (contoso-travel version %s).\n' "$version"
@@ -152,7 +152,7 @@ case "$phase" in
       go_live "$previous_live"
     fi
     smoke_test "$version"
-    printf 'Next: bash scripts/07-score.sh run --label v3-tools, then bash scripts/07-score.sh compare\n'
+    printf 'Next: ./scripts/07-score.sh run --label v3-tools, then ./scripts/07-score.sh compare\n'
     ;;
 
   go-live)

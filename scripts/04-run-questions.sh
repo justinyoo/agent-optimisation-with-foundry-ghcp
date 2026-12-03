@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Ask one version a whole question set, so its traces are ready to study.
 
-Usage: bash scripts/04-run-questions.sh [--set exploring|training|testing] [--label v1]
+Usage: ./scripts/04-run-questions.sh [--set exploring|training|testing] [--label v1]
                                       [--repeats N] [--parallel N] [--limit N]
                                       [--environment contoso-travel-NNNNNN]
 
