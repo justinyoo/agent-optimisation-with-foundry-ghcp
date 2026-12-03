@@ -122,7 +122,7 @@ explicitly approve that checkpoint.
 
 ## Session objectives
 
-By the end of the breakout, attendees can:
+By the end of the workshop, participants can:
 
 - Build, deploy, and observe a Microsoft Foundry hosted agent using GitHub Copilot.
 - Define what good looks like from real traces and measure versions fairly across quality, speed, and cost.
