@@ -1,0 +1,57 @@
+---
+import { PAGES, UI, pagePath, type Locale, type PageKey } from '../site.ts';
+
+interface Props {
+  locale: Locale;
+  pageKey: PageKey;
+  alternates: Record<Locale, string>;
+  pairedHeadings: { current: string[]; other: string[] };
+}
+
+const { locale, pageKey, alternates, pairedHeadings } = Astro.props;
+const ui = UI[locale];
+const base = import.meta.env.BASE_URL;
+const other: Locale = locale === 'en' ? 'ko' : 'en';
+const languages: { locale: Locale; name: string }[] = [
+  { locale: 'en', name: 'English' },
+  { locale: 'ko', name: '한국어' },
+];
+---
+
+<header class="signs">
+  <a class="sign-home" href={pagePath(base, 'start', locale)}>
+    <span class="sign-home-mark" aria-hidden="true"></span>
+    <span>{ui.siteName}</span>
+  </a>
+  <nav class="sign-nav" aria-label={ui.pagesLabel}>
+    <ul class="nav-list">
+      {
+        PAGES.map((page) => (
+          <li>
+            <a class="nav-link" href={pagePath(base, page.key, locale)} aria-current={page.key === pageKey ? 'page' : undefined}>
+              {ui.nav[page.key]}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <div class="sign-tools">
+    <label class="lang-picker">
+      <span class="visually-hidden">{ui.language}</span>
+      <select data-lang-select data-current={JSON.stringify(pairedHeadings.current)} data-other={JSON.stringify(pairedHeadings.other)}>
+        {
+          languages.map((language) => (
+            <option value={alternates[language.locale]} lang={language.locale} selected={language.locale === locale}>
+              {language.name}
+            </option>
+          ))
+        }
+      </select>
+    </label>
+    <noscript>
+      <a class="sign-btn" href={alternates[other]} hreflang={other} lang={other}>{UI[other].noScriptLanguage}</a>
+    </noscript>
+    <button type="button" class="sign-btn sign-projector" data-action="projector" aria-pressed="false">{ui.projector}</button>
+  </div>
+</header>

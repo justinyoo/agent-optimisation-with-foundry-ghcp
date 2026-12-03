@@ -1,0 +1,131 @@
+---
+import { getEntry, render, type CollectionEntry } from 'astro:content';
+import Pager from '../components/Pager.astro';
+import Route from '../components/Route.astro';
+import StartHero from '../components/StartHero.astro';
+import Base from '../layouts/Base.astro';
+import type { WorkshopData } from '../markdown/rehype-workshop.ts';
+import { DEFAULT_LOCALE, LOCALES, PAGES, UI, entryId, getPage, pagePath, type Locale, type PageKey } from '../site.ts';
+
+export async function getStaticPaths() {
+  return PAGES.flatMap((page) =>
+    LOCALES.map((locale) => ({
+      params: { slug: [locale === DEFAULT_LOCALE ? '' : locale, page.slug].filter(Boolean).join('/') || undefined },
+      props: { pageKey: page.key, locale },
+    })),
+  );
+}
+
+interface Props {
+  pageKey: PageKey;
+  locale: Locale;
+}
+
+async function load(pageKey: PageKey, locale: Locale): Promise<{ entry: CollectionEntry<'docs'>; data: WorkshopData }> {
+  const entry = await getEntry('docs', entryId(pageKey, locale));
+  if (!entry) {
+    throw new Error(`Missing ${getPage(pageKey).source[locale]}`);
+  }
+
+  const frontmatter = entry.rendered?.metadata?.frontmatter as { workshop?: WorkshopData } | undefined;
+  const data = frontmatter?.workshop;
+  if (!data) {
+    throw new Error(`${getPage(pageKey).source[locale]} was not rendered by the workshop plugin`);
+  }
+
+  return { entry, data };
+}
+
+const { pageKey, locale } = Astro.props;
+const ui = UI[locale];
+const base = import.meta.env.BASE_URL;
+const page = getPage(pageKey);
+const other: Locale = locale === 'en' ? 'ko' : 'en';
+const { entry, data } = await load(pageKey, locale);
+const { data: otherData } = await load(pageKey, other);
+const { Content } = await render(entry);
+
+const alternates = Object.fromEntries(LOCALES.map((code) => [code, pagePath(base, pageKey, code)])) as Record<Locale, string>;
+const pairedHeadings = {
+  current: data.headingIds,
+  other: otherData.headingIds.length === data.headingIds.length ? otherData.headingIds : [],
+};
+const title = pageKey === 'start' ? data.title : `${ui.nav[pageKey]} · ${ui.siteName}`;
+
+let acts: { number: string; html: string; href: string }[] = [];
+if (pageKey === 'start') {
+  const { data: guide } = await load('guide', locale);
+  const actIds = new Map(guide.route.filter((item) => item.act).map((item) => [item.act, item.id]));
+  acts = (data.acts ?? []).map((html, index) => {
+    const number = String(index + 1);
+    return { number, html, href: pagePath(base, 'guide', locale, actIds.get(number) ?? '') };
+  });
+}
+---
+
+<Base
+  locale={locale}
+  pageKey={pageKey}
+  title={title}
+  description={data.description}
+  alternates={alternates}
+  pairedHeadings={pairedHeadings}
+  sourcePath={page.source[locale]}
+>
+  <main id="main">
+    {
+      pageKey === 'start' ? (
+        <>
+          <StartHero
+            locale={locale}
+            id={data.introId}
+            title={data.title}
+            lede={data.lede}
+            storyIntro={data.storyIntro}
+            acts={acts}
+            repoNote={data.repoNote}
+          />
+          <article class="doc doc-start">
+            <div class="prose">
+              <Content />
+            </div>
+            <Pager locale={locale} pageKey={pageKey} />
+          </article>
+        </>
+      ) : (
+        <div class="page-grid">
+          <Route locale={locale} route={data.route} steps={data.steps} />
+          <article class="doc">
+            <header class="doc-head">
+              <h1 class="doc-title">{data.title}</h1>
+              {data.subtitle && <p class="doc-subtitle">{data.subtitle}</p>}
+            </header>
+            <div class="prose">
+              <Content />
+            </div>
+            <Pager locale={locale} pageKey={pageKey} />
+          </article>
+        </div>
+      )
+    }
+  </main>
+  {
+    pageKey !== 'start' && (
+      <div class="here-bar">
+        <span class="here-dot" aria-hidden="true" />
+        <span class="here-text" data-here />
+        <button
+          type="button"
+          class="here-btn"
+          data-action="open-route"
+          data-open-label={ui.onThisPage}
+          data-close-label={ui.close}
+          aria-controls="route"
+          aria-expanded="false"
+        >
+          {ui.onThisPage}
+        </button>
+      </div>
+    )
+  }
+</Base>

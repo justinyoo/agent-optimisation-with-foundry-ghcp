@@ -35,3 +35,12 @@ updates:
     groups:
       devcontainers:
         patterns: ["*"]
+
+  # The workshop website
+  - package-ecosystem: "npm"
+    directory: "/site"
+    schedule:
+      interval: "weekly"
+    groups:
+      npm:
+        patterns: ["*"]

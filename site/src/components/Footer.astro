@@ -1,0 +1,29 @@
+---
+import { UI, type Locale } from '../site.ts';
+import { settings } from '../settings.ts';
+
+interface Props {
+  locale: Locale;
+  sourcePath: string;
+}
+
+const { locale, sourcePath } = Astro.props;
+const ui = UI[locale];
+const blob = (file: string) => `${settings.repoUrl}/blob/${settings.branch}/${file}`;
+---
+
+<footer class="foot">
+  <p class="foot-source">
+    <span>{ui.source}:</span>
+    <a href={blob(sourcePath)}><code>{sourcePath}</code></a>
+    <span aria-hidden="true">·</span>
+    <a href={`${settings.repoUrl}/edit/${settings.branch}/${sourcePath}`}>{ui.editPage}</a>
+  </p>
+  <p class="foot-license">
+    <a href={blob('LICENSE-DOCS')}>{ui.licenseDocs}</a>
+    <span aria-hidden="true">·</span>
+    <a href={blob('LICENSE')}>{ui.licenseCode}</a>
+    <span aria-hidden="true">·</span>
+    <a href={settings.repoUrl}>{ui.repository}</a>
+  </p>
+</footer>

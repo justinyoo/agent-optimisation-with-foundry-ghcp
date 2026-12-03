@@ -1,0 +1,50 @@
+---
+import type { RouteItem } from '../markdown/rehype-workshop.ts';
+import { UI, type Locale } from '../site.ts';
+
+interface Props {
+  locale: Locale;
+  route: RouteItem[];
+  steps: string[];
+}
+
+const { locale, route, steps } = Astro.props;
+const ui = UI[locale];
+---
+
+<div class="route" id="route" data-route>
+  <div class="route-head">
+    <p class="route-title" id="route-title">{ui.onThisPage}</p>
+    <button type="button" class="route-close" data-action="close-route">{ui.close}</button>
+  </div>
+  {
+    steps.length > 0 && (
+      <p class="route-progress" data-progress data-total={steps.length} data-format={ui.progressTemplate} hidden>
+        <span data-progress-text />
+        <span class="route-progress-note">{ui.progressNote}</span>
+      </p>
+    )
+  }
+  <nav class="route-nav" aria-labelledby="route-title">
+    <ol class="toc-list">
+      {
+        route.map((item) => (
+          <li
+            class={`toc-item toc-depth-${item.depth}`}
+            data-act={item.act}
+            data-step={item.step}
+            data-target={item.id}
+            data-label={item.label}
+          >
+            <a class="toc-link" href={`#${item.id}`}>
+              {item.act && <span class="toc-act">{ui.act(item.act)}</span>}
+              {item.step && <span class="toc-step">{item.step}</span>}
+              <span class="toc-text">{item.text}</span>
+              {item.note && <span class="toc-note"> {item.note}</span>}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+</div>

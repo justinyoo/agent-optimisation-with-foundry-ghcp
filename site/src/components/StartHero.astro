@@ -1,0 +1,43 @@
+---
+import { UI, pagePath, type Locale } from '../site.ts';
+
+interface Props {
+  locale: Locale;
+  id?: string;
+  title: string;
+  lede?: string;
+  storyIntro?: string;
+  acts: { number: string; html: string; href: string }[];
+  repoNote?: string;
+}
+
+const { locale, id, title, lede, storyIntro, acts, repoNote } = Astro.props;
+const ui = UI[locale];
+const base = import.meta.env.BASE_URL;
+---
+
+<section class="start-hero" id={id}>
+  <h1 class="display">{title}</h1>
+  {lede && <p class="lede" set:html={lede} />}
+  <div class="hero-line">
+    <a class="hero-origin" href={pagePath(base, 'guide', locale)}>
+      <span class="origin-dot" aria-hidden="true"></span>
+      <span class="origin-text">{ui.startGuide}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+    <ol class="acts">
+      {
+        acts.map((act) => (
+          <li class="act" data-act={act.number}>
+            <a class="act-link" href={act.href}>
+              <span class="act-num">{ui.act(act.number)}</span>
+              <span class="act-text" set:html={act.html} />
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    {storyIntro && <p class="story" set:html={storyIntro} />}
+  </div>
+  {repoNote && <div class="repo-note" set:html={repoNote} />}
+</section>

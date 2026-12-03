@@ -1,0 +1,88 @@
+---
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '../styles/site.css';
+import Footer from '../components/Footer.astro';
+import SignStrip from '../components/SignStrip.astro';
+import { UI, type Locale, type PageKey } from '../site.ts';
+
+interface Props {
+  locale: Locale;
+  pageKey: PageKey;
+  title: string;
+  description: string;
+  /** The same page in every locale. */
+  alternates: Record<Locale, string>;
+  /** The other locale's heading IDs in order, so the language picker can keep the reader's section. */
+  pairedHeadings: { current: string[]; other: string[] };
+  sourcePath: string;
+}
+
+const { locale, pageKey, title, description, alternates, pairedHeadings, sourcePath } = Astro.props;
+const ui = UI[locale];
+const canonical = new URL(alternates[locale], Astro.site).href;
+const base = import.meta.env.BASE_URL;
+
+// The design contract the finishing review checks the render against.
+const contract = `<!--
+  THESIS: The workshop is a route, not a document. Acts and steps are stations on one line, and a single red dot
+  always says "you are here". Refuses the docs template's sidebar list and right-hand "on this page".
+  OWN-WORLD: Swiss Modernism 2.0 as transit wayfinding. Black ink on white, #F5F5F5 panels, Swiss red #DC2626 only
+  for the current position and focus. Helvetica with Pretendard for Hangul, a strict 12-column grid, hairline and
+  3px rules, black sign tiles for act and step numbers, no shadows or gradients.
+  STORY: A participant sees the whole route from the first screen, boards at "Start the guide", ticks steps off, and
+  never loses their station during long cloud waits; a facilitator projects any page and points at the line.
+  FIRST VIEWPORT: Title across ten columns at display size, the lede, then the route: a red origin marker and four
+  act stations on one black line, each linking into the participant guide.
+  FORM: Wayfinding signage system (uistyleguide.com/style/swiss-modernism-2), direction A of three, with B's step
+  checklist redrawn as sign toggles.
+-->`;
+---
+
+<!doctype html>
+<html lang={locale} data-shell="bash">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={new URL(alternates.en, Astro.site).href} />
+    <link rel="alternate" hreflang="ko" href={new URL(alternates.ko, Astro.site).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(alternates.en, Astro.site).href} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={locale === 'ko' ? 'ko_KR' : 'en_US'} />
+    <Fragment set:html={contract} />
+    <script is:inline>
+      // Applies saved preferences before the first paint, so code tabs and projector mode never flicker.
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        try {
+          const saved = localStorage.getItem('workshop-shell');
+          const platform = navigator.userAgentData?.platform || navigator.platform || '';
+          root.dataset.shell = saved === 'bash' || saved === 'powershell' ? saved : /win/i.test(platform) ? 'powershell' : 'bash';
+          if (localStorage.getItem('workshop-projector') === '1') {
+            root.classList.add('is-presenting');
+          }
+        } catch {
+          root.dataset.shell = 'bash';
+        }
+      })();
+    </script>
+  </head>
+  <body data-page={pageKey}>
+    <a class="skip-link" href="#main">{ui.skip}</a>
+    <SignStrip locale={locale} pageKey={pageKey} alternates={alternates} pairedHeadings={pairedHeadings} />
+    <slot />
+    <Footer locale={locale} sourcePath={sourcePath} />
+    <p class="visually-hidden" aria-live="polite" data-announcer></p>
+    <script>
+      import '../scripts/site.ts';
+    </script>
+  </body>
+</html>

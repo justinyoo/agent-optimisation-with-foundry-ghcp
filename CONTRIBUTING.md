@@ -54,10 +54,11 @@ If your change affects a workshop step, also run that step against your own Azur
 
 - Show commands as `./scripts/NN-*.sh` and `./scripts/NN-*.ps1`. Start every `bash` code block with `# zsh/bash` and every `powershell` code block with `# PowerShell`.
 - `README.md`, `instructions/README.md`, `instructions/facilitator-notes.md`, and `docs/troubleshooting.md` have Korean translations next to them (`*.ko.md`). When you change one of these English docs, update its Korean version too, or say in the pull request that the translation still needs an update. [`localizations/ko-kr/.localization-state.json`](localizations/ko-kr/.localization-state.json) records the English commit that each translation matches.
+- The [workshop website](site/README.md) renders these eight files as they are. Keep the act and step heading formats, follow each `bash` block with its `powershell` block, and keep each translation's headings in the same order as the English doc. To preview your change on the site, run `npm ci` and `npm run dev` in `site/`.
 
 ## Open a pull request
 
-Fill in the pull request template, and make sure `01-validate` reports `Local validation: READY`. CI runs the build, the tests, and `01-validate` on Linux, macOS, and Windows, and CODEOWNERS requests a review from the maintainer.
+Fill in the pull request template, and make sure `01-validate` reports `Local validation: READY`. CI runs the build, the tests, and `01-validate` on Linux, macOS, and Windows, and builds and checks the website when your change touches its pages or `site/`. CODEOWNERS requests a review from the maintainer.
 
 ## License
 

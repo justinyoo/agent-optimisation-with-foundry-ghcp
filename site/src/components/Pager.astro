@@ -1,0 +1,34 @@
+---
+import { PAGES, UI, pagePath, type Locale, type PageKey } from '../site.ts';
+
+interface Props {
+  locale: Locale;
+  pageKey: PageKey;
+}
+
+const { locale, pageKey } = Astro.props;
+const ui = UI[locale];
+const base = import.meta.env.BASE_URL;
+const index = PAGES.findIndex((page) => page.key === pageKey);
+const previous = PAGES[index - 1];
+const next = PAGES[index + 1];
+---
+
+<nav class="pager" aria-label={ui.pagesLabel}>
+  {
+    previous && (
+      <a class="pager-link pager-prev" href={pagePath(base, previous.key, locale)} rel="prev">
+        <span class="pager-dir">{ui.previous}</span>
+        <span class="pager-title">{ui.nav[previous.key]}</span>
+      </a>
+    )
+  }
+  {
+    next && (
+      <a class="pager-link pager-next" href={pagePath(base, next.key, locale)} rel="next">
+        <span class="pager-dir">{ui.next}</span>
+        <span class="pager-title">{ui.nav[next.key]}</span>
+      </a>
+    )
+  }
+</nav>
