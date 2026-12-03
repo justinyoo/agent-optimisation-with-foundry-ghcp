@@ -1,0 +1,71 @@
+name: Bug report
+description: Report a problem with the workshop scripts, apps, or docs.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Before you file it, check the [troubleshooting guide](https://github.com/justinyoo/agent-optimisation-with-foundry-ghcp/blob/main/docs/troubleshooting.md): it covers most setup, quota, and role problems.
+
+        Remove keys, tokens, connection strings, and other secrets from everything you paste. To report a security vulnerability, use [private reporting](https://github.com/justinyoo/agent-optimisation-with-foundry-ghcp/security/advisories/new) instead. You can write in English or Korean.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Setup and deployment (steps 01-02, azd)
+        - Workshop steps (03-11)
+        - Teardown (step 12)
+        - Travel Concierge Portal
+        - Concierge agent
+        - Docs
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you expected to happen, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command and output
+      description: The command you ran and the output or error it printed.
+      render: shell
+  - type: dropdown
+    id: shell
+    attributes:
+      label: Shell
+      options:
+        - zsh or bash on macOS
+        - bash on Linux
+        - PowerShell 7 on Windows
+        - PowerShell 7 on macOS or Linux
+        - GitHub Codespaces or the Dev Container
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: "The output of `azd version`, `az version`, and `dotnet --version`, and the Azure region you deployed to."
+      placeholder: |
+        - azd: 1.x.x
+        - Azure CLI: 2.x.x
+        - .NET SDK: 11.0.x
+        - Region: eastus2
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I checked the troubleshooting guide and the existing issues.
+          required: true
+        - label: I removed secrets from everything I pasted.
+          required: true
+        - label: I agree to follow this project's [Code of Conduct](https://github.com/justinyoo/agent-optimisation-with-foundry-ghcp/blob/main/CODE_OF_CONDUCT.md).
+          required: true

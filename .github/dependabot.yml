@@ -1,0 +1,37 @@
+version: 2
+updates:
+  # Directory.Packages.props at the root holds every NuGet version.
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      nuget:
+        patterns: ["*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # The agent and portal images
+  - package-ecosystem: "docker"
+    directories:
+      - "/src/agent"
+      - "/src/web/ContosoTravel.Web"
+    schedule:
+      interval: "weekly"
+    groups:
+      docker:
+        patterns: ["*"]
+
+  - package-ecosystem: "devcontainers"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      devcontainers:
+        patterns: ["*"]

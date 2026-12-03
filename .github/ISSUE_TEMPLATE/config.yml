@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting guide
+    url: https://github.com/justinyoo/agent-optimisation-with-foundry-ghcp/blob/main/docs/troubleshooting.md
+    about: Known problems with setup, quotas, roles, and each workshop step, with their fixes.
+  - name: Report a security vulnerability
+    url: https://github.com/justinyoo/agent-optimisation-with-foundry-ghcp/security/advisories/new
+    about: Report it privately. Don't open a public issue.
+  - name: Microsoft Q&A
+    url: https://learn.microsoft.com/answers/
+    about: Questions about Microsoft Foundry or Azure themselves rather than this workshop.
