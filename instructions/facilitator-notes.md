@@ -1,3 +1,5 @@
+🌐 **English** | [한국어](facilitator-notes.ko.md)
+
 # Facilitator notes
 
 These notes are for the facilitator who leads the workshop for a group. Participants follow the [participant guide](README.md), which has every step, command, and explanation. These notes add only what the facilitator needs: what to run ahead of time, what to show on screen in each act, and what to say.
