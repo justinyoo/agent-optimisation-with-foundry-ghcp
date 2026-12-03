@@ -4,7 +4,7 @@
 
 명령은 리포지토리 루트에서 실행합니다. bash와 PowerShell의 명령이 다르면 둘 다 보여 줍니다. 단계 스크립트는 번호로 표기합니다. 예를 들어 03단계는 `./scripts/03-check.sh`이고, PowerShell 7에서는 `./scripts/03-check.ps1`입니다.
 
-워크숍이 발전함에 따라 재현 가능한 실패와 검증된 해결 방법을 이곳에 기록합니다. 증상, 근본 원인, 검증 근거, 재발을 막는 자동화를 함께 적습니다. 자격 증명, 연결 문자열, 액세스 토큰, 민감한 트레이스 내용은 기록하지 않습니다.
+워크숍이 발전하면서 재현 가능한 실패와 검증된 해결 방법을 이곳에 기록합니다. 증상, 근본 원인, 검증 근거, 재발을 막는 자동화를 함께 적습니다. 자격 증명, 연결 문자열, 액세스 토큰, 민감한 트레이스 내용은 기록하지 않습니다.
 
 **도구와 셸**
 
@@ -52,7 +52,7 @@ Windows PowerShell 5.1.26100.9711.
     + FullyQualifiedErrorId : ScriptRequiresUnmatchedPSVersion
 ```
 
-PowerShell 7.4와 7.5에서도 각자의 버전 번호와 함께 같은 오류로 멈춥니다.
+PowerShell 7.4와 7.5에서도 버전 번호만 다를 뿐 같은 오류로 멈춥니다.
 
 ### 원인
 
@@ -92,7 +92,7 @@ Tools not ready:
 Local validation: NOT READY.
 ```
 
-위의 버전은 예시입니다. 이 검사는 `requiredVersions.azd`보다 오래된 Azure Developer CLI, 누락된 .NET SDK, 그리고 Windows에서는 7.6보다 오래된 PowerShell도 보고합니다.
+위의 버전은 예시입니다. 이 검사는 Azure Developer CLI가 `requiredVersions.azd`보다 오래된 경우, .NET SDK가 없는 경우, Windows에서 PowerShell이 7.6보다 오래된 경우도 보고합니다.
 
 ### 원인
 
@@ -108,7 +108,7 @@ Local validation: NOT READY.
 
 ### 해결 방법
 
-각 줄에 출력된 명령을 실행한 다음 `scripts/01-validate`를 다시 실행합니다. 한 번에 모두 업그레이드하려면 `az upgrade`와 `azd extension update --all`을 실행하고, azd 자체는 azd 설치 프로그램으로 업그레이드합니다. Codespaces나 Dev Container에서는 컨테이너를 다시 빌드합니다. 컨테이너 설정 과정에서 `azure.yaml`에 나열된 확장을 설치하거나 업데이트합니다. `--skip-tools`(`-SkipTools`)는 자체 도구를 설치하는 CI 실행기를 위해 이 검사를 건너뜁니다. 본인 컴퓨터에서는 사용하지 않습니다.
+각 줄에 출력된 명령을 실행한 다음 `scripts/01-validate`를 다시 실행합니다. 한 번에 모두 업그레이드하려면 `az upgrade`와 `azd extension update --all`을 실행하고, azd 자체는 azd 설치 프로그램으로 업그레이드합니다. Codespaces나 Dev Container에서는 컨테이너를 다시 빌드합니다. 컨테이너 설정 과정에서 `azure.yaml`에 나열된 확장을 설치하거나 업데이트합니다. `--skip-tools`(`-SkipTools`)는 도구를 자체적으로 설치하는 CI 실행기에서 이 검사를 건너뛰는 옵션입니다. 본인 컴퓨터에서는 사용하지 않습니다.
 
 <br/>
 
@@ -137,7 +137,7 @@ $env:AZURE_TOKEN_CREDENTIALS = 'AzureCliCredential'
 azd ai agent run --no-client
 ```
 
-PowerShell에서 설정한 변수는 그 세션이 끝날 때까지 유지됩니다. 제거하려면 `Remove-Item Env:AZURE_TOKEN_CREDENTIALS`를 사용합니다. 로컬 실행의 전체 과정은 [`src/agent/README.md`](../src/agent/README.md#run-it-locally)와 [`src/web/README.md`](../src/web/README.md#run-it-locally)에 있습니다.
+PowerShell에서 설정한 변수는 그 세션이 끝날 때까지 유지됩니다. 제거하려면 `Remove-Item Env:AZURE_TOKEN_CREDENTIALS`를 사용합니다. 로컬에서 실행하는 전체 과정은 [`src/agent/README.md`](../src/agent/README.md#run-it-locally)와 [`src/web/README.md`](../src/web/README.md#run-it-locally)에 나와 있습니다.
 
 <br/>
 
@@ -145,7 +145,7 @@ PowerShell에서 설정한 변수는 그 세션이 끝날 때까지 유지됩니
 
 ### 증상
 
-`azd provision`, `azd up` 또는 셋업 단계가 중첩된 `platform-roles` 또는 `web-roles` 배포에서 실패합니다. 그 이름을 가진 기본 제공 역할이 더 이상 없어서 Azure Resource Manager가 `roleDefinitions('<role name>')`을 평가할 수 없기 때문입니다. 전체 오류는 Azure 포털에서 리소스 그룹의 **Deployments**에 있는 실패한 배포를 열어 확인합니다. 템플릿은 바뀐 것이 없지만 기본 제공 역할의 이름이 바뀌었습니다.
+`azd provision`, `azd up` 또는 셋업 단계가 중첩된 `platform-roles` 또는 `web-roles` 배포에서 실패합니다. Azure Resource Manager가 `roleDefinitions('<role name>')`을 평가하지 못하는데, 그 이름의 기본 제공 역할이 더 이상 없기 때문입니다. 전체 오류는 Azure 포털에서 리소스 그룹의 **Deployments**에 있는 실패한 배포를 열어 확인합니다. 템플릿은 바뀐 것이 없지만 기본 제공 역할의 이름이 바뀌었습니다.
 
 ### 원인
 
@@ -195,7 +195,7 @@ Image builds: this subscription runs on credits (offer FreeTrial_2014-09-01, spe
 
 ### 원인
 
-`azure.yaml`의 두 서비스 모두 `docker.remoteBuild: true`를 설정하므로, azd는 빌드 컨텍스트를 업로드하고 환경의 레지스트리에서 ACR Tasks로 이미지를 빌드합니다. Azure 무료 크레딧(Free Trial, Azure for Students, 프로모션 크레딧)으로 운영되는 구독은 ACR Tasks를 실행할 수 없으며, 레지스트리가 `TasksOperationsNotAllowed`로 실행을 거부합니다. 그러면 azd 1.40.0은 로컬 Docker 빌드와 푸시로 전환합니다. `dotnet publish` 실패 같은 다른 원격 빌드 실패는 로컬 빌드로 전환하지 않으므로 azd가 출력하는 빌드 로그를 확인합니다.
+`azure.yaml`의 두 서비스 모두 `docker.remoteBuild: true`를 설정하므로, azd는 빌드 컨텍스트를 업로드하고 환경의 레지스트리에서 ACR Tasks로 이미지를 빌드합니다. Azure 무료 크레딧(Free Trial, Azure for Students, 프로모션 크레딧)으로 운영되는 구독은 ACR Tasks를 실행할 수 없으며, 레지스트리가 `TasksOperationsNotAllowed`로 실행을 거부합니다. 그러면 azd 1.40.0은 로컬 Docker 빌드와 푸시로 전환합니다. `dotnet publish` 실패처럼 다른 원인으로 원격 빌드가 실패하면 로컬 빌드로 전환하지 않으므로, azd가 출력하는 빌드 로그를 확인합니다.
 
 ### 해결 방법
 
@@ -217,13 +217,13 @@ The Foundry project is not ready for the agent deploy (exit code 3). Fix the pro
 
 ### 원인
 
-Foundry 프로젝트의 Azure 리소스는 데이터 평면 엔드포인트 등록이 끝나기 전에 완료되며, 로그인한 계정에 새로 할당된 **Foundry Project Manager** 역할이 전파되는 데에도 몇 분이 걸립니다. 구독 **Owner** 역할은 Foundry 데이터 평면 작업을 포함하지 않습니다. 에이전트를 바로 배포하면 이 두 과정이 끝나기 전에 배포가 진행될 수 있습니다.
+Foundry 프로젝트의 Azure 리소스는 데이터 평면 엔드포인트 등록이 끝나기 전에 생성이 완료되며, 로그인한 계정에 새로 할당된 **Foundry Project Manager** 역할이 전파되는 데에도 몇 분이 걸립니다. 구독 **Owner** 역할은 Foundry 데이터 평면 작업을 포함하지 않습니다. 에이전트를 바로 배포하면 이 두 과정이 끝나기 전에 배포가 진행될 수 있습니다.
 
 ### 해결과 복구
 
-`platform-roles.bicep`은 프로비저닝 중에 로그인한 계정에 Foundry 액세스 권한을 할당합니다. 그런 다음 `postprovision` 후크가 `src/scripts/foundry-ready.cs`를 실행합니다. 이 스크립트는 에이전트 배포를 시작하기 전에 로그인한 계정으로 프로젝트의 에이전트 목록을 조회하며, `401`, `403`, `404`, `409`, `429`, `5xx`와 연결 실패를 최대 10분 동안 다시 시도합니다. 종료 코드 3은 10분이 지나도 준비되지 않았다는 뜻이고, 1은 다시 시도할 수 없는 응답을 받았다는 뜻입니다.
+`platform-roles.bicep`은 프로비저닝 중에 로그인한 계정에 Foundry 액세스 권한을 할당합니다. 그런 다음 `postprovision` 후크가 `src/scripts/foundry-ready.cs`를 실행합니다. 이 스크립트는 에이전트 배포를 시작하기 전에 로그인한 계정으로 프로젝트의 에이전트 목록을 조회하며, `401`, `403`, `404`, `409`, `429`, `5xx` 응답을 받거나 연결에 실패하면 최대 10분 동안 다시 시도합니다. 종료 코드 3은 10분이 지나도 준비되지 않았다는 뜻이고, 1은 다시 시도할 수 없는 응답을 받았다는 뜻입니다.
 
-같은 환경에서 이어서 진행하며, 새 환경을 만들지 않습니다.
+새 환경을 만들지 말고 같은 환경에서 이어서 진행합니다.
 
 ```bash
 # zsh/bash
@@ -276,9 +276,9 @@ Microsoft Foundry가 다음 오류를 보고합니다.
 | 원격 분석 | 해당 에이전트의 최근 대표 트레이스 | 04단계(탐색 질문 세트, 3회 반복) |
 | 프로젝트 연결 | 환경의 Application Insights 구성 요소를 대상으로 하는 공유 `ApplicationInsights` 연결 | `infra/modules/monitoring.bicep`(eject로 내보낸 모듈) |
 
-로그인한 계정이 더 넓은 범위에서 **Foundry User**를 상속받을 수도 있습니다. 그렇더라도 Hosted Agent Insights에 필요하다고 문서화된 **Foundry Project Manager** 요구 사항을 대신하지는 않습니다.
+로그인한 계정이 더 넓은 범위에서 **Foundry User**를 상속받을 수도 있습니다. 그렇더라도 이 역할이 문서에 명시된 Hosted Agent Insights의 **Foundry Project Manager** 요구 사항을 대신하지는 않습니다.
 
-`AppGenAIContent`가 보호된 테이블로 구성되어 있으면, 보호된 콘텐츠를 읽는 모든 ID에 **Privileged Monitoring Data Reader**도 필요합니다. 이 권한 있는 역할은 기본으로 할당하지 않습니다. 먼저 테이블 보호가 사용하도록 설정되어 있는지 확인한 다음, 리소스 범위 쿼리에는 Application Insights로, 작업 영역 범위 쿼리에는 Log Analytics 작업 영역으로 역할의 범위를 지정합니다. 검증에 사용한 테스트 환경에서는 `protectGenAISensitiveData` 기능이 등록되어 있지 않으므로 이 권한 있는 역할이 필요하지 않습니다.
+`AppGenAIContent`가 보호된 테이블로 구성되어 있으면, 보호된 콘텐츠를 읽는 모든 ID에 **Privileged Monitoring Data Reader**도 필요합니다. 이 권한 있는 역할은 기본으로 할당하지 않습니다. 먼저 테이블 보호가 활성화되어 있는지 확인한 다음, 리소스 범위 쿼리에는 Application Insights로, 작업 영역 범위 쿼리에는 Log Analytics 작업 영역으로 역할의 범위를 지정합니다. 검증에 사용한 테스트 환경에서는 `protectGenAISensitiveData` 기능이 등록되어 있지 않으므로 이 권한 있는 역할이 필요하지 않습니다.
 
 ### 복구 절차
 
@@ -289,17 +289,17 @@ Microsoft Foundry가 다음 오류를 보고합니다.
 5. 포털의 **Configuration**에서 심사 모델이 `insights-judge`(`gpt-5.6-sol`)인지 확인합니다.
 6. RBAC 전파가 끝난 뒤 페이지를 새로 고친 다음 **Run scan now**를 선택합니다.
 
-모든 검사를 통과한 뒤에도 스캔이 계속 실패하면 구독 ID와 프로젝트 ID, 에이전트 이름/버전, 실패 시각(UTC), 스크린샷, 그리고 가능하면 요청 ID를 기록해 둡니다. Agent Insights는 미리 보기 서비스이므로 남은 실패의 원인은 서비스 용량, 지역별 활성화 여부, 또는 다른 백엔드 종속성일 수 있습니다. 실행이 진행 중일 때는 모니터를 반복해서 재설정하거나 다시 만들지 않습니다.
+모든 검사를 통과한 뒤에도 스캔이 계속 실패하면 구독 ID와 프로젝트 ID, 에이전트 이름/버전, 실패 시각(UTC), 스크린샷, 그리고 가능하면 요청 ID를 기록해 둡니다. Agent Insights는 미리 보기 서비스이므로 남은 실패의 원인은 서비스 용량, 지역별 활성화 여부 또는 다른 백엔드 종속성일 수 있습니다. 실행이 진행 중일 때는 모니터를 반복해서 재설정하거나 다시 만들지 않습니다.
 
 ### 배운 점
 
 - 프로젝트 관리 ID에 **Foundry User**를 할당하자 문서화된 데이터 평면 액세스 문제는 해결되었지만, Hosted Agent Insights의 사전 요구 사항을 모두 충족하지는 못했습니다.
 - Application Insights에 대한 Azure **Reader**는 문서화된 트레이스 역할이 아닙니다. **Monitoring Reader**를 사용합니다.
 - Hosted Agent를 대화형으로 이용하는 사용자에게는 **Foundry Project Manager**가 필요하지만, Prompt Agent 사용자에게는 **Foundry User**만 있으면 됩니다.
-- 스캔하려면 GPT-5 이상의 심사 모델 배포가 구성되어 있어야 합니다. mini와 nano 변형도 지원하지만, 발견 사항의 품질을 위해서는 더 큰 모델을 권장합니다.
-- Insights 조회가 성공했는데 결과가 비어 있다면 발견 사항이 생성되지 않았다는 뜻입니다. 이는 스캔 종속성 실패와 다릅니다.
+- 스캔하려면 GPT-5 이상의 심사 모델 배포가 구성되어 있어야 합니다. mini와 nano 변형도 지원하지만, 발견 사항의 품질을 높이려면 더 큰 모델을 권장합니다.
+- Insights 조회가 성공했는데 결과가 비어 있다면 발견 사항이 생성되지 않았다는 뜻입니다. 스캔 종속성 실패와는 다릅니다.
 - 검증 환경에서는 `gpt-5.4`를 사용한 실행이 `ServiceUnavailable`로 즉시 실패했지만, 모니터를 `gpt-5.6-sol` 기반의 `insights-judge`로 바꾸자 성공했습니다. 문서에 적힌 GPT-5 이상이라는 넓은 조건을 충족하는 모델이라도 미리 보기 Insights 백엔드에서는 사용할 수 없는 경우가 있습니다.
-- 워크숍 중에 아무도 심사 모델을 직접 배포하느라 시간을 낭비하지 않도록 셋업 단계에서 심사 모델을 배포합니다. 지역에 `gpt-5.6-sol`이 없으면 리소스를 만들기 전에 사전 검사에서 멈춥니다.
+- 워크숍 중에 심사 모델을 직접 배포하느라 시간을 낭비하지 않도록 셋업 단계에서 배포합니다. 지역에 `gpt-5.6-sol`이 없으면 리소스를 만들기 전에 사전 검사에서 멈춥니다.
 
 <br/>
 
@@ -311,7 +311,7 @@ Microsoft Foundry가 다음 오류를 보고합니다.
 
 ### 원인과 해결 방법
 
-Insights는 조회 기간(lookback window) 안의 모든 트레이스를 심사 모델로 읽습니다. 도구 호출이 많은 트레이스 약 100개가 용량 200(분당 토큰 200,000개)의 `insights-judge`에 과부하를 일으켰습니다. 이제 셋업 단계에서 용량 500으로 배포하며(`infra/main.parameters.json`), 사전 검사에서는 그만큼의 `gpt-5.6-sol` 할당량을 요구합니다. 배포 용량을 수동으로 바꿨다면 `azd provision`이 다시 500으로 되돌립니다.
+Insights는 조회 기간(lookback window) 안의 모든 트레이스를 심사 모델로 읽습니다. 도구 호출이 많은 트레이스 약 100개가 용량이 200(분당 토큰 200,000개)인 `insights-judge`에 과부하를 일으켰습니다. 이제 셋업 단계에서 용량 500으로 배포하며(`infra/main.parameters.json`), 사전 검사에서는 그만큼의 `gpt-5.6-sol` 할당량을 요구합니다. 배포 용량을 수동으로 바꿨다면 `azd provision`이 다시 500으로 되돌립니다.
 
 할당량이 부족하면 대신 조회 기간을 줄입니다. 04단계를 `--repeats 1`(`-Repeats 1`)로 실행한 다음, 바로 이어서 05단계를 `--lookback-hours 1`(`-LookbackHours 1`)로 실행합니다.
 
@@ -327,9 +327,9 @@ Insights는 조회 기간(lookback window) 안의 모든 트레이스를 심사 
 
 ### 의미와 대응
 
-Foundry는 Prompt Agent에서는 전체 지침을 가져올 수 있지만, Hosted Agent의 지침은 배포된 코드/구성 안에 패키지되어 있습니다. 따라서 생성 소스 중 Agent 소스는 설명과 도구 메타데이터는 제공하지만 전체 지침 텍스트는 노출할 수 없습니다.
+Foundry는 Prompt Agent에서는 전체 지침을 가져올 수 있지만, Hosted Agent의 지침은 배포된 코드/구성 안에 패키징되어 있습니다. 따라서 생성 소스 중 Agent 소스는 설명과 도구 메타데이터는 제공하지만 전체 지침 텍스트는 노출할 수 없습니다.
 
-`src/scripts/build-scorecard.cs`(06단계)는 v1이 탐색 질문에 답한 트레이스와 탐색 질문에 더해, baseline 지침 전체, Contoso 여행 정책, 스코어카드 가이드, 저장된 Insights 발견 사항을 Prompt 소스로 제공합니다. 실질적인 영향이 없는 경고를 없애려고 생성을 반복하기보다는 반환된 초안을 검토합니다. 초안으로는 아무것도 채점하지 않습니다. 고정 스코어카드인 `contoso-travel-scorecard`는 [`data/scorecard.json`](../data/scorecard.json)의 내용으로 등록되며 이 경고가 붙지 않습니다. 06단계를 다시 실행해도 기존 평가자 두 개를 모두 재사용하며 중복을 만들지 않습니다. 초안 요청의 Operation-Id는 입력값의 해시이므로 같은 요청을 다시 시도하면 같은 작업이 반환됩니다.
+`src/scripts/build-scorecard.cs`(06단계)는 baseline 지침 전체, Contoso 여행 정책, 스코어카드 가이드, 저장된 Insights 발견 사항을 Prompt 소스로 제공하며, v1이 탐색 질문에 답한 트레이스와 탐색 질문도 함께 제공합니다. 실질적인 영향이 없는 경고를 없애려고 생성을 반복하기보다는 반환된 초안을 검토합니다. 초안으로는 아무것도 채점하지 않습니다. 고정 스코어카드인 `contoso-travel-scorecard`는 [`data/scorecard.json`](../data/scorecard.json)의 내용으로 등록되며 이 경고가 붙지 않습니다. 06단계를 다시 실행해도 기존 평가자 두 개를 모두 재사용하며 중복을 만들지 않습니다. 초안 요청의 Operation-Id는 입력값의 해시이므로 같은 요청을 다시 시도하면 같은 작업이 반환됩니다.
 
 경고를 숨기려는 목적만으로 평가자를 복제하지 않습니다. 고정 스코어카드는 검토자가 평가 항목(dimension), 설명, 가중치, 적용 여부, 임계값을 바꿀 때만 변경합니다. 이때는 `data/scorecard.json`을 편집하고 새 버전으로 등록한 다음, `src/agent/eval.yaml`이 새 버전을 가리키도록 하고 모든 버전을 다시 채점합니다([`src/agent/README.md`](../src/agent/README.md#evalyaml-the-shared-scoring-setup) 참고).
 
@@ -343,7 +343,7 @@ Foundry는 Prompt Agent에서는 전체 지침을 가져올 수 있지만, Hoste
 
 ### 원인
 
-에이전트와 심사 모델이 모두 모델이므로 점수는 라운드마다 오르내립니다. 한 실행 사례에서는 같은 v1이 동일한 테스트 질문 24개로 진행한 세 라운드에서 각각 0.70, 0.67, 0.74를 받았습니다. `compare`는 각 테스트 질문을 지금까지의 최고 버전이 같은 질문에서 받은 결과와 짝지어, 그 차이에 대한 95% 부트스트랩 구간을 계산합니다(고정 시드로 4,000번 리샘플링). 구간 전체가 0보다 클 때만 `up`입니다.
+에이전트와 심사 모델이 모두 모델이므로 점수는 라운드마다 오르내립니다. 한 실행 사례에서는 같은 v1이 동일한 테스트 질문 24개로 진행한 세 라운드에서 각각 0.70, 0.67, 0.74를 받았습니다. `compare`는 각 테스트 질문을 지금까지의 최고 버전이 같은 질문에서 받은 결과와 짝지어, 그 차이의 95% 부트스트랩 구간을 계산합니다(고정 시드로 4,000번 리샘플링). 구간 전체가 0보다 클 때만 `up`입니다.
 
 ### 해결 방법
 
@@ -355,7 +355,7 @@ Foundry는 Prompt Agent에서는 전체 지침을 가져올 수 있지만, Hoste
 
 ### 증상
 
-`07-score run`이 라운드를 `completed (N passed, M failed, K errored)`로 출력할 때 K가 0보다 크고, `compare`에서 어떤 버전의 채점된 답변이 72개보다 적게 집계됩니다.
+`07-score run`이 라운드를 `completed (N passed, M failed, K errored)`로 출력하는데 K가 0보다 크고, `compare`에서 어떤 버전의 채점된 답변이 72개보다 적게 집계됩니다.
 
 ### 원인
 
@@ -375,7 +375,7 @@ Foundry가 답변을 끝까지 처리하지 못하면 그 답변은 오류(error
 
 ### 원인과 해결 방법
 
-비용은 Foundry가 채점된 답변마다 기록하는 토큰 수와, [`data/model-prices.json`](../data/model-prices.json)에 있는 답변한 배포의 가격으로 계산합니다. Foundry는 Model Router가 고른 모델이 아니라 배포 이름을 보고하므로 Model Router를 사용하는 버전에는 가격이 없습니다. 파인튜닝한 학생 모델(student)도 목록에 없습니다. 배포의 가격을 알고 있다면 가격의 출처와 날짜를 함께 적어 `model-prices.json`에 추가합니다.
+비용은 Foundry가 채점된 답변마다 기록하는 토큰 수와 답변한 배포의 가격으로 계산하며, 가격은 [`data/model-prices.json`](../data/model-prices.json)에서 가져옵니다. Foundry는 Model Router가 고른 모델이 아니라 배포 이름을 보고하므로 Model Router를 사용하는 버전에는 가격이 없습니다. 파인튜닝한 학생 모델(student)도 목록에 없습니다. 배포 가격을 알고 있다면 가격의 출처와 날짜를 함께 적어 그 배포를 `model-prices.json`에 추가합니다.
 
 <br/>
 
@@ -383,11 +383,11 @@ Foundry가 답변을 끝까지 처리하지 못하면 그 답변은 오류(error
 
 ### 증상
 
-학습 질문 프롬프트 여러 개가 같은 `Session`과 `Conversation` 식별자를 보고합니다.
+학습 질문 프롬프트 여러 개에서 같은 `Session`과 `Conversation` 식별자가 나옵니다.
 
 ### 원인과 해결 방법
 
-`azd ai agent invoke`는 기본적으로 에이전트별로 세션을 유지합니다. 대화 하나를 재사용하면 원래 서로 독립적이어야 하는 지도 파인튜닝(SFT) 예제가 이전 턴으로 오염됩니다.
+`azd ai agent invoke`는 기본적으로 에이전트별로 세션을 유지합니다. 같은 대화를 재사용하면 원래 서로 독립적이어야 하는 지도 파인튜닝(SFT) 예제가 이전 턴으로 오염됩니다.
 
 `src/scripts/run-questions.cs`(04단계와 09단계에서 사용)는 `--new-session`과 `--new-conversation`을 함께 사용해 지정한 버전을 호출합니다. 긴 실행을 계속 진행하기 전에 처음 저장된 답변 두 개의 대화 ID가 서로 다른지 확인합니다.
 
@@ -448,7 +448,7 @@ extra_body:
 
 확장은 `--output json`으로 요청한 JSON 앞에 경고, 스피너 제어 코드, 제목을 출력할 수 있습니다. `deploy` 단계는 azd의 전체 출력을 `job-status.raw.log`에 보관하고, `src/scripts/fine-tune-job.cs`는 JSON 부분을 `job-status.json`에 저장한 뒤 이 파일에서 상태를 읽습니다. JSON이 전혀 없으면 이 단계는 종료 코드 20과 함께 `The fine-tuning output did not contain valid JSON; inspect <file>.`을 출력하고 멈춥니다. 원시 로그를 확인합니다. 이 문제는 모델을 배포하기 전에 발생하므로 `deploy`를 다시 실행해도 안전합니다.
 
-환경에서 처음 실행하는 파인튜닝 명령(보통 `submit`)이 `azure.ai.finetune`을 초기화합니다. 이 명령은 `Environment not configured. Running implicit initialization...`을 출력하고, 스크립트가 전달한 엔드포인트의 프로젝트를 구독에서 찾은 다음, `AZURE_ACCOUNT_NAME`, `AZURE_PROJECT_NAME`, `AZURE_RESOURCE_GROUP_NAME`, `AZURE_TENANT_ID`를 azd 환경에 저장합니다. 이후 `status`, `deploy` 같은 명령은 `Warning: Environment is already configured. The --subscription and --project-endpoint flags are being ignored.`를 출력하고 저장된 값을 사용합니다. 이 경고는 예상된 동작입니다. 저장된 값은 같은 환경의 엔드포인트에서 가져온 값이기 때문입니다. 경고에는 프로젝트가 표시되지 않으므로 대신 `azd env get-values`로 확인합니다. `AZURE_ACCOUNT_NAME`과 `AZURE_PROJECT_NAME`이 각각 `AZURE_AI_ACCOUNT_NAME`, `AZURE_AI_PROJECT_NAME`과 일치해야 합니다. 경고를 없애려는 목적만으로 `azd ai finetuning init`을 실행하거나 작업을 하나 더 제출하지 않습니다.
+환경에서 처음 실행하는 파인튜닝 명령(보통 `submit`)이 `azure.ai.finetune`을 초기화합니다. 이 명령은 `Environment not configured. Running implicit initialization...`을 출력하고, 스크립트가 전달한 엔드포인트의 프로젝트를 구독에서 찾은 다음, `AZURE_ACCOUNT_NAME`, `AZURE_PROJECT_NAME`, `AZURE_RESOURCE_GROUP_NAME`, `AZURE_TENANT_ID`를 azd 환경에 저장합니다. 이후 `status`, `deploy` 같은 명령은 `Warning: Environment is already configured. The --subscription and --project-endpoint flags are being ignored.`를 출력하고 저장된 값을 사용합니다. 이 경고가 나오는 것은 정상입니다. 저장된 값은 같은 환경의 엔드포인트에서 가져온 값이기 때문입니다. 경고에는 프로젝트가 표시되지 않으므로 대신 `azd env get-values`로 확인합니다. `AZURE_ACCOUNT_NAME`과 `AZURE_PROJECT_NAME`이 각각 `AZURE_AI_ACCOUNT_NAME`, `AZURE_AI_PROJECT_NAME`과 일치해야 합니다. 경고를 없애려는 목적만으로 `azd ai finetuning init`을 실행하거나 작업을 하나 더 제출하지 않습니다.
 
 <br/>
 
@@ -460,7 +460,7 @@ extra_body:
 
 ### 원인과 해결 방법
 
-엔드포인트를 다시 라우팅하면 트래픽 선택은 바뀌지만 azd의 `AGENT_CONTOSO_TRAVEL_VERSION`을 다시 쓰지는 않으므로, 이 값에는 여전히 가장 최근에 배포한 버전이 기록되어 있습니다. Agent Optimizer는 구성에 다른 버전이 지정되어 있어도 제출할 때 이 azd 값을 읽습니다.
+엔드포인트를 다시 라우팅하면 트래픽 선택은 바뀌지만 azd의 `AGENT_CONTOSO_TRAVEL_VERSION`을 갱신하지는 않으므로, 이 값에는 여전히 가장 최근에 배포한 버전이 기록되어 있습니다. Agent Optimizer는 구성에 다른 버전이 지정되어 있어도 제출할 때 이 azd 값을 읽습니다.
 
 10단계 `submit`에 `--from-label <label>`(`-FromLabel <label>`)을 지정하면 azd 값을 해당 레이블의 버전으로 잠시 바꾼 다음, 원래 값으로 복원하고 azd가 덮어쓴 구성 폴더를 모두 되돌립니다([다음 항목](#agent-optimizer가-baseline-구성을-덮어쓰는-경우) 참고). 07단계는 Foundry 평가마다 버전을 명시하므로 이 작업이 필요하지 않습니다. 잘못된 `agent_version`을 보고하는 작업은 취소하고, 해당 작업의 `.azure/<env>/optimizer/operation-id.txt`(Git이 무시하는 파일)만 삭제한 다음 다시 제출합니다.
 
@@ -497,8 +497,8 @@ git checkout -- src/agent/.agent_configs/baseline/
 ## RBAC 범위 참고 사항
 
 - 엔드포인트를 호출하기만 하는 애플리케이션에는 프로젝트 또는 에이전트 범위의 **Foundry Agent Consumer**를 사용합니다.
-- Travel Concierge Portal은 활성 엔드포인트 선택기와 변경할 수 없는 버전 메타데이터를 읽으므로 계정 범위의 **Foundry User**도 추가로 받습니다. 호출만 하는 애플리케이션에서는 이 역할을 생략해야 합니다.
-- 현재 Foundry 프로젝트나 Hosted Agent에는 **Azure AI Developer**를 사용하지 않습니다. Microsoft는 이 역할을 Azure Machine Learning 작업 영역과 이전 Foundry 허브용으로 문서화하고 있습니다.
+- Travel Concierge Portal은 활성 엔드포인트 선택기와 변경할 수 없는 버전 메타데이터를 읽으므로 계정 범위의 **Foundry User**도 추가로 할당받습니다. 호출만 하는 애플리케이션에서는 이 역할을 생략해야 합니다.
+- 현재 Foundry 프로젝트나 Hosted Agent에는 **Azure AI Developer**를 사용하지 않습니다. Microsoft 문서에서는 이 역할을 Azure Machine Learning 작업 영역과 이전 Foundry 허브용으로 안내합니다.
 - 이전 반복(iteration)에서 만든 환경에는 불필요한 역할 할당이 남아 있을 수 있습니다. 새 배포는 [`infra/README.md`의 RBAC 섹션](../infra/README.md#rbac)을 따릅니다. 단계 스크립트는 `rg-contoso-travel-NNNNNN` 이외의 리소스 그룹은 절대 건드리지 않습니다.
 - 포털은 시스템 할당 ID로 이미지를 가져옵니다. `infra/modules/web-lookups.bicep`은 레지스트리의 권한 모드를 읽어 가져오기(pull) 역할을 고릅니다. 기본 모드에서는 **AcrPull**을 고르고, 레지스트리가 AcrPull을 무시하는 **RBAC Registry + ABAC Repository Permissions**(`AbacRepositoryPermissions`)를 사용하면 **Container Registry Repository Reader**를 고릅니다. 03단계도 같은 규칙을 확인합니다.
 
@@ -525,18 +525,18 @@ The resource group and these resources still exist and may incur costs (includin
 
 ### 원인
 
-2026-11-30에 확인한 Azure 플랫폼 문제입니다. Azure는 Foundry 계정의 기본 프로젝트를 계정 삭제 과정에서만 삭제하고, 그 프로젝트가 있는 동안에는 계정 삭제를 거부합니다. 그래서 직접 삭제하든 리소스 그룹을 삭제하든 이 리소스를 제거할 수 없습니다. 이 문제는 `eastus2`, `eastus`, `swedencentral`에서, `2024-10-01`부터 `2026-11-15-preview`까지의 모든 API 버전에서, 그리고 배포, 에이전트, 연결이 전혀 없는 최소 구성 계정에서도 재현되었습니다. 계정의 `defaultProject`를 다른 값으로 설정하면 요청은 받아들여지지만 무시되며, 기본 프로젝트가 아닌 프로젝트는 정상적으로 삭제됩니다. 삭제 작업에는 강제 삭제나 연쇄 삭제 옵션이 없습니다. azd 자체의 Foundry 공급자(`microsoft.foundry`)도 같은 순서로 삭제하다가 같은 문제를 겪습니다. 템플릿이나 후크 때문에 생기는 문제가 아닙니다.
+2026-11-30에 확인한 Azure 플랫폼 문제입니다. Azure는 Foundry 계정의 기본 프로젝트를 계정 삭제 과정에서만 삭제하고, 그 프로젝트가 있는 동안에는 계정 삭제를 거부합니다. 그래서 직접 삭제하든 리소스 그룹을 삭제하든 이 리소스를 제거할 수 없습니다. 이 문제는 `eastus2`, `eastus`, `swedencentral` 지역과 `2024-10-01`부터 `2026-11-15-preview`까지의 모든 API 버전에서 재현되었고, 배포, 에이전트, 연결이 전혀 없는 최소 구성 계정에서도 마찬가지였습니다. 계정의 `defaultProject`를 다른 값으로 설정하면 요청은 받아들여지지만 무시되며, 기본 프로젝트가 아닌 프로젝트는 정상적으로 삭제됩니다. 삭제 작업에는 강제 삭제나 연쇄 삭제 옵션이 없습니다. azd 자체의 Foundry 공급자(`microsoft.foundry`)도 같은 순서로 삭제하다가 같은 문제를 겪습니다. 템플릿이나 후크 때문에 생기는 문제가 아닙니다.
 
 모델 배포도 계정 삭제를 막기 때문에(`CannotDeleteAccountWithDeployments`) `predown` 후크는 azd가 리소스 그룹을 삭제하기 전에 모든 모델 배포를 삭제합니다.
 
 ### 남는 것
 
-제한적 성공 메시지는 리소스 그룹과 나열된 Foundry 계정/프로젝트가 남아 있고, 모델 배포 쿼리에서 배포가 하나도 반환되지 않았다는 뜻입니다. 모든 요금 부과가 멈췄다는 보장은 아니므로 Azure 청구 내역과 Hosted Agent 사용량을 확인합니다. 다른 리소스나 배포가 남아 있거나, 쿼리가 실패했거나, 리소스 그룹이 남아 있는데 목록이 비어 있거나, 알 수 없는 azd 오류가 발생하면 대신 0이 아닌 종료 코드로 끝납니다. azd 출력은 azd가 끝난 뒤에 표시됩니다.
+제한적 성공 메시지는 리소스 그룹과 나열된 Foundry 계정/프로젝트가 남아 있고, 모델 배포 쿼리에서 배포가 하나도 반환되지 않았다는 뜻입니다. 모든 요금 부과가 멈췄다고 보장하지는 않으므로 Azure 청구 내역과 Hosted Agent 사용량을 확인합니다. 다른 리소스나 배포가 남아 있거나, 쿼리가 실패했거나, 리소스 그룹이 남아 있는데 목록이 비어 있거나, 알 수 없는 azd 오류가 발생하면 대신 0이 아닌 종료 코드로 끝납니다. azd 출력은 azd가 끝난 뒤에 표시됩니다.
 
 ### 할 일
 
 - 나열된 리소스와 Azure 청구 내역을 확인한 다음, 로컬 azd 환경이 아직 있다면 나중에 12단계를 다시 실행합니다. 리소스 그룹이 사라지고 azd가 성공하면 스크립트가 `Deleted and purged rg-contoso-travel-NNNNNN.`을 출력합니다.
 - 또는 Azure에서 문제가 해결된 뒤 Azure 포털에서 리소스 그룹을 삭제하고, `azd env remove contoso-travel-NNNNNN`으로 로컬 환경을 제거합니다. 이 명령은 각 단계에서 저장한 출력을 포함해 `.azure/contoso-travel-NNNNNN/` 아래의 로컬 파일만 삭제합니다.
-- 다른 삭제 방법으로 다시 시도하지 않습니다. 위의 방법은 모두 테스트했으며 같은 방식으로 실패합니다. 새 환경은 새 임의 접미사와 새 리소스 이름을 받으므로 남은 리소스가 다음 실행을 막지 않습니다.
+- 다른 삭제 방법으로 다시 시도하지 않습니다. 위의 방법은 모두 테스트했으며 같은 방식으로 실패합니다. 새 환경에는 새 임의 접미사와 새 리소스 이름이 붙으므로 남은 리소스가 다음 실행을 막지 않습니다.
 
 `predown` 후크와 삭제(teardown) 순서는 [`infra/README.md`](../infra/README.md#teardown)에서 설명합니다.
