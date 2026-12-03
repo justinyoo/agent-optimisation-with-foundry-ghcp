@@ -13,15 +13,28 @@ You need agents to meet cost and quality targets, but model choices and costs ke
 > - **Make it better** with a locked scorecard, Rubric Evaluator, Model Router, and fine-tuning
 > - **Make it scale** with Agent Optimizer and fixed tools, climbing one measured step at a time, with a person deciding what goes live
 
+## 📋 Prerequisites
+
+- An **Azure subscription** with billing, and permission to create resources and assign roles (for example, Owner on the subscription). Setup also needs model quota in East US 2; see [Before you start](instructions/README.md#before-you-start).
+- A **GitHub account**, to create your repository from this template.
+- **One of these environments:**
+  - [GitHub Codespaces](https://docs.github.com/en/codespaces/overview) or the [Dev Container](https://code.visualstudio.com/docs/devcontainers/containers) ([`.devcontainer/`](.devcontainer/)). Both have every tool below.
+  - Your own machine with these tools:
+    - [.NET SDK](https://dotnet.microsoft.com/download/dotnet/11.0): the version that [`global.json`](global.json) asks for, 11.0.100 or a later 11.0 feature band
+    - [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) 2.93.0 or later
+    - [Azure Developer CLI (azd)](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) 1.40.0 or later, with the `azure.ai.agents`, `azure.ai.projects`, and `azure.ai.finetune` extensions that [`azure.yaml`](azure.yaml) lists. Install each one with `azd extension install <id>`.
+    - [Git](https://git-scm.com/downloads)
+    - bash 3.2 or later (macOS, Linux, or [WSL](https://learn.microsoft.com/windows/wsl/install)), or, on Windows, [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) 7.6 or later
+
 ## 🚀 Getting started
 
-1. Create your own repository from this template (**Use this template** → **Create a new repository**), then open it in GitHub Codespaces or the Dev Container, or install the tools listed under [Run it](#run-it).
+1. Create your own repository from this template (**Use this template** → **Create a new repository**), then open it in GitHub Codespaces or the Dev Container, or on your own machine with the tools listed under [Prerequisites](#-prerequisites).
 2. Sign in to Azure CLI and Azure Developer CLI (`az login`, `azd auth login`) with your Azure subscription.
 3. Follow the [instructions](instructions/README.md) from the beginning to deploy the isolated environment, run the four acts, and clean up the resources you create.
 
 ### Run it
 
-The concierge is a .NET 11 Hosted Agent in Microsoft Foundry, and the Travel Concierge Portal is a Blazor web app in Azure Container Apps. GitHub Codespaces and the Dev Container ([`.devcontainer/`](.devcontainer/)) have every tool. To work locally instead, install the .NET SDK that [`global.json`](global.json) asks for (11.0.100 or later), Azure CLI 2.93.0 or later, the Azure Developer CLI 1.40.0 or later with the extensions [`azure.yaml`](azure.yaml) lists, and, on Windows, PowerShell 7.6 or later. Then, from the repository root, run setup in bash or in PowerShell:
+The concierge is a .NET 11 Hosted Agent in Microsoft Foundry, and the Travel Concierge Portal is a Blazor web app in Azure Container Apps. From the repository root, run setup in bash or in PowerShell:
 
 ```bash
 bash scripts/02-setup.sh
