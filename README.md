@@ -15,18 +15,20 @@ You need agents to meet cost and quality targets, but model choices and costs ke
 
 ## 📋 Prerequisites
 
-- An **Azure subscription** with billing, and permission to create resources and assign roles (for example, Owner on the subscription). Setup also needs model quota in East US 2; see [Before you start](instructions/README.md#before-you-start).
-- A **GitHub account**, to create your repository from this template.
-- **One of these environments:**
-  - [GitHub Codespaces](https://docs.github.com/en/codespaces/overview) or the [Dev Container](https://code.visualstudio.com/docs/devcontainers/containers) ([`.devcontainer/`](.devcontainer/)). Both have every tool below.
-  - Your own machine with these tools:
-    - [.NET SDK](https://dotnet.microsoft.com/download/dotnet/11.0): the version that [`global.json`](global.json) asks for, 11.0.100 or a later 11.0 feature band
-    - [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) 2.93.0 or later
-    - [Azure Developer CLI (azd)](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) 1.40.0 or later, with the `azure.ai.agents`, `azure.ai.projects`, and `azure.ai.finetune` extensions that [`azure.yaml`](azure.yaml) lists. Install each one with `azd extension install <id>`.
-    - [Git](https://git-scm.com/downloads)
-    - bash 3.2 or later (macOS, Linux, or [WSL](https://learn.microsoft.com/windows/wsl/install)), or, on Windows, [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) 7.6 or later
+- **Azure subscription**: [Get one free](https://aka.ms/azure/free)
+- **GitHub Copilot** license: [Get one free](http://github.com/github-copilot/free_signup)
+- [GitHub Copilot app](https://gh.io/app)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
+- [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli)
+- [Azure Developer CLI (azd)](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd)
+  - `azure.ai.agents` extension
+  - `azure.ai.projects` extension
+  - `azure.ai.finetune` extension
+- **Windows**: [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
 
 ## 🚀 Getting started
+
+### Get ready
 
 1. Create your own repository from this template (**Use this template** → **Create a new repository**), then open it in GitHub Codespaces or the Dev Container, or on your own machine with the tools listed under [Prerequisites](#-prerequisites).
 2. Sign in to Azure CLI and Azure Developer CLI (`az login`, `azd auth login`) with your Azure subscription.
@@ -38,12 +40,12 @@ The concierge is a .NET 11 Hosted Agent in Microsoft Foundry, and the Travel Con
 
 ```bash
 # zsh/bash
-bash scripts/02-setup.sh
+./scripts/02-setup.sh
 ```
 
 ```powershell
 # PowerShell
-pwsh -File scripts/02-setup.ps1
+./scripts/02-setup.ps1
 ```
 
 Setup checks your tools, signs you in if needed, checks model quota, and runs `azd up` in a new environment named `contoso-travel-NNNNNN` (resource group `rg-contoso-travel-NNNNNN`). It prints the portal's URL when it finishes. Plain `azd up` works too, in an environment you create with `azd env new contoso-travel-NNNNNN --subscription <subscription-id> --location eastus2`. The resources cost money; run step 12, `scripts/12-teardown`, and check any resources that remain for potential charges. The [instructions](instructions/README.md) cover every step, and [`scripts/README.md`](scripts/README.md) lists the scripts.
