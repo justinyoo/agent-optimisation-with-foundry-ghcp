@@ -1,3 +1,5 @@
+🌐 **English** | [한국어](README.ko.md)
+
 # Optimize agents with Microsoft Foundry and GitHub Copilot
 
 > [!NOTE]

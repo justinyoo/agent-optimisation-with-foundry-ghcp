@@ -1,3 +1,5 @@
+🌐 **English** | [한국어](troubleshooting.ko.md)
+
 # Troubleshooting
 
 Run the commands from the repository root. Where bash and PowerShell differ, both are shown; the step scripts are listed by number, for example step 03 is `./scripts/03-check.sh` or, in PowerShell 7, `./scripts/03-check.ps1`.
