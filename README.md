@@ -34,6 +34,10 @@ You need agents to meet cost and quality targets, but model choices and costs ke
 ### Get ready
 
 1. Create your own repository from this template (**Use this template** → **Create a new repository**), then open it in GitHub Codespaces or the Dev Container, or on your own machine with the tools listed under [Prerequisites](#-prerequisites).
+
+   > [!WARNING]
+   > If **Use this template** is unavailable, select **Fork** to create your own copy of this repository instead.
+
 2. Sign in to Azure CLI and Azure Developer CLI (`az login`, `azd auth login`) with your Azure subscription.
 3. Follow the [instructions](instructions/README.md) from the beginning to deploy the isolated environment, run the four acts, and clean up the resources you create.
 

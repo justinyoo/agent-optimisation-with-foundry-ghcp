@@ -34,6 +34,10 @@
 ### 준비하기
 
 1. 이 템플릿으로 내 리포지토리를 만들고(**Use this template** → **Create a new repository**), GitHub Codespaces나 Dev Container에서 엽니다. 또는 [사전 요구 사항](#-사전-요구-사항)의 도구를 설치한 내 컴퓨터에서 엽니다.
+
+   > [!WARNING]
+   > **Use this template** 기능을 사용할 수 없다면, 대신 **Fork**를 선택해 내 리포지토리로 포크합니다.
+
 2. Azure 구독으로 Azure CLI와 Azure Developer CLI에 로그인합니다(`az login`, `azd auth login`).
 3. [실습 안내서](instructions/README.ko.md)를 처음부터 따라 하며 격리된 환경을 배포하고, 네 막을 진행하고, 만든 리소스를 정리합니다.
 
